@@ -3,10 +3,10 @@
   "profileId": "growth10",
   "code": "GROWTH10",
   "canonicalOrigin": "https://growthguysgrowth10.ca",
-  "generatedAt": "2026-11-29T05:14:03.723Z",
+  "generatedAt": "2026-11-29T05:29:06.409Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "growth10-owner-20261129051123-46228176453",
-  "recordPublishedAt": "2026-11-29T05:14:03.723Z",
+  "eventKey": "growth10-owner-20261129052154-46229268910",
+  "recordPublishedAt": "2026-11-29T05:29:06.409Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about/": "/about/index.html",
@@ -166,12 +166,13 @@
     "/owner-records/growth10-owner-20261128041451-46106851186/": "/owner-records/growth10-owner-20261128041451-46106851186/index.html",
     "/editorials/black-friday-2026-cart-discount-analysis/": "/editorials/black-friday-2026-cart-discount-analysis/index.html",
     "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/": "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/index.html",
-    "/owner-records/growth10-owner-20261129051123-46228176453/": "/owner-records/growth10-owner-20261129051123-46228176453/index.html"
+    "/owner-records/growth10-owner-20261129051123-46228176453/": "/owner-records/growth10-owner-20261129051123-46228176453/index.html",
+    "/owner-records/growth10-owner-20261129052154-46229268910/": "/owner-records/growth10-owner-20261129052154-46229268910/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:19:11.000Z",
-    "publicRouteCount": 195,
+    "publicRouteCount": 196,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-observed-20261019-145508",
     "currentRecordObservedAt": "2026-10-19T14:55:08Z",
