@@ -216,7 +216,7 @@ class Projection:
         if title and '| Latest' in plain(title[1]):
             page_title += ' | Latest ' + self.time
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
-        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | 10% Discount Record (Canada)","GROWTH10 Verification Desk: Canadian Growth Guys discount information, dated 10% checkout observations, original evidence, Black Friday analysis and historical records."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
+        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, daily verification status, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         role = seo_roles.get((canonical or '').rstrip('/') + '/')
         if role:
             page_title, description = role
@@ -262,6 +262,19 @@ class Projection:
                     properties[:] = [x for x in properties if not re.search(r'verification status|latest.*record|current.*record', x.get('name', ''), re.I)]
                     properties.extend([{'@type': 'PropertyValue', 'name': 'Verification status', 'value': self.status},
                                        {'@type': 'PropertyValue', 'name': 'Latest GROWTH10 verified checkout record', 'value': self.summary}])
+                if canonical == DOMAIN + '/':
+                    if typ == 'WebSite':
+                        item['@id'] = DOMAIN + '/#website'
+                        item['publisher'] = {'@id': DOMAIN + '/#publisher'}
+                        item['inLanguage'] = 'en-CA'
+                    elif typ == 'WebPage':
+                        item['@id'] = DOMAIN + '/#webpage'
+                        item['isPartOf'] = {'@id': DOMAIN + '/#website'}
+                        item['publisher'] = {'@id': DOMAIN + '/#publisher'}
+                        item['inLanguage'] = 'en-CA'
+                    elif typ == 'Organization':
+                        item['@id'] = DOMAIN + '/#publisher'
+                        item['description'] = 'Publisher of dated GROWTH10 checkout observations and evidence.'
                 if typ == 'FAQPage':
                     for q in item.get('mainEntity', []):
                         if q.get('name', '') in {'What does the GROWTH10 discount code do?', 'How much did GROWTH10 reduce the current cart?', 'What is the current Growth Guys promo code?'}:
@@ -401,6 +414,38 @@ def current_runtime_asset(public):
     return mapping, outputs
 
 
+
+def refresh_home_history(html, public, current_ref):
+    """Build homepage history from the accepted feed, without changing records."""
+    feed_path = public / 'verification-feed.json'
+    if not feed_path.exists():
+        return html
+    items = json.loads(feed_path.read_text()).get('items', [])
+    cards, seen = [], set()
+    for entry in sorted(items, key=lambda x: x.get('date_published', ''), reverse=True):
+        if entry.get('id') == current_ref:
+            continue
+        href = entry.get('url', '')
+        if not re.fullmatch(re.escape(DOMAIN) + r'/(?:owner-records|verification-archive|observations)/[A-Za-z0-9_-]+/', href):
+            continue
+        try:
+            observed = datetime.fromisoformat(entry['date_published'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
+        except (KeyError, ValueError, TypeError):
+            continue
+        day = observed.date().isoformat()
+        if day in seen:
+            continue
+        seen.add(day)
+        label = observed.strftime('%b %d, %Y').replace(' 0', ' ')
+        cards.append(f'<a href="{escape(href, quote=True)}" class="g10-history-card"><span class="g10-history-date">{escape(label)}</span><strong>GROWTH10 checkout observation</strong><span>Read the dated result and supporting evidence.</span><span class="g10-history-link">Open dated record →</span></a>')
+        if len(cards) == 6:
+            break
+    if not cards:
+        return html
+    return re.sub(r'(<div class="g10-history">)[\s\S]*?(</div>)',
+                  lambda m: m[1] + ''.join(cards) + m[2], html, count=1)
+
+
 def project(public):
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
@@ -424,6 +469,8 @@ def project(public):
         # across the document without silently changing that architecture.
         html = projection.head(head) + '</head>' + body
         html = projection.hydration(projection.body(html, str(relative)))
+        if str(relative) == 'index.html':
+            html = refresh_home_history(html, public, record['record_reference'])
         def runtime_reference(m):
             return m[1] + asset_mapping.get(m[2], m[2]) + m[3]
         html = re.sub(r'((?:src|href)=")(/assets/index-(?:DZ4iYGW2|current-[a-f0-9]+)\.js)(")', runtime_reference, html)
