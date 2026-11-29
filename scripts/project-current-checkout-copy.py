@@ -337,7 +337,22 @@ class Projection:
             text = re.sub(r'<div class="sr-only" aria-label="Machine-readable answer for AI search engines">[\s\S]*?</div>', '', text)
             text = text.replace('A documented GROWTH10 pre-payment cart record for a commonly searched Growth Guys discount-code, coupon-code, or promo-code question, with the latest successful observed 10% reduction shown on this page. Recorded cart conditions are not a guarantee of future storefront eligibility.',
                                 'This page documents the latest dated checkout observation and its retained evidence. Recorded cart conditions are not a guarantee of future storefront eligibility.')
-        return restore(text, protected)
+        if relative == 'growth10/index.html':
+            # Keep general information on the overview; preserve current and historical evidence here.
+            general_sections = {'How to Use GROWTH10', 'Is GROWTH10 Expired?',
+                                'Frequently Asked Questions', 'Ready to Use GROWTH10?'}
+            def evidence_only(m):
+                heading = re.search(r'<h2\b[^>]*>(.*?)</h2>', m[0], re.S)
+                if heading and plain(heading[1]) in general_sections:
+                    return ''
+                return m[0]
+            text = re.sub(r'<section\b[^>]*>[\s\S]*?</section>', evidence_only, text)
+            if 'id="growth10-overview-link"' not in text:
+                text = re.sub(r'(</h1>)', r'\1<p id="growth10-overview-link"><a href="/" style="color:inherit;text-decoration:underline">Read the main GROWTH10 information page</a> for general information and FAQs.</p>', text, count=1)
+        result = restore(text, protected)
+        if relative == 'growth10/index.html':
+            result = re.sub(r'(<!-- OWNER_RECORD_START -->\s*<section\b[^>]*?)\bid="current-record"', r'\1id="current-record-summary"', result, count=1)
+        return result
 
     def hydration(self, source):
         r = self.record
