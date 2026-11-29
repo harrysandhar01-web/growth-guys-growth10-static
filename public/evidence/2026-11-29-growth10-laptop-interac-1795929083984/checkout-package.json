@@ -4,7 +4,7 @@
   "site": "GROWTH10",
   "code": "GROWTH10",
   "run_type": "automated",
-  "browser_route": "Harry\u2019s connected laptop / My Browser",
+  "browser_route": "Harry’s connected laptop / My Browser",
   "status": "successful_merchant_observation",
   "merchant_url": "https://growthguys.com/checkout/",
   "currency": "CAD",
@@ -39,7 +39,7 @@
   "charge_usd": null,
   "timestamp_precision": "milliseconds",
   "timestamp_uncertainty": "Exact browser screenshot capture timestamp retained from the connected-laptop My Browser screenshot URL; interaction timestamps retain the browser tool event sequence.",
-  "previous_record_reference": "vip10-owner-20261128041317-46106857653",
+  "previous_record_reference": "growth10-owner-20261128041451-46106851186",
   "code_application": {
     "code_entered": "GROWTH10",
     "final_visible_code": "growth10",
