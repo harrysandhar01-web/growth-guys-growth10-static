@@ -328,6 +328,15 @@ class Projection:
             text = text.replace('Disposable cart test', 'Checkout test').replace('disposable cart', 'checkout session')
         if relative == 'index.html':
             text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified Daily at Checkout' + m[2], text, count=1, flags=re.S)
+        # Main overview and current evidence are separate reader destinations.
+        text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10 Code Page(</a>)',
+                      r'\g<1>/\g<2>GROWTH10 main information page\g<3>', text)
+        text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10(</a>)',
+                      r'\g<1>/\g<2>GROWTH10\g<3>', text)
+        if relative == 'growth10/index.html':
+            text = re.sub(r'<div class="sr-only" aria-label="Machine-readable answer for AI search engines">[\s\S]*?</div>', '', text)
+            text = text.replace('A documented GROWTH10 pre-payment cart record for a commonly searched Growth Guys discount-code, coupon-code, or promo-code question, with the latest successful observed 10% reduction shown on this page. Recorded cart conditions are not a guarantee of future storefront eligibility.',
+                                'This page documents the latest dated checkout observation and its retained evidence. Recorded cart conditions are not a guarantee of future storefront eligibility.')
         return restore(text, protected)
 
     def hydration(self, source):
