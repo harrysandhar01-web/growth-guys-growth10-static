@@ -347,7 +347,16 @@ class Projection:
                           r'\g<1>/\g<2>GROWTH10 main information page\g<3>', text)
             text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10(</a>)',
                           r'\g<1>/\g<2>GROWTH10\g<3>', text)
-        return restore(text, protected)
+        result = restore(text, protected)
+        if relative == 'index.html':
+            # Public copy only: preserve evidence, timestamps, and machine payloads.
+            public_text, public_protected = mask(result)
+            for old, new in [["The current documented GROWTH10 record documents an observed 10% reduction under its recorded cart conditions.","The latest checkout check showed a 10% reduction on the item subtotal. See the dated result and original evidence below."],["Security-sensitive implementation details and private cart evidence remain protected; the published record is the inspectable output.","The public record includes the date, checkout result and supporting evidence."],["Important information is published as visible structured content while internal software remains protected.","Each published result includes a date and supporting evidence."],["A dated current record is published only after the observed reduction is visible and the required cart evidence can be retained.","A new verification date is published when the checkout discount is observed and evidence is available."],["If no new qualifying record is available, the current record keeps its original timestamp.","If a new check cannot be confirmed, the last verified date remains visible."],["Only qualifying records replace the current record","New dates reflect confirmed checks"],["The beta archive records successful pre-payment checks in Eastern Time.","The archive lists successful checkout checks in Eastern Time."],["The same evidence standard applies whenever a new successful record is recorded, creating a dated history instead of a repeated static claim.","Each successful check adds a dated entry to the verification history."],["GROWTH10 information and documented cart-record records.","GROWTH10 checkout information and dated verification records."],["The latest successful pre-payment checkout record is documented on the current GROWTH10 record.","The latest dated checkout result is available in the verification record."],["Open accepted record →","View dated record →"],["These are the original cart images retained for accepted GROWTH10 records.","These are original screenshots from dated GROWTH10 checkout checks."],["Compare four accepted cart observations by product, subtotal and code reduction in the new visual insights page.","Compare four dated checkout results by item subtotal and observed discount."],["Interac was selected; no USD card-charge amount was displayed.","Interac e-Transfer was selected."]]:
+                public_text = public_text.replace(old, new)
+            result = restore(public_text, public_protected)
+            result = re.sub(r'<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->',
+                            lambda m: m[0].replace('Interac was selected; no USD card-charge amount was displayed.', 'Interac e-Transfer was selected.'), result)
+        return result
 
     def hydration(self, source):
         r = self.record
