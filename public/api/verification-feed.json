@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20261130150306-46446372626",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261130150306-46446372626/",
+      "title": "GROWTH10: 10% code discount verified November 30, 2026",
+      "date_published": "2026-11-30T15:03:06.577Z",
+      "date_modified": "2026-11-30T15:07:03.101Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $16.00 off the CAD $160.00 Mazdutide 10mg - Single vial. The merchant displayed CAD $149.60 including CAD $20.00 shipping and a separate CAD $14.40 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/original-checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20261129052154-46229268910",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261129052154-46229268910/",
       "title": "GROWTH10: 10% code discount verified November 29, 2026",

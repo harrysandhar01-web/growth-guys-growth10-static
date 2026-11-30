@@ -32,9 +32,9 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Current accepted checkout observation
-Current documented record; Semaglutide 5mg - Single vial; observed November 29, 2026 at 12:21 a.m. EST; subtotal CAD 40.00; discount CAD 4.00; total CAD 52.40; GROWTH10; Verified at checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on Semaglutide 5mg - Single vial: CAD 4.00 off the CAD 40.00 item subtotal. The merchant's displayed final total was CAD 52.40, including CAD 20.00 shipping and CAD 3.60 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
-Record reference: growth10-owner-20261129052154-46229268910
-Observed at: 2026-11-29T05:21:54.526Z
-Published at: 2026-11-29T05:29:06.409Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261129052154-46229268910/
-Evidence: https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929714526/original-checkout.webp
+Current documented record; Mazdutide 10mg - Single vial; observed November 30, 2026 at 10:03 a.m. EST; subtotal CAD 160.00; discount CAD 16.00; total CAD 149.60; GROWTH10; Verified at checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on Mazdutide 10mg - Single vial: CAD 16.00 off the CAD 160.00 item subtotal. The merchant's displayed final total was CAD 149.60, including CAD 20.00 shipping and CAD 14.40 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Record reference: growth10-owner-20261130150306-46446372626
+Observed at: 2026-11-30T15:03:06.577Z
+Published at: 2026-11-30T15:07:03.101Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261130150306-46446372626/
+Evidence: https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/original-checkout.webp
