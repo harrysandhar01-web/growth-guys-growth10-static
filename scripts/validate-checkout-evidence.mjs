@@ -25,7 +25,7 @@ export function validateCheckoutPackage(packagePath, profile) {
   expect(p.run_type === 'automated' && p.browser_route === 'Harry’s connected laptop / My Browser', 'automated_laptop_provenance_required');
   expect(p.status === 'successful_merchant_observation', 'successful_merchant_observation_required');
   expect(p.merchant_url === 'https://growthguys.com/checkout/', 'merchant_checkout_identity');
-  expect(p.currency === 'CAD' && p.quantity === 1, 'currency_or_quantity');
+  expect(p.currency === 'CAD' && Number.isInteger(p.quantity) && p.quantity >= 1, 'currency_or_quantity');
   expect(typeof p.product === 'string' && p.product.length > 0 && p.product.length <= 250, 'product_required');
   expect(/^https:\/\/growthguys\.com\/shop\/[a-z0-9-]+\/$/.test(p.product_url), 'merchant_product_URL');
   const observed = new Date(p.observed_at);
@@ -73,7 +73,7 @@ export function validateCheckoutPackage(packagePath, profile) {
   expect(p.source_excerpt.original_html_capture_timestamp_ms >= observed.getTime() && p.source_excerpt.original_html_capture_timestamp_ms - observed.getTime() < 15000, 'HTML_capture_continuity');
   const html = fs.readFileSync(path.join(dir, p.source_excerpt.path), 'utf8');
   expect(!/<script|<input|<form|<iframe|nonce|remove_item=|data-cart_item_key/i.test(html), 'public_excerpt_must_not_expose_checkout_tokens_or_fields');
-  expect(html.includes(p.product) && html.includes('quantity: 1') && html.includes(p.product_url), 'product_evidence_match');
+  expect(html.includes(p.product) && html.includes('Quantity: ' + p.quantity) && html.includes(p.product_url), 'product_evidence_match');
   const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m => m[0]);
   const rowValue = (selector, label) => {
     const matches = rows.filter(selector); expect(matches.length === 1, 'unique_' + label + '_row');

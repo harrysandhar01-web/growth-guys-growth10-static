@@ -48,7 +48,7 @@ const record = {
   run_type: 'automated', browser_route: candidate.browser_route, observation_type: 'checkout',
   scope: 'Automated verification stopped at the checkout/payment screen. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
-  quantity: 1, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
+  quantity: candidate.quantity, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
   discount_amount: candidate.discount, discount_cad: candidate.discount, discount_percent: 10,
   shipping_cad: candidate.shipping, currency_fee_discount_cad: candidate.currency_fee_discount,
   bitcoin_adjustment_cad: '0.00', observed_total: candidate.total, total_cad: candidate.total,
@@ -58,7 +58,7 @@ const record = {
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: previous.record_reference,
   source_task: candidate.source_task,
-  line_items: [{ name: candidate.product, quantity: 1, price_cad: candidate.subtotal }],
+  line_items: [{ name: candidate.product, quantity: candidate.quantity, price_cad: candidate.subtotal }],
   publication_phase: preview ? 'local_validation_only' : 'owner_accepted',
 };
 const observed = new Date(record.observed_at);
