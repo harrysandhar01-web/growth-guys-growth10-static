@@ -106,9 +106,11 @@ jobs:
       - name: Generate optional derived public indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./.pages-deploy
       - uses: actions/deploy-pages@v4
         id: deploy
       - name: Confirm optional public index availability

@@ -123,10 +123,12 @@ jobs:
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages
-          path: ./public
+          path: ./.pages-deploy
           retention-days: 7
       - name: Deploy to actual GitHub Pages
         id: deploy

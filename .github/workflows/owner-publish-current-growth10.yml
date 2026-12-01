@@ -54,9 +54,11 @@ jobs:
           python3 scripts/project-existing-current-record.py
           node scripts/build-public-record-indexes.mjs
       - uses: actions/configure-pages@v5
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./.pages-deploy
       - uses: actions/deploy-pages@v4
         id: deploy
       - name: Confirm current record and all public variants
