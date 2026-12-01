@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-01-laptop-1796113130125",
+  "observed_at": "2026-12-01T08:18:50.125Z",
+  "evidence_package": "public/evidence/2026-12-01-growth10-retatrutide-coupon-repair/checkout-package.json",
+  "package_sha256": "51730ffb18ebffb5bad64d84969bd8879f131071a87ef39d16511c0e3d8e018c",
+  "screenshot_sha256": "b76f5d99737ce5fdf3f07b1408a4f2c0e2f658863e94be1b94605c7151360495",
+  "official_validation_receipt": "public/evidence/2026-12-01-growth10-retatrutide-coupon-repair/official-validator-receipt.json",
+  "official_validation_package_sha256": "51730ffb18ebffb5bad64d84969bd8879f131071a87ef39d16511c0e3d8e018c",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "46611569089",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "06fdba237df33ea64885960a7393a640ac3b0ece",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Accept the retained Dec 1 GROWTH10 laptop checkout evidence; no merchant rerun.",
+  "accepted_at": "2026-12-01T08:56:28.168Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}
