@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20261201081850-46613031426",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261201081850-46613031426/",
+      "title": "GROWTH10: 10% code discount verified December 1, 2026",
+      "date_published": "2026-12-01T08:18:50.125Z",
+      "date_modified": "2026-12-01T09:05:49.404Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $64.00 off the CAD $640.00 Retatrutide 10 mg 10-pack. The merchant displayed CAD $518.40 including CAD $0.00 shipping and a separate CAD $57.60 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/original-checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20261130150306-46446372626",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261130150306-46446372626/",
       "title": "GROWTH10: 10% code discount verified November 30, 2026",
