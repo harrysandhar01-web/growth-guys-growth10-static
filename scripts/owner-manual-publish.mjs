@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { publishCartObservation } from "./publish-cart-observation.mjs";
 import { assertCorrectionPreservesObservation, correctionEventKey, immutableObservationSnapshot } from "./correction-integrity.mjs";
 
 const configs = {
@@ -18,8 +19,12 @@ const historicalOnly = mode === "new" && scope === "cart-only";
 if (!["new","correction"].includes(mode)) throw new Error("invalid_publication_mode");
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
+if (historicalOnly) {
+  publishCartObservation(profile, cfg);
+  process.exit(0);
+}
 let candidateReceipt = null;
-if (profile === "growth10" && !historicalOnly) {
+if (profile === "growth10") {
   const packagePath = (process.env.EVIDENCE_PACKAGE || "").trim();
   if (!packagePath) throw new Error("growth10_evidence_package_required");
   const { execFileSync } = await import("node:child_process");
@@ -152,11 +157,9 @@ const put=(f,v)=>out.set(f,typeof v==="string"?v:JSON.stringify(v,null,2)+"\n");
 put("owner-records/"+id+"/index.html",summary);
 put("owner-records/"+id+"/record.json",record);
 put("owner-records/"+id+"/audit.json",audit);
-if (!historicalOnly) {
-  put("api/current-record.json",record);
-  put("api/current-record",record);
-  put("owner-records/current.json",record);
-}
+put("api/current-record.json",record);
+put("api/current-record",record);
+put("owner-records/current.json",record);
 const feed=readJson("verification-feed.json");
 if (profile==="vip10"){
   if(!Array.isArray(feed.records)) throw Error("vip10_feed_schema_changed");
@@ -172,21 +175,19 @@ if(!xml.includes("<channel>")) throw Error("unsupported_rss_format");
 const description=escapeHtml(cfg.code+" "+product+" observed "+timeLabel+"; subtotal CAD "+dollars(subtotal)+", discount CAD "+dollars(discount)+", total CAD "+dollars(total)+".");
 const item="<item><guid>https://"+cfg.domain+url+"</guid><title>"+escapeHtml(cfg.code+" verified checkout record")+"</title><link>https://"+cfg.domain+url+"</link><pubDate>"+candidates[0].toUTCString()+"</pubDate><description>"+description+"</description></item>";
 put("feed.xml",xml.replace("<channel>","<channel>"+item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,"<lastBuildDate>"+new Date().toUTCString()+"</lastBuildDate>"));
-if (!historicalOnly) {
 for(const file of ["index.html",cfg.route+"/index.html","discount-codes/index.html","growth10-offer-status-and-checkout-help/index.html","verification-archive/index.html","verification-history/index.html","how-we-verify/index.html"]){
-  if(!fs.existsSync(p(file))) continue;
-  let html=read(file);
-  if(!/<body(?:\s[^>]*)?>/i.test(html)) throw Error("missing_body_in_"+file);
-  html=html.replace(/<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->/g,"");
-  html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
-  if(file==="index.html" || file===cfg.route+"/index.html"){
-    html=html.replace(/<section class="current-record-refresh"[\s\S]*?<\/section>/i,"");
-    html=html.replace(/<strong>Latest verified checkout record — [^<]+<\/strong>/i,"<strong>Latest verified checkout record — "+dateLabel+"</strong>");
-    html=html.replace(/(<meta name="verification:date" content=")[^"]*(")/i,"$1"+escapeHtml(timeLabel)+"$2");
-    html=html.replace(/(<meta name="verification:record-reference" content=")[^"]*(")/i,"$1"+id+"$2");
-  }
-  put(file,html);
+if(!fs.existsSync(p(file))) continue;
+let html=read(file);
+if(!/<body(?:\s[^>]*)?>/i.test(html)) throw Error("missing_body_in_"+file);
+html=html.replace(/<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->/g,"");
+html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
+if(file==="index.html" || file===cfg.route+"/index.html"){
+  html=html.replace(/<section class="current-record-refresh"[\s\S]*?<\/section>/i,"");
+  html=html.replace(/<strong>Latest verified checkout record — [^<]+<\/strong>/i,"<strong>Latest verified checkout record — "+dateLabel+"</strong>");
+  html=html.replace(/(<meta name="verification:date" content=")[^"]*(")/i,"$1"+escapeHtml(timeLabel)+"$2");
+  html=html.replace(/(<meta name="verification:record-reference" content=")[^"]*(")/i,"$1"+id+"$2");
 }
+put(file,html);
 }
 const sitemap=read("sitemap.xml");
 if(!sitemap.includes("</urlset>")) throw Error("sitemap_missing_urlset");
@@ -198,20 +199,16 @@ put("static-route-map.json",routeMap);
 const manifest=readJson("deployment-manifest.json");
 if (!Number.isInteger(manifest.canonicalSnapshot?.publicRouteCount)) throw Error("unexpected_route_count_metadata");
 manifest.canonicalSnapshot.publicRouteCount += 1;
-if (!historicalOnly) {
-  manifest.eventKey=id;
-  manifest.recordPublishedAt=now;
-}
+manifest.eventKey=id;
+manifest.recordPublishedAt=now;
 manifest.generatedAt=now;
 manifest.ownerControlled=true;
 put("deployment-manifest.json",manifest);
-if (!historicalOnly) {
-  put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
-}
+put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
 for(const [file,content] of out) write(file,content);
 // Reproject current-page metadata/schema after every owner update so stale SEO fields cannot survive a new record.
 const { execFileSync } = await import("node:child_process");
-if (!historicalOnly) execFileSync("python3", ["scripts/project-existing-current-record.py"], { stdio: "inherit" });
+execFileSync("python3", ["scripts/project-existing-current-record.py"], { stdio: "inherit" });
 // One local, site-scoped consistency stage replaces the former separate
 // workflow QA gate. It checks the current-record projection, canonical/sitemap
 // snapshot, and customer-facing pages without WebDev, WebDAV, or an external

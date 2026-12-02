@@ -1,5 +1,8 @@
 name: Owner manual publish — GROWTH10
 on:
+  push:
+    branches: [main]
+    paths: [operations/manual-cart-observation.json]
   workflow_dispatch:
     inputs:
       mode:
@@ -11,7 +14,7 @@ on:
       observed_eastern:
         type: string
         required: true
-        description: "Actual Eastern observation time: YYYY-MM-DD HH:MM"
+        description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
       observed_at:
         type: string
         required: false
@@ -37,6 +40,12 @@ on:
       displayed_total:
         type: string
         description: "CAD total; optional for correction"
+      payment_adjustment:
+        type: string
+        description: "Separate payment discount shown in the cart, in CAD"
+      payment_adjustment_label:
+        type: string
+        description: "Label shown for the separate cart payment discount"
       product_url:
         type: string
         description: "Verified product URL for this exact record; omit if unverified"
@@ -73,7 +82,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && (inputs.mode == 'correction' || inputs.mode == 'new')
+    if: github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
@@ -86,6 +95,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve authenticated cart observation
+        if: github.event_name == 'push'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const request = JSON.parse(fs.readFileSync("operations/manual-cart-observation.json", "utf8"));
+          if (request.site !== "GROWTH10" || request.owner_confirmed !== true) throw Error("cart_request_site_or_approval_mismatch");
+          const fields = {
+            OBSERVED_EASTERN: request.observed_on_or_minute,
+            EVIDENCE_URL: request.evidence_url,
+            PRODUCT_NAME: request.product,
+            CART_SUBTOTAL: request.subtotal,
+            DISCOUNT_AMOUNT: request.discount,
+            DISPLAYED_TOTAL: request.estimated_total,
+            PAYMENT_ADJUSTMENT: request.payment_adjustment,
+            PAYMENT_ADJUSTMENT_LABEL: request.payment_adjustment_label,
+          };
+          for (const [name, value] of Object.entries(fields)) {
+            if (value == null) continue;
+            if (typeof value !== "string" || /[\r\n]/.test(value)) throw Error("invalid_cart_request_" + name);
+            fs.appendFileSync(process.env.GITHUB_ENV, "CART_" + name + "=" + value + "\n");
+          }
+          NODE
       - name: Build evidence-backed owner update
         id: owner
         env:
@@ -98,6 +130,8 @@ jobs:
           CART_SUBTOTAL: ${{ inputs.cart_subtotal }}
           DISCOUNT_AMOUNT: ${{ inputs.discount_amount }}
           DISPLAYED_TOTAL: ${{ inputs.displayed_total }}
+          PAYMENT_ADJUSTMENT: ${{ inputs.payment_adjustment }}
+          PAYMENT_ADJUSTMENT_LABEL: ${{ inputs.payment_adjustment_label }}
           PRODUCT_URL: ${{ inputs.product_url }}
           LINE_ITEMS_JSON: ${{ inputs.line_items_json }}
           BITCOIN_ADJUSTMENT: ${{ inputs.bitcoin_adjustment }}
@@ -107,6 +141,14 @@ jobs:
           OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
           EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
+            export OWNER_REASON="Authenticated phone cart observation"
+            export OBSERVED_EASTERN="${CART_OBSERVED_EASTERN:-}" EVIDENCE_URL="${CART_EVIDENCE_URL:-}"
+            export PRODUCT_NAME="${CART_PRODUCT_NAME:-}" CART_SUBTOTAL="${CART_CART_SUBTOTAL:-}"
+            export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
+            export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
+          fi
           node --check scripts/owner-manual-publish.mjs
           node --check scripts/validate-growth10-evidence.mjs
           node scripts/owner-manual-publish.mjs
@@ -116,11 +158,11 @@ jobs:
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
-          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
         run: |
           set -euo pipefail
           test -n "$RECORD"
-          if [ "$OBSERVATION_SCOPE" = "cart-only" ]; then
+          if [ "$HISTORICAL_ONLY" = true ]; then
             test -n "$PREVIOUS_RECORD"
             grep -q "$PREVIOUS_RECORD" public/api/current-record.json
             test -f "public/owner-records/$RECORD/index.html"
@@ -131,7 +173,7 @@ jobs:
           git config user.name "Owner-Approved GitHub Publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/
-          git diff --cached --quiet && exit 1
+          git diff --cached --quiet && exit 0
           git commit -m "Owner approved growth10 record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
@@ -160,7 +202,7 @@ jobs:
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
-          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
           EVIDENCE_PACKAGE_INPUT: ${{ inputs.evidence_package }}
         run: |
           set -euo pipefail
@@ -169,7 +211,23 @@ jobs:
             rm -f /tmp/readback.json /tmp/readback.html
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysgrowth10.ca/api/current-record.json?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.json || true
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysgrowth10.ca/?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.html || true
-            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(process.env.OBSERVATION_SCOPE==="cart-only"){if(r.record_reference!==process.env.PREVIOUS_RECORD)process.exit(1);const u="/owner-records/"+process.env.RECORD+"/";if(!h.includes(u))process.exit(1)}else if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
+            rm -f /tmp/cart-record.json /tmp/cart-archive.html /tmp/cart-capture
+            if [ "$HISTORICAL_ONLY" = true ]; then
+              args=(-fsSL --max-time 20 -H 'Cache-Control: no-cache, no-store')
+              suffix="?check=$GITHUB_RUN_ID-$attempt"
+              if curl "${args[@]}" "https://growthguysgrowth10.ca/owner-records/$RECORD/record.json$suffix" -o /tmp/cart-record.json &&
+                curl "${args[@]}" "https://growthguysgrowth10.ca/verification-archive/$suffix" -o /tmp/cart-archive.html &&
+                evidence=$(node -e 'const r=require("/tmp/cart-record.json");if(r.code!=="GROWTH10" || r.record_reference!==process.env.RECORD || r.observation_type!=="cart" || !/^\/evidence\/[\w-]+\/[\w.-]+$/.test(r.evidence_url))process.exit(1);process.stdout.write(r.evidence_url)') &&
+                curl "${args[@]}" "https://growthguysgrowth10.ca$evidence$suffix" -o /tmp/cart-capture &&
+                node -e 'const fs=require("fs"),c=require("crypto");const r=require("/tmp/cart-record.json");const h=fs.readFileSync("/tmp/cart-archive.html","utf8");const current=require("/tmp/readback.json");if(current.record_reference!==process.env.PREVIOUS_RECORD || !h.includes(r.record_url) || c.createHash("sha256").update(fs.readFileSync("/tmp/cart-capture")).digest("hex")!==r.evidence_sha256)process.exit(1)'; then
+                node -e 'const fs=require("fs");const r=require("/tmp/cart-record.json");fs.writeFileSync("artifacts/growth10-publication-receipt.json",JSON.stringify({status:"published_and_live_confirmed",site:r.code,record_reference:r.record_reference,observation_type:r.observation_type,workflow_run_id:process.env.GITHUB_RUN_ID,live_readback:r.canonical_url,confirmed_at:new Date().toISOString()},null,2)+"\n")'
+                echo "LIVE_CONFIRMED https://growthguysgrowth10.ca/owner-records/$RECORD/"
+                exit 0
+              fi
+              sleep 8
+              continue
+            fi
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
               node - <<'NODE'
               const fs = require("fs");
               const receipt = {
