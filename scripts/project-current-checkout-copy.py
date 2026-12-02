@@ -146,7 +146,9 @@ class Projection:
         self.product = record.get('product_name') or record['product']
         self.observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
         self.date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
-        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}"
+        self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
+        precision = ' (approx.)' if self.manual else ''
+        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}{precision}"
         self.checkout = record.get('observation_type') == 'checkout'
         self.method = 'Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method']
         self.evidence = urljoin(DOMAIN + '/', record['evidence_url'])
@@ -154,7 +156,22 @@ class Projection:
         self.message = (f"GROWTH10 was verified as a 10% discount code on {self.product}: "
                         f"CAD {record['discount_cad']} off the CAD {record['subtotal_cad']} item subtotal. ")
         self.total_message = f"The merchant's displayed final total was CAD {record['total_cad']}"
-        if self.checkout:
+        if self.manual:
+            total_label = 'estimated total' if record.get('estimated_total') else 'displayed total'
+            amounts = []
+            if record.get('shipping_cad') is not None:
+                amounts.append(f"CAD {record['shipping_cad']} shipping")
+            if record.get('currency_fee_discount_cad') is not None:
+                label = record.get('payment_adjustment_label') or 'payment-method discount'
+                amounts.append(f"CAD {record['currency_fee_discount_cad']} {label}")
+            if record.get('bitcoin_adjustment_cad') is not None:
+                amounts.append(f"CAD {record['bitcoin_adjustment_cad']} Bitcoin discount")
+            self.total_message = f"The merchant's {total_label} was CAD {record['total_cad']}"
+            if amounts:
+                self.total_message += ', including ' + ' and '.join(amounts)
+            self.total_message += '.'
+            self.payment = 'Checked before payment.'
+        elif self.checkout:
             method = record.get('payment_method') if record.get('payment_method_selected') else None
             label = 'Interac e-Transfer discount' if method == 'Interac e-Transfer' else 'payment or currency adjustment'
             self.total_message += f", including CAD {record['shipping_cad']} shipping and CAD {record['currency_fee_discount_cad']} {label}."
@@ -170,8 +187,8 @@ class Projection:
                         f"Method: {self.method}. " + self.message + self.total_message + ' ' + self.payment)
         self.answer = self.message + self.total_message + ' ' + self.payment
 
-        self.seo_description = (f"GROWTH10: 10% off the {self.product} item subtotal, verified {self.date}. "
-                                f"CAD {record['total_cad']} final total includes shipping and adjustments.")
+        self.seo_description = (f"GROWTH10: 10% off the {self.product} item subtotal, verified {self.date}. " +
+                                (self.total_message if self.manual else f"CAD {record['total_cad']} final total includes shipping and adjustments."))
 
     def summary_inner(self, heading_id=None):
         r = self.record
