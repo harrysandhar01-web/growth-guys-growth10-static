@@ -56,8 +56,8 @@ on:
         description: I checked original cart evidence and approve publication
       evidence_package:
         type: string
-        required: true
-        description: "Committed GROWTH10 candidate evidence package JSON; must pass the site-specific validator"
+        required: false
+        description: "Required only for checkout-payment-screen publication; omitted for cart-only historical evidence"
 permissions:
   contents: write
   pages: write
