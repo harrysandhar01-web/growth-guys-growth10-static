@@ -19,7 +19,7 @@ if (!["new","correction"].includes(mode)) throw new Error("invalid_publication_m
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
 let candidateReceipt = null;
-if (profile === "growth10") {
+if (profile === "growth10" && !historicalOnly) {
   const packagePath = (process.env.EVIDENCE_PACKAGE || "").trim();
   if (!packagePath) throw new Error("growth10_evidence_package_required");
   const { execFileSync } = await import("node:child_process");
