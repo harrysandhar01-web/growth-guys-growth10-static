@@ -10,6 +10,11 @@ on:
       - 'scripts/project-existing-current-record.py'
       - 'scripts/project-current-checkout-copy.py'
       - 'scripts/validate-current-record-projection.mjs'
+      - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/confirm-live-publication.mjs'
+      - 'scripts/confirm-public-record-indexes.mjs'
+      - 'scripts/test-pages-sanitizer.mjs'
+      - '.github/workflows/deploy-pages.yml'
       - 'scripts/validate-growth10-evidence.mjs'
       - 'scripts/test-growth10-evidence.mjs'
       - '.github/workflows/owner-manual-publish.yml'
@@ -25,6 +30,11 @@ on:
       - 'scripts/project-existing-current-record.py'
       - 'scripts/project-current-checkout-copy.py'
       - 'scripts/validate-current-record-projection.mjs'
+      - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/confirm-live-publication.mjs'
+      - 'scripts/confirm-public-record-indexes.mjs'
+      - 'scripts/test-pages-sanitizer.mjs'
+      - '.github/workflows/deploy-pages.yml'
       - 'scripts/validate-growth10-evidence.mjs'
       - 'scripts/test-growth10-evidence.mjs'
       - '.github/workflows/owner-manual-publish.yml'
@@ -41,6 +51,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test privacy-safe Pages projection
+        run: |
+          node --check scripts/prepare-pages-tree.mjs
+          node --check scripts/confirm-live-publication.mjs
+          node --check scripts/confirm-public-record-indexes.mjs
+          node scripts/test-pages-sanitizer.mjs
       - name: Test local checkout evidence and safe existing-record recovery
         run: |
           node --check scripts/owner-checkout-publish.mjs

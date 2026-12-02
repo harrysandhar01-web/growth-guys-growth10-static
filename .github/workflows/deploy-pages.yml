@@ -30,6 +30,8 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Test privacy-safe Pages projection
+        run: node scripts/test-pages-sanitizer.mjs
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
@@ -65,5 +67,16 @@ jobs:
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           node scripts/confirm-live-publication.mjs
+      - name: Retain GROWTH10 deployment receipt and per-surface readback checklist
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-deployment-receipt-${{ github.run_id }}
+          path: |
+            .deployment-readback-receipt.json
+            .pages-deploy-receipt.json
+          if-no-files-found: error
+          retention-days: 90
