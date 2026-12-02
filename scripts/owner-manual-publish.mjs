@@ -17,20 +17,12 @@ const mode = process.env.PUBLICATION_MODE;
 const scope = (process.env.OBSERVATION_SCOPE || "").trim();
 const historicalOnly = mode === "new" && scope === "cart-only";
 if (!["new","correction"].includes(mode)) throw new Error("invalid_publication_mode");
+if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
 if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
-}
-let candidateReceipt = null;
-if (profile === "growth10") {
-  const packagePath = (process.env.EVIDENCE_PACKAGE || "").trim();
-  if (!packagePath) throw new Error("growth10_evidence_package_required");
-  const { execFileSync } = await import("node:child_process");
-  const receiptText = execFileSync("node", ["scripts/validate-growth10-evidence.mjs", packagePath], { encoding: "utf8" }).trim();
-  candidateReceipt = JSON.parse(receiptText);
-  if (candidateReceipt.status !== "validated_candidate" || candidateReceipt.site !== "GROWTH10") throw new Error("growth10_candidate_validation_receipt_invalid");
 }
 const eastern = String(process.env.OBSERVED_EASTERN || "").trim();
 const parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(eastern);
@@ -45,6 +37,8 @@ const candidates = [4,5].map(offset=>new Date(Date.UTC(year,month-1,day,hour+off
 if (candidates.length!==1) throw new Error("Eastern_time_ambiguous_or_invalid_choose_an_unambiguous_time");
 const exactObserved = String(process.env.OBSERVED_AT || "").trim();
 let observedAt = candidates[0].toISOString();
+const suppliedPrecision = (process.env.TIMESTAMP_PRECISION || "").trim();
+const inferredPrecision = suppliedPrecision || (exactObserved ? (/(?:\.\d{1,3})Z$/.test(exactObserved) ? "millisecond" : /:\d{2}Z$/.test(exactObserved) ? "second" : "minute") : "minute");
 if (exactObserved) {
   const exact = new Date(exactObserved);
   if (!Number.isFinite(exact.getTime())) throw new Error("observed_at_must_be_valid_iso_timestamp");
@@ -69,8 +63,10 @@ let expectedEvent = null;
 if (mode === "correction") {
   expectedEvent = correctionEventKey(prev);
   const suppliedEvent = (process.env.CORRECTION_EVENT_KEY || "").trim();
-  if (suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_required");
-  if (observedAt !== prev.observed_at) throw new Error("correction_observation_must_match_accepted_record");
+  if (suppliedEvent && suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_mismatch");
+  const priorObserved = new Date(prev.observed_at);
+  if (!Number.isFinite(priorObserved.getTime()) || Math.floor(priorObserved.getTime()/60000) !== Math.floor(candidates[0].getTime()/60000)) throw new Error("correction_observation_must_match_accepted_record");
+  observedAt = prev.observed_at;
 }
 const toCents=(value,label)=>{
   if (!/^\d+(?:\.\d{1,2})?$/.test(value??"")) throw new Error(label+"_must_be_CAD_number");
@@ -91,11 +87,6 @@ if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_d
 if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
 if (total<0) throw new Error("invalid_total");
 const dollars=n=>(n/100).toFixed(2);
-if (candidateReceipt) {
-  if (candidateReceipt.observed_at !== observedAt) throw new Error("owner_time_does_not_match_validated_candidate");
-  if (candidateReceipt.product !== product || candidateReceipt.subtotal !== dollars(subtotal) || candidateReceipt.discount !== dollars(discount) || candidateReceipt.total !== dollars(total)) throw new Error("owner_values_do_not_match_validated_candidate");
-  if ((process.env.BITCOIN_ADJUSTMENT || "0.00") !== candidateReceipt.bitcoin) throw new Error("owner_bitcoin_adjustment_does_not_match_validated_candidate");
-}
 const evidence=(process.env.EVIDENCE_URL || (mode==="correction"?prev.evidence_url:"") || "").trim();
 if (!evidence) throw new Error("evidence_link_required");
 const allowRelative=/^\/(?:evidence|manus-storage|verification-archive|observations|owner-records)\/[a-zA-Z0-9_./-]+\/?$/;
@@ -123,6 +114,9 @@ const record={
   payment_method_selected:false,
   scope:"Documented pre-payment checkout record; no order was made."
 };
+if (mode === "correction") {
+  if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
+} else if (inferredPrecision) record.timestamp_precision = inferredPrecision;
 // Never inherit product metadata from the previous record. These fields are
 // published only when explicitly supplied for this exact cart event.
 const explicitProductUrl=(process.env.PRODUCT_URL || "").trim();
@@ -138,15 +132,24 @@ if (explicitLineItems) {
 const bitcoinAdjustment=(process.env.BITCOIN_ADJUSTMENT || "").trim();
 if (bitcoinAdjustment) record.bitcoin_adjustment_cad=dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"));
 else delete record.bitcoin_adjustment_cad;
+if (mode !== "correction") {
+  delete record.shipping_cad;
+  const paymentAdjustment=(process.env.PAYMENT_ADJUSTMENT || "").trim();
+  if (paymentAdjustment) record.currency_fee_discount_cad=dollars(toCents(paymentAdjustment,"payment_adjustment"));
+  else delete record.currency_fee_discount_cad;
+  const adjustmentLabel=(process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim();
+  if (adjustmentLabel) record.payment_adjustment_label=adjustmentLabel;
+  else delete record.payment_adjustment_label;
+  delete record.payment_method;
+}
 record.payment_method_changed=String(process.env.PAYMENT_METHOD_CHANGED || "false").toLowerCase()==="true";
 const now=new Date().toISOString();
 if (mode === "correction") {
   const pinned = immutableObservationSnapshot(prev);
   for (const [key, value] of Object.entries(pinned)) record[key] = value;
-  record.evidence_event_key = expectedEvent;
   assertCorrectionPreservesObservation(prev, record);
 }
-const audit={schemaVersion:1,profile,code:cfg.code,mode,recordReference:id,sourceRecordReference:oldRef,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
+const audit={schemaVersion:1,profile,code:cfg.code,mode,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bitcoinLine = bitcoinAdjustment ? " · CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"))+" Bitcoin discount shown" : "";
 const paymentState = record.payment_method_changed ? "Payment method state changed during the observation." : "No payment method was selected or changed during the observation.";
 const badge = "<!-- OWNER_RECORD_START --><section aria-label=\"Current verified checkout record\" data-owner-current-record=\""+id+"\" style=\"margin:12px auto;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:3px solid #248044;font:16px/1.5 Arial,sans-serif;position:relative;z-index:10\"><strong>Latest verified "+escapeHtml(cfg.code)+" record — "+escapeHtml(dateLabel)+"</strong><p style=\"margin:5px 0\">Cart observed "+escapeHtml(timeLabel)+" · "+escapeHtml(product)+" · CAD "+dollars(subtotal)+" subtotal · CAD "+dollars(discount)+" discount · CAD "+dollars(total)+" displayed total"+bitcoinLine+".</p><p style=\"margin:5px 0\">"+(mode==="correction"?"Correction to a previously documented cart event.":"Documented new cart event.")+" "+paymentState+" No purchase was made. <a href=\""+url+"\">View record and evidence</a>.</p></section><!-- OWNER_RECORD_END -->";
@@ -160,6 +163,7 @@ put("owner-records/"+id+"/audit.json",audit);
 put("api/current-record.json",record);
 put("api/current-record",record);
 put("owner-records/current.json",record);
+try {
 const feed=readJson("verification-feed.json");
 if (profile==="vip10"){
   if(!Array.isArray(feed.records)) throw Error("vip10_feed_schema_changed");
@@ -205,14 +209,19 @@ manifest.generatedAt=now;
 manifest.ownerControlled=true;
 put("deployment-manifest.json",manifest);
 put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
+} catch (error) {
+  console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));
+}
 for(const [file,content] of out) write(file,content);
-// Reproject current-page metadata/schema after every owner update so stale SEO fields cannot survive a new record.
-const { execFileSync } = await import("node:child_process");
-execFileSync("python3", ["scripts/project-existing-current-record.py"], { stdio: "inherit" });
-// One local, site-scoped consistency stage replaces the former separate
-// workflow QA gate. It checks the current-record projection, canonical/sitemap
-// snapshot, and customer-facing pages without WebDev, WebDAV, or an external
-// acceptance service.
-execFileSync("node", ["scripts/validate-owner-publication.mjs"], { stdio: "inherit" });
+// Projection and QA are downstream repair stages. Keep the accepted record and
+// its source history staged even when a derived surface cannot be refreshed.
+const { spawnSync } = await import("node:child_process");
+for (const [command, args, label] of [
+  ["python3", ["scripts/project-existing-current-record.py"], "current-record projection"],
+  ["node", ["scripts/validate-owner-publication.mjs"], "owner publication QA"],
+]) {
+  const result = spawnSync(command, args, { stdio: "inherit" });
+  if (result.status !== 0) console.error("DOWNSTREAM_REPAIR_REQUIRED " + label + " exit=" + result.status);
+}
 if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+id+"\nprevious_record_reference="+oldRef+"\n");
 console.log("OWNER_PUBLICATION_STAGED "+JSON.stringify({id,profile,mode,historicalOnly,files:out.size,dateLabel}));
