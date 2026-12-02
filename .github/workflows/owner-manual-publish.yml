@@ -16,6 +16,12 @@ on:
         type: string
         required: false
         description: "Exact original observation timestamp as ISO-8601; when supplied it must match the candidate evidence final capture"
+      observation_scope:
+        type: choice
+        required: true
+        default: cart-only
+        options: [cart-only, checkout-payment-screen]
+        description: "Retained pre-payment cart or checkout/payment-screen observation"
       evidence_url:
         type: string
         description: "Existing public evidence link; optional for correction"
