@@ -30,7 +30,9 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
   }
   if (!existsSync(joinFile(ownerDir,"owner-records",state.latest,"index.html"))) throw Error("owner_record_archive_missing");
   if (!readFileSync(joinFile(ownerDir,"sitemap.xml"),"utf8").includes("/owner-records/"+state.latest+"/")) throw Error("owner_record_sitemap_missing");
-  if (new Date(record.observed_at).toISOString()!==state.observedAt) throw Error("owner_time_not_consistent");
+  const recordTime=Date.parse(record.observed_at);
+  const stateTime=Date.parse(state.observedAt);
+  if (!Number.isFinite(recordTime) || !Number.isFinite(stateTime) || recordTime!==stateTime) throw Error("owner_time_not_consistent");
   if (state.profile === "growth10") {
     const pages = ["index.html", "growth10/index.html", "discount-codes/index.html", "how-we-verify/index.html", "verification-history/index.html", "growth10-offer-status-and-checkout-help/index.html", "verification-archive/index.html"];
     for (const file of pages) {
