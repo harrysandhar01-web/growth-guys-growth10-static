@@ -67,7 +67,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && inputs.mode == 'correction'
+    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && (inputs.mode == 'correction' || inputs.mode == 'new')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
