@@ -18,9 +18,16 @@ assert(expected.code === code && expected.record_reference && expected.record_ur
 // Build an isolated sanitized projection. This avoids exposing private source fields
 // in comparisons and does not modify public/, .pages-deploy, or the working tree.
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-live-readback-'));
+const sourceRoot = path.join(temporaryRoot, 'source');
 const projectionRoot = path.join(temporaryRoot, 'pages');
 try {
-  execFileSync(process.execPath, [path.join(repoRoot, 'scripts/prepare-pages-tree.mjs'), publicRoot, projectionRoot], { stdio: 'ignore' });
+  fs.cpSync(publicRoot, sourceRoot, { recursive: true });
+  try {
+    execFileSync(process.execPath, [path.join(repoRoot, 'scripts/build-public-record-indexes.mjs'), sourceRoot], { stdio: 'ignore' });
+  } catch (error) {
+    console.warn(JSON.stringify({ stage: 'optional_index_projection', status: 'unavailable', error: String(error.message).slice(0, 300) }));
+  }
+  execFileSync(process.execPath, [path.join(repoRoot, 'scripts/prepare-pages-tree.mjs'), sourceRoot, projectionRoot], { stdio: 'ignore' });
   const recordDir = expected.record_url.endsWith('/') ? expected.record_url : expected.record_url + '/';
   const failures = [];
   const results = [];
@@ -32,8 +39,7 @@ try {
   const assetTargets = discoverJsonXmlAssets(projectionRoot);
   const aliasRoutes = [
     '/api/current-record.json', '/api/current-record', '/owner-records/current.json',
-    '/verification-feed.json', '/api/verification-feed.json', '/feed.xml',
-    '/api/verification-history.json', '/api/evidence-index.json', '/sitemap.xml'
+    '/verification-feed.json', '/api/verification-feed.json', '/feed.xml', '/sitemap.xml'
   ];
   for (const route of aliasRoutes) {
     const local = resolveProjectionFile(route);

@@ -43,6 +43,14 @@ function sanitizeJsonTree(directory) {
 }
 sanitizeJsonTree(destination);
 
+// The extensionless public API alias is a separate source file, not a .json asset.
+// Project the sanitized current record there so operational provenance never ships.
+const currentRecordJson = path.join(destination, 'api', 'current-record.json');
+const currentRecordAlias = path.join(destination, 'api', 'current-record');
+if (fs.existsSync(currentRecordJson) && fs.existsSync(currentRecordAlias)) {
+  fs.copyFileSync(currentRecordJson, currentRecordAlias);
+}
+
 const referencedFolders = new Set();
 const collectEvidence = value => {
   if (typeof value !== 'string') return;

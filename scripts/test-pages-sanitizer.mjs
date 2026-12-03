@@ -21,6 +21,7 @@ try {
   };
   Object.assign(current, privateFields, { private_nested: { declared_hashes: ['private-list-fixture'], declared_hash_match: true } });
   fs.writeFileSync(path.join(source, 'api/current-record.json'), JSON.stringify(current, null, 2));
+  fs.writeFileSync(path.join(source, 'api/current-record'), JSON.stringify(current, null, 2));
   const candidateFolder = 'synthetic-unaccepted-candidate';
   fs.mkdirSync(path.join(source, 'evidence', candidateFolder), { recursive: true });
   fs.writeFileSync(path.join(source, 'evidence', candidateFolder, 'candidate.txt'), 'must not ship');
@@ -32,11 +33,16 @@ try {
   assert.equal(fs.existsSync(path.join(out, 'evidence', acceptedFolder)), true, 'accepted current evidence was removed');
   assert.equal(fs.existsSync(path.join(out, 'evidence', candidateFolder)), false, 'unaccepted candidate leaked');
   const sourceCurrent = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
+  const sourceAlias = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record'), 'utf8'));
   const deployedCurrent = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8'));
+  const deployedAlias = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record'), 'utf8'));
   for (const [key, value] of Object.entries(privateFields)) {
     assert.equal(sourceCurrent[key], value, `source provenance ${key} was altered`);
+    assert.equal(sourceAlias[key], value, `extensionless source provenance ${key} was altered`);
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `private field ${key} leaked into deployment`);
+    assert.equal(Object.hasOwn(deployedAlias, key), false, `private field ${key} leaked through extensionless API alias`);
   }
+  assert.deepEqual(deployedAlias, deployedCurrent, 'extensionless current-record alias must match sanitized JSON projection');
   assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hashes'), false, 'nested private hash list leaked');
   assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hash_match'), false, 'nested private hash flag leaked');
   assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
