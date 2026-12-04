@@ -35,7 +35,11 @@ for (const file of requiredPages) {
   if (file === "index.html") {
     if (!html.includes('rel="canonical"') || !html.includes("https://growthguysgrowth10.ca/")) fail(`${file}:canonical_missing_or_wrong`);
     if (!html.includes(record.product_name)) fail(`${file}:current_product_missing`);
-    if (!html.includes(record.evidence_url)) fail(`${file}:current_evidence_missing`);
+    // The homepage links to the public record, which carries the original
+    // evidence. Requiring the raw image URL on the homepage conflicts with
+    // the clean customer-facing projection and is not an evidence-integrity
+    // requirement.
+    if (!record.record_url || !html.includes(record.record_url)) fail(`${file}:current_record_link_missing`);
     if (!html.includes(record.record_reference)) fail(`${file}:current_reference_missing`);
     if (!html.includes("growth10-evidence-gallery")) fail(`${file}:evidence_gallery_missing`);
     const ownerBlock = html.match(/<!-- OWNER_RECORD_START -->([\s\S]*?)<!-- OWNER_RECORD_END -->/i)?.[1] ?? "";
