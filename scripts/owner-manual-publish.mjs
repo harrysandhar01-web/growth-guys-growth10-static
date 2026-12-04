@@ -119,6 +119,9 @@ const record={
 if (mode === "correction") {
   if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
 } else if (inferredPrecision) record.timestamp_precision = inferredPrecision;
+// A new evidence item must never inherit the previous record's private digest;
+// the retained evidence manifest remains the authoritative private hash.
+if (mode === "new") delete record.evidence_sha256;
 // Never inherit product metadata from the previous record. These fields are
 // published only when explicitly supplied for this exact cart event.
 const explicitProductUrl=(process.env.PRODUCT_URL || "").trim();
