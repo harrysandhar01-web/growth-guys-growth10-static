@@ -3,10 +3,10 @@
   "profileId": "growth10",
   "code": "GROWTH10",
   "canonicalOrigin": "https://growthguysgrowth10.ca",
-  "generatedAt": "2026-12-04T11:49:01.420Z",
+  "generatedAt": "2026-12-04T11:50:53.561Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "growth10-owner-20261204173600-47328553167",
-  "recordPublishedAt": "2026-12-04T11:49:01.420Z",
+  "eventKey": "growth10-owner-20261204173600-47328828505",
+  "recordPublishedAt": "2026-12-04T11:50:53.561Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about/": "/about/index.html",
@@ -175,7 +175,7 @@
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:19:11.000Z",
-    "publicRouteCount": 203,
+    "publicRouteCount": 204,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-observed-20261019-145508",
     "currentRecordObservedAt": "2026-10-19T14:55:08Z",
