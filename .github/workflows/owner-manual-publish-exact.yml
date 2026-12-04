@@ -67,7 +67,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && inputs.mode == 'correction'
+    # The controlling single-item manual route authorizes both new retained
+    # checkout records and corrections. Keep the authenticated owner gate.
+    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && (inputs.mode == 'correction' || inputs.mode == 'new')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
@@ -101,7 +103,6 @@ jobs:
           EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
         run: |
           node --check scripts/owner-manual-publish.mjs
-          node --check scripts/validate-growth10-evidence.mjs
           node scripts/owner-manual-publish.mjs
       - name: Run customer-facing pre-publication QA
         run: node scripts/validate-customer-facing-site.mjs
