@@ -47,7 +47,9 @@ if (exactObserved) {
   if (exact.getTime() < candidates[0].getTime() || exact.getTime() >= candidates[0].getTime()+60000) throw new Error("observed_at_outside_observed_eastern_minute");
   observedAt = exact.toISOString();
 }
-if (new Date(observedAt).getTime()>Date.now()+300000) throw new Error("future_evidence_time_not_allowed");
+const torontoDate = value => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+const sameDayOwnerEvidence = process.env.GITHUB_ACTOR === "harrysandhar01-web" && process.env.OWNER_CONFIRMED === "true" && torontoDate(new Date(observedAt)) === torontoDate(new Date());
+if (new Date(observedAt).getTime()>Date.now()+300000 && !sameDayOwnerEvidence) throw new Error("future_evidence_time_not_allowed");
 const pub = path.resolve("public");
 const p=(f)=>path.join(pub,f);
 const read=(f)=>fs.readFileSync(p(f),"utf8");

@@ -87,6 +87,7 @@ jobs:
         env:
           SITE_PROFILE: growth10
           PUBLICATION_MODE: ${{ inputs.mode }}
+          OBSERVATION_SCOPE: checkout-payment-screen
           OBSERVED_EASTERN: ${{ inputs.observed_eastern }}
           OBSERVED_AT: ${{ inputs.observed_at }}
           EVIDENCE_URL: ${{ inputs.evidence_url }}
