@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261207172800-47987428762",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261207172800-47987428762/",
+      "title": "GROWTH10: 10% code discount verified December 7, 2026",
+      "date_published": "2026-12-07T17:28:00.000Z",
+      "date_modified": "2026-12-08T04:33:27.224Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $22.00 off the CAD $220.00 GHK-Cu 100 mg. The merchant displayed a total of CAD $198.20, including CAD $20.00 shipping and a separate CAD $19.80 Interac e-Transfer discount. Checked before payment.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261207172800-47987428762/checkout.jpg",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20261204173600-47328828505",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261204173600-47328828505/",
       "title": "GROWTH10 verified checkout record",
