@@ -114,15 +114,17 @@ function ensureRecordMetadata(directory) {
     else if (entry.isFile() && file.endsWith('.html') && file.includes(`${path.sep}owner-records${path.sep}`)) {
       let html = fs.readFileSync(file, 'utf8');
       const canonical = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i)?.[1] || '';
-      if (!/<meta\s+name=["']description["']/i.test(html) || !/<meta\s+property=["']og:url["']/i.test(html)) {
-        if (!canonical) continue;
+      if (!canonical) continue;
+      const missingDescription = !/<meta\b[^>]*\bname=["']description["'][^>]*>/i.test(html);
+      const missingOgUrl = !/<meta\b[^>]*\bproperty=["']og:url["'][^>]*>/i.test(html);
+      if (missingDescription || missingOgUrl) {
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Checkout verification record';
         const observed = html.match(/<strong>Observed:<\/strong>\s*([^<]+)/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
         const product = html.match(/<strong>Product:<\/strong>\s*([^<]+)/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
         const code = html.match(/<strong>Code discount:<\/strong>\s*([^<]+)/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
         const description = `${title}${observed ? ` observed ${observed}` : ''}${product ? ` for ${product}` : ''}${code ? ` with a code discount of ${code}` : ''}.`;
         const safe = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const metadata = `<meta name="description" content="${safe(description.slice(0, 240))}"><meta property="og:url" content="${safe(canonical)}">`;
+        const metadata = `${missingDescription ? `<meta name="description" content="${safe(description.slice(0, 240))}">` : ''}${missingOgUrl ? `<meta property="og:url" content="${safe(canonical)}">` : ''}`;
         html = html.replace(/<\/head>/i, `${metadata}</head>`);
       }
       // Current public record pages need a distinct, customer-readable title/description.
