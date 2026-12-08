@@ -1,0 +1,16 @@
+{
+  "code": "GROWTH10",
+  "checkout_code_applied": true,
+  "public_safe_image": true,
+  "notification_minute": "2026-12-07T09:28-08:00",
+  "image": "checkout.jpg",
+  "product": "GHK-Cu 100 mg",
+  "quantity": 4,
+  "subtotal": "220.00",
+  "discount": "22.00",
+  "shipping": "20.00",
+  "payment_method": "Interac e-Transfer",
+  "payment_discount": "19.80",
+  "total": "198.20",
+  "estimated_total": false
+}

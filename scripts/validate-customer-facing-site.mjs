@@ -42,8 +42,8 @@ for (const file of requiredPages) {
     if (!record.record_url || !html.includes(record.record_url)) fail(`${file}:current_record_link_missing`);
     if (!html.includes(record.record_reference)) fail(`${file}:current_reference_missing`);
     if (!html.includes("growth10-evidence-gallery")) fail(`${file}:evidence_gallery_missing`);
-    const ownerBlock = html.match(/<!-- OWNER_RECORD_START -->([\s\S]*?)<!-- OWNER_RECORD_END -->/i)?.[1] ?? "";
-    if (!ownerBlock.includes(record.record_reference) || !ownerBlock.includes(record.product_name)) fail(`${file}:current_owner_block_stale`);
+    const currentBlock = html.match(/<section\b[^>]*current-record-refresh[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
+    if (!currentBlock.includes(record.record_reference) || !currentBlock.includes(record.product_name)) fail(`${file}:current_record_block_stale`);
   }
 }
 
