@@ -1,6 +1,17 @@
 {
   "publications": [
     {
+      "publicationKey": "growth10-editorial-20261208180412-6045ad308e4f",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/compare-vip10-growth10-cart-results/",
+      "title": "How to Compare VIP10 and GROWTH10 Cart Results",
+      "contentSha256": "6045ad308e4f12aff37ef80b2d7773c742b0d04c38799bc2841b430073067aec",
+      "publishedAt": "2026-12-08T18:04:12.914Z",
+      "actor": "owner",
+      "reason": "Publish original comparison guide for separate VIP10 and GROWTH10 cart records."
+    },
+    {
       "publicationKey": "growth10-editorial-202611281557-3961c9b33133",
       "site": "GROWTH10",
       "domain": "growthguysgrowth10.ca",
