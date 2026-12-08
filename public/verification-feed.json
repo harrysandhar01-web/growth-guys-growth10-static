@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261208131033-48067622177",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261208131033-48067622177/",
+      "title": "GROWTH10: 10% code discount verified December 8, 2026",
+      "date_published": "2026-12-08T13:10:33.086Z",
+      "date_modified": "2026-12-08T13:12:43.352Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $5.00 off the CAD $50.00 Tirzepatide 10mg - Single vial. The merchant displayed CAD $60.50 including CAD $20.00 shipping and a separate CAD $4.50 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/original-checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261207172800-47987428762",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261207172800-47987428762/",
       "title": "GROWTH10: 10% code discount verified December 7, 2026",
