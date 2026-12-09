@@ -103,7 +103,7 @@ function sanitizeHtmlTree(directory) {
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
         .replace(/connected[- ]laptop(?:\s+My Browser)?/gi, 'checkout')
         .replace(/laptop verification/gi, 'checkout verification')
-        .replace(/\boperator\b/gi, 'reviewer')
+        .replace(/\boperators?\b/gi, 'reviewer')
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
