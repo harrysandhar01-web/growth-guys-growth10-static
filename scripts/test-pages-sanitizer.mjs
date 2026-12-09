@@ -58,7 +58,9 @@ try {
   for (const file of fs.readdirSync(out, { recursive: true })) {
     if (String(file).endsWith('.html')) {
       const html = fs.readFileSync(path.join(out, file), 'utf8').toLowerCase();
-      assert.equal(/\bworkflow\b/.test(html), false, `workflow wording leaked into ${file}`);
+      for (const term of ['workflow', 'laptop verification', 'connected-laptop', 'operator']) {
+        assert.equal(html.includes(term), false, `${term} wording leaked into ${file}`);
+      }
     }
   }
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json'), 'utf8'));
