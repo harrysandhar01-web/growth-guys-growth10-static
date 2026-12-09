@@ -35,9 +35,9 @@ The records on this website relate to GROWTH10 only. Other codes and websites ha
 A retained December 6, 2026 cart observation shows GROWTH10 applying CAD 20.00 off a CAD 200.00 cart, with an estimated CAD 180.00 total before payment. Read: https://growthguysgrowth10.ca/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/. This cart observation is newer than the current genuine checkout record; it does not replace the December 4 checkout record or change its status.
 
 ## Current accepted checkout observation
-Current documented record; Tirzepatide 10mg - Single vial; observed December 8, 2026 at 8:10 a.m. EST; subtotal CAD 50.00; discount CAD 5.00; total CAD 60.50; GROWTH10; Verified at checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on Tirzepatide 10mg - Single vial: CAD 5.00 off the CAD 50.00 item subtotal. The merchant's displayed final total was CAD 60.50, including CAD 20.00 shipping and CAD 4.50 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
-Record reference: growth10-checkout-20261208131033-48067622177
-Observed at: 2026-12-08T13:10:33.086Z
-Published at: 2026-12-08T13:12:43.352Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261208131033-48067622177/
-Evidence: https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/original-checkout.webp
+Current documented record; HMG01; observed December 9, 2026 at 12:43 p.m. EST; subtotal CAD 100.00; discount CAD 10.00; total CAD 101.00; GROWTH10; Verified at checkout. Method: Verified at checkout. GROWTH10 was verified as a 10% discount code on HMG01: CAD 10.00 off the CAD 100.00 item subtotal. The merchant's displayed final total was CAD 101.00, including CAD 20.00 shipping and CAD 9.00 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Record reference: growth10-checkout-20261209174300-48366610036
+Observed at: 2026-12-09T17:43:00.000Z
+Published at: 2026-12-09T17:51:09.763Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261209174300-48366610036/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261209174300-48366610036/checkout.jpg

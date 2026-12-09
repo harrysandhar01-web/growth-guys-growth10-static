@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261209174300-48366610036",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261209174300-48366610036/",
+      "title": "GROWTH10: 10% code discount verified December 9, 2026",
+      "date_published": "2026-12-09T17:43:00.000Z",
+      "date_modified": "2026-12-09T17:51:09.763Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $10.00 off the CAD $100.00 HMG01. The merchant displayed a total of CAD $101.00, including CAD $20.00 shipping and a separate CAD $9.00 Interac e-Transfer discount. Checked before payment.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261209174300-48366610036/checkout.jpg",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261208131033-48067622177",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261208131033-48067622177/",
       "title": "GROWTH10: 10% code discount verified December 8, 2026",

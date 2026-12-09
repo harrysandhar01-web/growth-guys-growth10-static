@@ -1,11 +1,11 @@
 {
-  "latest": "growth10-checkout-20261208131033-48067622177",
+  "latest": "growth10-checkout-20261209174300-48366610036",
   "profile": "growth10",
   "code": "GROWTH10",
-  "observedAt": "2026-12-08T13:10:33.086Z",
-  "submittedAt": "2026-12-08T13:12:43.352Z",
+  "observedAt": "2026-12-09T17:43:00.000Z",
+  "submittedAt": "2026-12-09T17:51:09.763Z",
   "mode": "new",
-  "previousReference": "growth10-checkout-20261207172800-47987428762",
-  "evidenceEventKey": "growth10-2026-12-08-laptop-1796735433086",
+  "previousReference": "growth10-checkout-20261208131033-48067622177",
+  "evidenceEventKey": "manual-0e86b2868e0a119b0dcd153bd0b50e523f2ef711ffc96c70ee539ab7db095026",
   "publicationPhase": "published"
 }
