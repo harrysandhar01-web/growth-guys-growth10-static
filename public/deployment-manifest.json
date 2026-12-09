@@ -3,7 +3,7 @@
   "profileId": "growth10",
   "code": "GROWTH10",
   "canonicalOrigin": "https://growthguysgrowth10.ca",
-  "generatedAt": "2026-12-09T17:51:09.763Z",
+  "generatedAt": "2026-12-09T18:05:00Z",
   "source": "canonical_public_html_snapshot",
   "eventKey": "growth10-checkout-20261209174300-48366610036",
   "recordPublishedAt": "2026-12-09T17:51:09.763Z",
@@ -173,17 +173,18 @@
     "/owner-records/growth10-owner-20261201081850-46613031426/": "/owner-records/growth10-owner-20261201081850-46613031426/index.html",
     "/owner-records/growth10-checkout-20261207172800-47987428762/": "/owner-records/growth10-checkout-20261207172800-47987428762/index.html",
     "/owner-records/growth10-checkout-20261208131033-48067622177/": "/owner-records/growth10-checkout-20261208131033-48067622177/index.html",
-    "/owner-records/growth10-checkout-20261209174300-48366610036/": "/owner-records/growth10-checkout-20261209174300-48366610036/index.html"
+    "/owner-records/growth10-checkout-20261209174300-48366610036/": "/owner-records/growth10-checkout-20261209174300-48366610036/index.html",
+    "/guides/growth10-quantity-and-discount-context/": "/guides/growth10-quantity-and-discount-context/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-12-08T13:12:43.352Z",
-    "publicRouteCount": 209,
+    "publicRouteCount": 210,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-checkout-20261208131033-48067622177",
     "currentRecordObservedAt": "2026-12-08T13:10:33.086Z",
     "sourceOrigin": "https://growthguysgrowth10.ca",
-    "sitemapUrlCount": 208
+    "sitemapUrlCount": 210
   },
   "dynamicControlPlaneExcluded": [
     "owner authentication",

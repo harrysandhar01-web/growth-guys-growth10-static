@@ -1,6 +1,17 @@
 {
   "publications": [
     {
+      "publicationKey": "growth10-editorial-20261209180700-38935142df0a",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/growth10-quantity-and-discount-context/",
+      "title": "GROWTH10 and Cart Quantity: Why Context Changes the Discount Result",
+      "contentSha256": "38935142df0a18fb9f46275fb4aa8408311e64615c7bfe5c7ebad8b40c412c2a",
+      "publishedAt": "2026-12-09T18:07:00.755Z",
+      "actor": "owner",
+      "reason": "Publish the December 9 GROWTH10 quantity and discount context guide."
+    },
+    {
       "publicationKey": "growth10-editorial-20261208180412-6045ad308e4f",
       "site": "GROWTH10",
       "domain": "growthguysgrowth10.ca",
