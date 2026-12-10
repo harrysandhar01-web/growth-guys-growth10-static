@@ -473,6 +473,38 @@ def refresh_home_history(html, public, current_ref):
                   lambda m: m[1] + ''.join(cards) + m[2], html, count=1)
 
 
+def normalize_current_modules(html, relative):
+    """Remove stale duplicate current sections on the two primary pages."""
+    if relative not in {'index.html', 'growth10/index.html'}:
+        return html
+    pattern = re.compile(r'<section\b[^>]*>[\s\S]*?</section>', re.I)
+    matches = []
+    for match in pattern.finditer(html):
+        opening = match[0].split('>', 1)[0] + '>'
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+            matches.append(match)
+    if not matches:
+        raise ValueError('current_projection_missing:' + relative)
+    if len(matches) > 1:
+        pieces, cursor = [], 0
+        for match in matches[1:]:
+            start, end = match.span()
+            pieces.append(html[cursor:start])
+            cursor = end
+        pieces.append(html[cursor:])
+        html = ''.join(pieces)
+    remaining = []
+    for match in pattern.finditer(html):
+        opening = match[0].split('>', 1)[0] + '>'
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+            remaining.append(match)
+    if len(remaining) != 1 or html.count('id="current-record"') > 1:
+        raise ValueError('current_projection_not_unique:' + relative)
+    if re.search(r'10%\s*19%', html, re.I):
+        raise ValueError('malformed_discount_wording:' + relative)
+    return html
+
+
 def project(public):
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
@@ -502,6 +534,7 @@ def project(public):
             return m[1] + asset_mapping.get(m[2], m[2]) + m[3]
         html = re.sub(r'((?:src|href)=")(/assets/index-(?:DZ4iYGW2|current-[a-f0-9]+)\.js)(")', runtime_reference, html)
         live_routes.add('/' if str(relative) == 'index.html' else '/' + str(relative.parent) + '/')
+        html = normalize_current_modules(html, str(relative))
         if html != original:
             outputs[path] = html
     sitemap_path = public / 'sitemap.xml'
