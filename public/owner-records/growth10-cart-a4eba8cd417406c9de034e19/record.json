@@ -1,0 +1,23 @@
+{
+  "code": "GROWTH10",
+  "record_reference": "growth10-cart-a4eba8cd417406c9de034e19",
+  "record_url": "/owner-records/growth10-cart-a4eba8cd417406c9de034e19/",
+  "canonical_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-a4eba8cd417406c9de034e19/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-09",
+  "observed_at": "2026-12-10T06:21:00.000Z",
+  "timestamp_precision": "minute",
+  "published_at": "2026-12-10T08:06:52.832Z",
+  "currency": "CAD",
+  "product_name": "hCG 18,000 IU",
+  "subtotal_cad": "160.00",
+  "discount_cad": "16.00",
+  "total_cad": "129.60",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": null,
+  "payment_adjustment_cad": "14.40",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "evidence_url": "/evidence/2026-12-09-growth10-hcg/growth10-cart.jpg",
+  "evidence_sha256": "a4eba8cd417406c9de034e19e3168b091966cbc0bf92f10f39242d8f1d19a880"
+}
