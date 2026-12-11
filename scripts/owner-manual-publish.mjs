@@ -189,9 +189,16 @@ if(!fs.existsSync(p(file))) continue;
 let html=read(file);
 if(!/<body(?:\s[^>]*)?>/i.test(html)) throw Error("missing_body_in_"+file);
 html=html.replace(/<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->/g,"");
-html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
-if(file==="index.html" || file===cfg.route+"/index.html"){
-  html=html.replace(/<section class="current-record-refresh"[\s\S]*?<\/section>/i,"");
+const primaryPage = file === "index.html" || file === cfg.route + "/index.html";
+const preserveGrowth10Projection = profile === "growth10" && primaryPage &&
+  /<section class="current-record-refresh"(?:\s|>)/i.test(html);
+// The Growth10 projector owns the primary proof block. Do not replace it
+// with a legacy banner that the projector deliberately leaves untouched.
+if (!preserveGrowth10Projection) {
+  html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
+}
+if (primaryPage) {
+  if (profile !== "growth10") html=html.replace(/<section class="current-record-refresh"[\s\S]*?<\/section>/i,"");
   html=html.replace(/<strong>Latest verified checkout record — [^<]+<\/strong>/i,"<strong>Latest verified checkout record — "+dateLabel+"</strong>");
   html=html.replace(/(<meta name="verification:date" content=")[^"]*(")/i,"$1"+escapeHtml(timeLabel)+"$2");
   html=html.replace(/(<meta name="verification:record-reference" content=")[^"]*(")/i,"$1"+id+"$2");
