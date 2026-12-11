@@ -116,7 +116,7 @@ def mask(source):
         block = source[start:end]
         historical_article = tag == 'article' and 'Current documented record' not in plain(block)
         if (tag in {'script', 'style'} or historical_article or
-                (tag == 'section' and ('historical-record-refresh' in classes or 'growth10-evidence-gallery' in classes or 'growth10-black-friday-editorial' in classes or 'growth10-reader-desk' in classes)) or
+                (tag == 'section' and ('historical-record-refresh' in classes or 'latest-cart-observation' in classes or 'growth10-evidence-gallery' in classes or 'growth10-black-friday-editorial' in classes or 'growth10-reader-desk' in classes)) or
                 (tag == 'div' and 'g10-history' in classes.split())):
             ranges.append((start, end))
     ranges.extend((m.start(), m.end()) for m in re.finditer(r'<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->', source))
@@ -202,6 +202,34 @@ class Projection:
                 '<p>' + escape(self.total_message + ' ' + self.payment) + '</p>' +
                 f'<p><a href="{escape(r["record_url"], quote=True)}">View current record</a> · '
                 f'<a href="{escape(r["evidence_url"], quote=True)}">View original checkout evidence</a>.</p></div>')
+
+    def home_answer(self):
+        r = self.record
+        state = 'Last verified at checkout' if self.checkout else 'Cart observation only'
+        scope = 'checkout' if self.checkout else 'cart'
+        savings = f'CAD {r["discount_cad"]} off the tested CAD {r["subtotal_cad"]} item subtotal.'
+        breakdown = [f'Item subtotal: CAD {r["subtotal_cad"]}', f'Code savings: CAD {r["discount_cad"]}']
+        if r.get('shipping_cad') is not None:
+            breakdown.append(f'Shipping: CAD {r["shipping_cad"]}')
+        if float(r.get('currency_fee_discount_cad') or 0) > 0:
+            label = 'Interac e-Transfer savings' if r.get('payment_method') == 'Interac e-Transfer' else 'Separate payment adjustment'
+            breakdown.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
+        if float(r.get('bitcoin_adjustment_cad') or 0) > 0:
+            breakdown.append(f'Separate payment savings: CAD {r["bitcoin_adjustment_cad"]}')
+        if r.get('tax_cad') is not None:
+            breakdown.append(f'Tax: CAD {r["tax_cad"]}')
+        total_label = 'Estimated cart total' if r.get('estimated_total') or not self.checkout else 'Displayed total'
+        breakdown.append(f'{total_label}: CAD {r["total_cad"]}')
+        return (
+            '<div class="current-projection-card"><p style="margin:0 0 6px"><strong>Growth Editorial Desk</strong></p>'
+            f'<p style="margin:0 0 8px;font-size:1.25em"><strong>GROWTH10:</strong> {escape(savings)}</p>'
+            f'<p style="margin:0 0 8px"><strong>{state}:</strong> '
+            f'<time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.time)}</time> · '
+            f'<strong>Product:</strong> {escape(self.product)}.</p>'
+            '<p style="margin:0 0 8px">' + escape(' · '.join(breakdown)) + '.</p>'
+            f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}">View the {scope} record</a> · '
+            f'<a href="{escape(r["evidence_url"], quote=True)}">See the original screenshot</a>. '
+            'Observed before payment; savings can vary by cart.</p></div>')
 
     def field_html(self, text):
         r = self.record
@@ -313,6 +341,8 @@ class Projection:
             if explicit_summary:
                 opening = re.sub(r'data-observed-at="[^"]*"', 'data-observed-at="' + r['observed_at'] + '"', opening)
                 opening = re.sub(r'data-owner-current-record="[^"]*"', 'data-owner-current-record="' + r['record_reference'] + '"', opening)
+                if relative == 'index.html' and 'id="current-record"' in opening:
+                    return opening + self.home_answer() + '</section>'
                 return opening + self.summary_inner('current-verification-summary-title' if 'current-verification-summary-title' in opening else None) + '</section>'
             if 'id="current-record"' in opening:
                 block = self.field_html(block)
@@ -455,16 +485,26 @@ def refresh_home_history(html, public, current_ref):
         href = entry.get('url', '')
         if not re.fullmatch(re.escape(DOMAIN) + r'/(?:owner-records|verification-archive|observations)/[A-Za-z0-9_-]+/', href):
             continue
+        entry_id = entry.get('id') or ''
+        title = (entry.get('title') or '').lower()
+        is_cart = entry_id.startswith('growth10-cart-') or 'cart observation' in title
+        is_checkout = entry_id.startswith('growth10-checkout-') or 'verified checkout' in title
+        kind = 'cart observation' if is_cart else ('checkout observation' if is_checkout else 'dated record')
         try:
-            observed = datetime.fromisoformat(entry['date_published'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
+            if entry.get('_observed_at'):
+                observed = datetime.fromisoformat(entry['_observed_at'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto')).date()
+            elif entry.get('_observed_on'):
+                observed = datetime.strptime(entry['_observed_on'], '%Y-%m-%d').date()
+            else:
+                observed = datetime.fromisoformat(entry['date_published'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto')).date()
         except (KeyError, ValueError, TypeError):
             continue
-        day = observed.date().isoformat()
+        day = observed.isoformat()
         if day in seen:
             continue
         seen.add(day)
         label = observed.strftime('%b %d, %Y').replace(' 0', ' ')
-        cards.append(f'<a href="{escape(href, quote=True)}" class="g10-history-card"><span class="g10-history-date">{escape(label)}</span><strong>GROWTH10 checkout observation</strong><span>Read the dated result and supporting evidence.</span><span class="g10-history-link">Open dated record →</span></a>')
+        cards.append(f'<a href="{escape(href, quote=True)}" class="g10-history-card"><span class="g10-history-date">{escape(label)}</span><strong>GROWTH10 {kind}</strong><span>Read the dated result and supporting evidence.</span><span class="g10-history-link">Open dated record →</span></a>')
         if len(cards) == 6:
             break
     if not cards:

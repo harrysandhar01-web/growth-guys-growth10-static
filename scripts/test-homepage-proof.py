@@ -1,0 +1,62 @@
+"""Verify the homepage proof and its guide links without changing records."""
+import json
+import re
+import runpy
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'public')
+Project = runpy.run_path(str(Path(__file__).with_name('project-current-checkout-copy.py')))['Projection']
+record = json.loads((DIR / 'api/current-record.json').read_text())
+home = (DIR / 'index.html').read_text()
+
+
+def section(html, marker):
+    match = re.search(r'<section\b[^>]*' + marker + r'[^>]*>.*?</section>', html, re.S)
+    assert match, marker
+    return match[0].replace('dateTime=', 'datetime=')
+
+
+proof = section(home, 'id="current-record"')
+assert 'GROWTH10:' in proof
+assert record['observed_at'] in proof
+assert record['record_url'] in proof and record['evidence_url'] in proof
+assert (DIR / urlsplit(record['evidence_url']).path.strip('/')).is_file()
+assert len(re.findall(r'<h1\b', home)) == 1
+assert not re.search(r'10%\s*(?:</?[^>]*>\s*)*19%', home)
+for route in ('growth-guys-hgh-discount-code-growth10', 'growth-guys-discount-promo-coupon-evidence'):
+    guide = (DIR / 'guides' / route / 'index.html').read_text()
+    assert guide.count('<a href="/">main GROWTH10 promo code page</a>') == 1, route
+cart_marker = 'class="latest-cart-observation"'
+cart = section(home, cart_marker) if cart_marker in home else None
+if cart:
+    assert home.index('id="current-record"') < home.index(cart_marker)
+    assert 'this entry is not a checkout verification' in cart
+history = re.search(r'<div class="g10-history">.*?</div>', home, re.S)
+if history:
+    for card in re.findall(r'<a\b[^>]*growth10-cart-[^>]*>.*?</a>', history[0], re.S):
+        assert '<strong>GROWTH10 cart observation</strong>' in card
+projected = home
+for _ in range(2):
+    projected = Project(record).body(projected, 'index.html')
+    assert section(projected, 'id="current-record"') == proof
+    if cart:
+        assert section(projected, cart_marker) == cart
+next_record = {**record, 'observed_at': '2027-01-02T17:45:00Z', 'subtotal_cad': '120.00', 'discount_cad': '12.00'}
+projected = Project(next_record).body(projected, 'index.html')
+assert 'January 2, 2027' in section(projected, 'id="current-record"')
+assert 'Code savings: CAD 12.00' in section(projected, 'id="current-record"')
+cart_fixture = {**record, 'observation_type': 'cart', 'scope': 'Cart observation only'}
+assert 'Last verified at checkout' not in Project(cart_fixture).home_answer()
+if len(sys.argv) > 2:
+    deploy = Path(sys.argv[2])
+    deployed = (deploy / 'index.html').read_text()
+    assert section(deployed, 'id="current-record"') == proof
+    if cart:
+        assert section(deployed, cart_marker) == cart
+    assert (deploy / urlsplit(record['evidence_url']).path.strip('/')).is_file()
+    for route in ('growth-guys-hgh-discount-code-growth10', 'growth-guys-discount-promo-coupon-evidence'):
+        delivered_guide = (deploy / 'guides' / route / 'index.html').read_text()
+        assert delivered_guide.count('<a href="/">main GROWTH10 promo code page</a>') == 1, route
+print('Growth10 homepage proof, projection rollover, and both guide links passed')
