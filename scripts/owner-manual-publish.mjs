@@ -142,7 +142,7 @@ const bitcoinAdjustment=(process.env.BITCOIN_ADJUSTMENT || "").trim();
 if (bitcoinAdjustment) record.bitcoin_adjustment_cad=dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"));
 else delete record.bitcoin_adjustment_cad;
 if (mode !== "correction" || mode === "republish") {
-  delete record.shipping_cad;
+  if (shipping === null) delete record.shipping_cad;
   const paymentAdjustment=(process.env.PAYMENT_ADJUSTMENT || "").trim();
   if (paymentAdjustment) record.currency_fee_discount_cad=dollars(toCents(paymentAdjustment,"payment_adjustment"));
   else delete record.currency_fee_discount_cad;
