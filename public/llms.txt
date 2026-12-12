@@ -38,6 +38,6 @@ A retained December 6, 2026 cart observation shows GROWTH10 applying CAD 20.00 o
 Current documented record; Retatrutide 20 mg; observed December 12, 2026 at 12:01 a.m. EST; subtotal CAD 420.00; discount CAD 42.00; total CAD 360.20; GROWTH10; Verified at checkout. Method: Verified at checkout evidence. GROWTH10 was verified as a 10% discount code on Retatrutide 20 mg: CAD 42.00 off the CAD 420.00 item subtotal. The merchant's displayed final total was CAD 360.20, including CAD 20.00 shipping and CAD 37.80 payment or currency adjustment. No payment was submitted and no order was placed.
 Record reference: growth10-owner-20261212050100-49007839431
 Observed at: 2026-12-12T05:01:00.000Z
-Published at: 2026-12-12T18:14:45.049Z
+Published at: 2026-12-12T18:20:08.741Z
 Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261212050100-49007839431/
 Evidence: https://growthguysgrowth10.ca/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg
