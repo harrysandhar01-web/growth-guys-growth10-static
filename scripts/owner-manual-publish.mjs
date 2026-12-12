@@ -16,7 +16,7 @@ if (process.env.GITHUB_ACTOR !== "harrysandhar01-web" || process.env.OWNER_CONFI
 const mode = process.env.PUBLICATION_MODE;
 const scope = (process.env.OBSERVATION_SCOPE || "").trim();
 const historicalOnly = mode === "new" && scope === "cart-only";
-if (!["new","correction"].includes(mode)) throw new Error("invalid_publication_mode");
+if (!["new","correction","republish"].includes(mode)) throw new Error("invalid_publication_mode");
 if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
@@ -96,8 +96,8 @@ const allowPublic=new RegExp("^https://"+cfg.domain.replaceAll(".","\\.")+"/(?:e
 if (!allowRelative.test(evidence) && !allowPublic.test(evidence)) throw new Error("evidence_must_be_existing_site_record_or_screenshot_link");
 const rel=evidence.startsWith("/") ? evidence : new URL(evidence).pathname;
 if (!fs.existsSync(p(rel.slice(1)))) throw new Error("evidence_does_not_exist_in_site_files");
-const id=profile+"-owner-"+observedAt.replace(/[-:TZ.]/g,"").slice(0,14)+"-"+(process.env.GITHUB_RUN_ID || "manual");
-if (fs.existsSync(p("owner-records/"+id+"/index.html"))) throw new Error("duplicate_owner_publication");
+const id=mode === "republish" ? prev.record_reference : profile+"-owner-"+observedAt.replace(/[-:TZ.]/g,"").slice(0,14)+"-"+(process.env.GITHUB_RUN_ID || "manual");
+if (mode !== "republish" && fs.existsSync(p("owner-records/"+id+"/index.html"))) throw new Error("duplicate_owner_publication");
 const escapeHtml=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const dateLabel = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",month:"long",day:"numeric",year:"numeric"}).format(candidates[0]);
 const timeLabel = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(candidates[0]);
@@ -114,6 +114,7 @@ const record={
   source_record_reference:oldRef,
   method:"Verified at checkout evidence",
   payment_method_selected:false,
+  ...(process.env.QUANTITY ? {quantity:Number(process.env.QUANTITY)} : {}),
   scope:"Documented pre-payment checkout record; no order was made."
 };
 if (mode === "correction") {
@@ -137,7 +138,7 @@ if (explicitLineItems) {
 const bitcoinAdjustment=(process.env.BITCOIN_ADJUSTMENT || "").trim();
 if (bitcoinAdjustment) record.bitcoin_adjustment_cad=dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"));
 else delete record.bitcoin_adjustment_cad;
-if (mode !== "correction") {
+if (mode !== "correction" || mode === "republish") {
   delete record.shipping_cad;
   const paymentAdjustment=(process.env.PAYMENT_ADJUSTMENT || "").trim();
   if (paymentAdjustment) record.currency_fee_discount_cad=dollars(toCents(paymentAdjustment,"payment_adjustment"));
@@ -175,7 +176,7 @@ if (profile==="vip10"){
   feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:mode==="correction"?"Verified at checkout correction":"Documented cart result",productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),cartSubtotal:dollars(subtotal),evidenceUrl:evidence});
 }else{
   if(!Array.isArray(feed.items)) throw Error("growth10_feed_schema_changed");
-  feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
+  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
 }
 put("verification-feed.json",feed);
 put("api/verification-feed.json",feed);

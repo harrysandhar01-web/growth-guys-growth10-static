@@ -9,7 +9,7 @@ on:
         type: choice
         required: true
         default: correction
-        options: [correction, new]
+        options: [correction, new, republish]
         description: Correct existing record or enter new observation
       observed_eastern:
         type: string
@@ -28,6 +28,9 @@ on:
       evidence_url:
         type: string
         description: "Existing public evidence link; optional for correction"
+      quantity:
+        type: string
+        description: "Verified quantity for this exact record"
       product_name:
         type: string
         description: "Product; optional for correction"
@@ -127,6 +130,7 @@ jobs:
           OBSERVED_AT: ${{ inputs.observed_at }}
           EVIDENCE_URL: ${{ inputs.evidence_url }}
           PRODUCT_NAME: ${{ inputs.product_name }}
+          QUANTITY: ${{ inputs.quantity }}
           CART_SUBTOTAL: ${{ inputs.cart_subtotal }}
           DISCOUNT_AMOUNT: ${{ inputs.discount_amount }}
           DISPLAYED_TOTAL: ${{ inputs.displayed_total }}
