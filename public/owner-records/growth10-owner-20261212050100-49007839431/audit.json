@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "mode": "new",
+  "recordReference": "growth10-owner-20261212050100-49007839431",
+  "sourceRecordReference": "growth10-checkout-20261209174300-48366610036",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-09T17:43:00.000Z",
+  "observedAt": "2026-12-12T05:01:00.000Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the owner-supplied December 12 GROWTH10 checkout evidence after preserving its original hash and separate cart context.",
+  "originalEvidence": "/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg",
+  "publishedByRun": "49007839431",
+  "submittedAt": "2026-12-12T18:06:25.602Z"
+}
