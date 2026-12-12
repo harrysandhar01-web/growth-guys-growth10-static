@@ -10,7 +10,7 @@
   "observed_time_precision": "minute",
   "timestamp_precision": "minute",
   "timestamp_uncertainty": "Approximate to the minute, based on the phone notification for this checkout observation.",
-  "published_at": "2026-12-12T18:12:49.584Z",
+  "published_at": "2026-12-12T18:14:45.049Z",
   "method": "Verified at checkout evidence",
   "run_type": "checkout",
   "observation_type": "checkout",
@@ -40,5 +40,6 @@
   "source_excerpt_url": null,
   "evidence_event_key": "manual-0e86b2868e0a119b0dcd153bd0b50e523f2ef711ffc96c70ee539ab7db095026",
   "source_record_reference": "growth10-owner-20261212050100-49007839431",
-  "publication_phase": "published"
+  "publication_phase": "published",
+  "shipping_cad": "20.00"
 }

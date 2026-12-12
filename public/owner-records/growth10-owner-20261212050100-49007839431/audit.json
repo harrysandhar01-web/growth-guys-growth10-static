@@ -9,8 +9,8 @@
   "previousObservedAt": "2026-12-12T05:01:00.000Z",
   "observedAt": "2026-12-12T05:01:00.000Z",
   "owner": "harrysandhar01-web",
-  "reason": "Idempotent downstream repair of the existing December 12 GROWTH10 owner publication; preserve the same record and evidence without creating a duplicate.",
+  "reason": "Final idempotent downstream repair of the existing December 12 GROWTH10 publication; no duplicate observation.",
   "originalEvidence": "/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg",
-  "publishedByRun": "49008495424",
-  "submittedAt": "2026-12-12T18:12:49.584Z"
+  "publishedByRun": "49008680037",
+  "submittedAt": "2026-12-12T18:14:45.049Z"
 }
