@@ -43,6 +43,9 @@ on:
       displayed_total:
         type: string
         description: "CAD total; optional for correction"
+      displayed_shipping:
+        type: string
+        description: "Displayed CAD shipping for checkout observations"
       payment_adjustment:
         type: string
         description: "Separate payment discount shown in the cart, in CAD"
@@ -134,6 +137,7 @@ jobs:
           CART_SUBTOTAL: ${{ inputs.cart_subtotal }}
           DISCOUNT_AMOUNT: ${{ inputs.discount_amount }}
           DISPLAYED_TOTAL: ${{ inputs.displayed_total }}
+          DISPLAYED_SHIPPING: ${{ inputs.displayed_shipping }}
           PAYMENT_ADJUSTMENT: ${{ inputs.payment_adjustment }}
           PAYMENT_ADJUSTMENT_LABEL: ${{ inputs.payment_adjustment_label }}
           PRODUCT_URL: ${{ inputs.product_url }}

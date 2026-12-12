@@ -85,6 +85,8 @@ if (!product || product.length>250) throw new Error("product_required");
 const subtotal=toCents(process.env.CART_SUBTOTAL || (mode==="correction"?existingSubtotal:""),"subtotal");
 const discount=toCents(process.env.DISCOUNT_AMOUNT || (mode==="correction"?existingDiscount:""),"discount");
 const total=toCents(process.env.DISPLAYED_TOTAL || (mode==="correction"?existingTotal:""),"total");
+const shippingInput=(process.env.DISPLAYED_SHIPPING || "").trim();
+const shipping=shippingInput ? toCents(shippingInput,"displayed_shipping") : (mode === "republish" && prev.shipping_cad ? toCents(String(prev.shipping_cad),"displayed_shipping") : null);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
 if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
 if (total<0) throw new Error("invalid_total");
@@ -104,13 +106,14 @@ const timeLabel = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",ye
 const url="/owner-records/"+id+"/";
 const record={
   ...prev,
-  code:cfg.code, record_reference:id,record_url:url,
+  code:cfg.code, record_reference:id,record_url:url, published_at:new Date().toISOString(),
   observed_at:observedAt, observed_timezone:"America/Toronto", status:"Verified at checkout",
   product_name:product,product,
   cart_subtotal:dollars(subtotal), subtotal_cad:dollars(subtotal),
   discount_amount:dollars(discount),discount_cad:dollars(discount),
   observed_total:dollars(total),total_cad:dollars(total),
   evidence_url:evidence,
+  ...(shipping !== null ? {shipping_cad:dollars(shipping)} : {}),
   source_record_reference:oldRef,
   method:"Verified at checkout evidence",
   payment_method_selected:false,
