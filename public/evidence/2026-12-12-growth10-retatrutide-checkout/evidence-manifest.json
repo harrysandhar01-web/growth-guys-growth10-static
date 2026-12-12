@@ -1,0 +1,29 @@
+{
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "claimed_observation_date": "2026-12-12",
+  "exact_observation_timestamp": null,
+  "observation_timezone": null,
+  "status": "owner-supplied-evidence-staged-not-published",
+  "checkout_evidence": {
+    "file": "growth10-final-checkout-original.jpg",
+    "sha256": "81325c9faace4393f6c3e7f3fe190908a520ae66706068921b7020542e595847",
+    "product": "Retatrutide 20 mg",
+    "quantity": 3,
+    "subtotal_cad": "420.00",
+    "code_discount_cad": "42.00",
+    "shipping_cad": "20.00",
+    "interac_discount_cad": "37.80",
+    "displayed_total_cad": "360.20"
+  },
+  "cart_context": {
+    "file": "growth10-cart-context-original.jpg",
+    "sha256": "a16f41fb4e72b18a0b56ea87569afcce12b357ec4c77588f2710887e58f7471a",
+    "product": "Retatrutide 20 mg",
+    "quantity": 3,
+    "subtotal_cad": "420.00",
+    "code_discount_cad": "42.00",
+    "estimated_total_cad": "378.00"
+  },
+  "boundary": "Pre-payment checkout screen; no payment details or order submission."
+}
