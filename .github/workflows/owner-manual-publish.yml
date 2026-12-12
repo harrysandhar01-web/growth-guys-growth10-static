@@ -235,7 +235,7 @@ jobs:
               sleep 8
               continue
             fi
-            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||(!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)) && !h.includes("verification:record-reference"+String.fromCharCode(34)+" content="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34))))process.exit(1)'; then
               node - <<'NODE'
               const fs = require("fs");
               const receipt = {
