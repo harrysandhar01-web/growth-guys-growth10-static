@@ -121,6 +121,23 @@ function sanitizeHtmlTree(directory) {
 }
 sanitizeHtmlTree(destination);
 
+// Keep cart observations in the archive unless a deliberately generated
+// current projection exists. This prevents stale "Latest Cart Check" copy
+// from reappearing on the homepage after future publication runs.
+function removeLegacyLatestCartModule(directory) {
+  for (const relative of ['index.html', path.join('growth10', 'index.html')]) {
+    const file = path.join(directory, relative);
+    if (!fs.existsSync(file)) continue;
+    const html = fs.readFileSync(file, 'utf8');
+    const cleaned = html
+      .replace(/<meta name="verification:latest-cart-observation-date"[^>]*>\s*/gi, '')
+      .replace(/<section class="latest-cart-observation"[^>]*>[\s\S]*?<\/section>/gi, '')
+      .replace(/<!--\s*GROWTH10_DISPLAY_START\s*-->[\s\S]*?<!--\s*GROWTH10_DISPLAY_END\s*-->/gi, '');
+    if (cleaned !== html) fs.writeFileSync(file, cleaned);
+  }
+}
+removeLegacyLatestCartModule(destination);
+
 // Give duplicated editorial descriptions a route-specific qualifier instead
 // of disabling the SEO uniqueness gate. Titles remain the source of identity.
 function normalizeDescriptions(directory) {
