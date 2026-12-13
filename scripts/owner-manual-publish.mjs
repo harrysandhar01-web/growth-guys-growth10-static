@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
 import { publishCartObservation } from "./publish-cart-observation.mjs";
 import { assertCorrectionPreservesObservation, correctionEventKey, immutableObservationSnapshot } from "./correction-integrity.mjs";
 
@@ -187,7 +188,7 @@ const xml=read("feed.xml");
 if(!xml.includes("<channel>")) throw Error("unsupported_rss_format");
 const description=escapeHtml(cfg.code+" "+product+" observed "+timeLabel+"; subtotal CAD "+dollars(subtotal)+", discount CAD "+dollars(discount)+", total CAD "+dollars(total)+".");
 const item="<item><guid>https://"+cfg.domain+url+"</guid><title>"+escapeHtml(cfg.code+" verified checkout record")+"</title><link>https://"+cfg.domain+url+"</link><pubDate>"+candidates[0].toUTCString()+"</pubDate><description>"+description+"</description></item>";
-put("feed.xml",xml.replace("<channel>","<channel>"+item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,"<lastBuildDate>"+new Date().toUTCString()+"</lastBuildDate>"));
+put("feed.xml",updateRssRecord(xml, "https://"+cfg.domain+url, item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,"<lastBuildDate>"+new Date().toUTCString()+"</lastBuildDate>"));
 for(const file of ["index.html",cfg.route+"/index.html","discount-codes/index.html","growth10-offer-status-and-checkout-help/index.html","verification-archive/index.html","verification-history/index.html","how-we-verify/index.html"]){
 if(!fs.existsSync(p(file))) continue;
 let html=read(file);
@@ -211,14 +212,17 @@ put(file,html);
 }
 const sitemap=read("sitemap.xml");
 if(!sitemap.includes("</urlset>")) throw Error("sitemap_missing_urlset");
-put("sitemap.xml",sitemap.replace("</urlset>","<url><loc>https://"+cfg.domain+url+"</loc><lastmod>"+now.slice(0,10)+"</lastmod></url></urlset>"));
+const updatedSitemap = updateSitemapRecord(sitemap, "https://"+cfg.domain+url, "<url><loc>https://"+cfg.domain+url+"</loc><lastmod>"+now.slice(0,10)+"</lastmod></url>");
+put("sitemap.xml", updatedSitemap);
 const routeMap=readJson("static-route-map.json");
 routeMap[url]=" /owner-records/"+id+"/index.html";
 routeMap[url]=routeMap[url].trim();
 put("static-route-map.json",routeMap);
 const manifest=readJson("deployment-manifest.json");
 if (!Number.isInteger(manifest.canonicalSnapshot?.publicRouteCount)) throw Error("unexpected_route_count_metadata");
-manifest.canonicalSnapshot.publicRouteCount += 1;
+const sitemapCount = (updatedSitemap.match(/<loc>/g) || []).length;
+manifest.canonicalSnapshot.publicRouteCount = sitemapCount;
+manifest.canonicalSnapshot.sitemapUrlCount = sitemapCount;
 manifest.eventKey=id;
 manifest.recordPublishedAt=now;
 manifest.generatedAt=now;

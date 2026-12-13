@@ -174,7 +174,12 @@ class Projection:
         elif self.checkout:
             method = record.get('payment_method') if record.get('payment_method_selected') else None
             label = 'Interac e-Transfer discount' if method == 'Interac e-Transfer' else 'payment or currency adjustment'
-            self.total_message += f", including CAD {record['shipping_cad']} shipping and CAD {record['currency_fee_discount_cad']} {label}."
+            amounts = []
+            if record.get('shipping_cad') is not None:
+                amounts.append(f"CAD {record['shipping_cad']} shipping")
+            if record.get('currency_fee_discount_cad') is not None:
+                amounts.append(f"CAD {record['currency_fee_discount_cad']} {label}")
+            self.total_message += (', including ' + ' and '.join(amounts) if amounts else '') + '.'
             if float(record.get('bitcoin_adjustment_cad') or 0) > 0:
                 self.total_message += f" Bitcoin discount: CAD {record['bitcoin_adjustment_cad']}."
             self.payment = (f"{method} was selected. " if method else '') + 'No payment was submitted and no order was placed.'
@@ -188,7 +193,7 @@ class Projection:
         self.answer = self.message + self.total_message + ' ' + self.payment
 
         self.seo_description = (f"GROWTH10: 10% off the {self.product} item subtotal, verified {self.date}. " +
-                                (self.total_message if self.manual else f"CAD {record['total_cad']} final total includes shipping and adjustments."))
+                                self.total_message)
 
     def summary_inner(self, heading_id=None):
         r = self.record
