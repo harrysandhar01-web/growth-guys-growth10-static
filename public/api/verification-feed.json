@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20261215090800-49497451840",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261215090800-49497451840/",
+      "title": "GROWTH10 verified checkout record",
+      "date_published": "2026-12-15T09:08:00.000Z",
+      "date_modified": "2026-12-15T08:27:12.361Z",
+      "content_text": "Eloralintide: GROWTH10 reduced a CAD 450.00 cart by CAD 45.00 to CAD 364.50; Bitcoin discount shown CAD 0.00. No payment method was selected or changed during the observation. No purchase was made.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg",
+          "title": "Documented original evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20261212050100-49007839431",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261212050100-49007839431/",
       "title": "GROWTH10 verified checkout record",

@@ -35,9 +35,9 @@ The records on this website relate to GROWTH10 only. Other codes and websites ha
 A retained December 6, 2026 cart observation shows GROWTH10 applying CAD 20.00 off a CAD 200.00 cart, with an estimated CAD 180.00 total before payment. Read: https://growthguysgrowth10.ca/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/. This cart observation is newer than the current genuine checkout record; it does not replace the December 4 checkout record or change its status.
 
 ## Current accepted checkout observation
-Current documented record; Retatrutide 20 mg; observed December 12, 2026 at 12:01 a.m. EST; subtotal CAD 420.00; discount CAD 42.00; total CAD 360.20; GROWTH10; Verified at checkout. Method: Verified at checkout evidence. GROWTH10 was verified as a 10% discount code on Retatrutide 20 mg: CAD 42.00 off the CAD 420.00 item subtotal. The merchant's displayed final total was CAD 360.20, including CAD 20.00 shipping and CAD 37.80 payment or currency adjustment. No payment was submitted and no order was placed.
-Record reference: growth10-owner-20261212050100-49007839431
-Observed at: 2026-12-12T05:01:00.000Z
-Published at: 2026-12-12T18:20:08.741Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261212050100-49007839431/
-Evidence: https://growthguysgrowth10.ca/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg
+Current documented record; Eloralintide; observed December 15, 2026 at 4:08 a.m. EST; subtotal CAD 450.00; discount CAD 45.00; total CAD 364.50; GROWTH10; Verified at checkout. Method: Verified at checkout evidence. GROWTH10 was verified as a 10% discount code on Eloralintide: CAD 45.00 off the CAD 450.00 item subtotal. The merchant's displayed final total was CAD 364.50, including CAD 0.00 shipping and CAD 40.50 payment or currency adjustment. No payment was submitted and no order was placed.
+Record reference: growth10-owner-20261215090800-49497451840
+Observed at: 2026-12-15T09:08:00.000Z
+Published at: 2026-12-15T08:27:12.361Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261215090800-49497451840/
+Evidence: https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg

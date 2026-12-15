@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "mode": "new",
+  "recordReference": "growth10-owner-20261215090800-49497451840",
+  "sourceRecordReference": "growth10-owner-20261212050100-49007839431",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-12T05:01:00.000Z",
+  "observedAt": "2026-12-15T09:08:00.000Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Owner-confirmed December 15, 2026 manual checkout evidence supplied for GROWTH10 publication",
+  "originalEvidence": "https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg",
+  "publishedByRun": "49497451840",
+  "submittedAt": "2026-12-15T08:27:12.361Z"
+}
