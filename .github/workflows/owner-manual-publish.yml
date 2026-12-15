@@ -161,6 +161,8 @@ jobs:
       - name: Run customer-facing pre-publication QA
         continue-on-error: true
         run: node scripts/validate-customer-facing-site.mjs
+      - name: Synchronize API aliases and slash routes
+        run: node scripts/sync-api-aliases.mjs public
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
