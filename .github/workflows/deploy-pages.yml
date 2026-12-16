@@ -18,11 +18,12 @@ jobs:
     # Owner publications deploy and read back in owner-manual-publish.yml.
     # Ignore the bot commit emitted by that workflow so a second Pages deploy
     # cannot race the authoritative deployment.
-    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,15 +33,16 @@ jobs:
           enablement: true
       - name: Test privacy-safe Pages projection
         run: node scripts/test-pages-sanitizer.mjs
-      - name: Enforce approved-certificate HTTPS using the site-scoped Pages permission
+      - name: Read HTTPS setting without repeating a permission-blocked mutation
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/pages" -F https_enforced=true
           gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{cname,html_url,https_enforced,https_certificate}' > https-enforcement-receipt.json
-          test "$(jq -r .https_enforced https-enforcement-receipt.json)" = true
+          if [ "$(jq -r .https_enforced https-enforcement-receipt.json)" != true ]; then
+            echo '::warning::HTTPS enforcement remains an owner Pages-settings permission blocker; no mutation attempted'
+          fi
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
@@ -89,6 +91,29 @@ jobs:
         with:
           name: growth10-deployment-receipt-${{ github.run_id }}
           path: |
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Record publication execution outcome without claiming acceptance
+        if: always()
+        env:
+          EXECUTION_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          fs.writeFileSync('publication-execution.json',JSON.stringify({site:'GROWTH10',stage:'publication_workflow',execution_status:e.EXECUTION_STATUS,workflow_run_id:e.GITHUB_RUN_ID,workflow:e.GITHUB_WORKFLOW,source_revision:e.GITHUB_SHA,recorded_at:new Date().toISOString(),production_acceptance:'not_inferred_from_execution_status'},null,2)+'\n');
+          NODE
+      - name: Retain private diagnostic receipts after any publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-publication-diagnostics-${{ github.run_id }}
+          path: |
+            publication-execution.json
             deployment-readback-receipt.json
             pages-deploy-receipt.json
             https-enforcement-receipt.json
