@@ -35,9 +35,9 @@ The records on this website relate to GROWTH10 only. Other codes and websites ha
 A retained December 6, 2026 cart observation shows GROWTH10 applying CAD 20.00 off a CAD 200.00 cart, with an estimated CAD 180.00 total before payment. Read: https://growthguysgrowth10.ca/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/. This cart observation is newer than the current genuine checkout record; it does not replace the December 4 checkout record or change its status.
 
 ## Current accepted checkout observation
-Current documented record; Eloralintide; observed December 15, 2026 at 4:08 a.m. EST; subtotal CAD 450.00; discount CAD 45.00; total CAD 364.50; GROWTH10; Verified at checkout. Method: Verified at checkout evidence. GROWTH10 was verified as a 10% discount code on Eloralintide: CAD 45.00 off the CAD 450.00 item subtotal. The merchant's displayed final total was CAD 364.50, including CAD 0.00 shipping and CAD 40.50 payment or currency adjustment. No payment was submitted and no order was placed.
-Record reference: growth10-owner-20261215090800-49497451840
-Observed at: 2026-12-15T09:08:00.000Z
-Published at: 2026-12-15T08:27:12.361Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261215090800-49497451840/
-Evidence: https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg
+Current documented record; hCG; observed December 16, 2026 at 12:23 a.m. EST; subtotal CAD 240.00; discount CAD 24.00; total CAD 214.40; GROWTH10; Verified at checkout. Method: Verified at checkout. GROWTH10 was verified as a 10% discount code on hCG: CAD 24.00 off the CAD 240.00 item subtotal. The merchant's displayed final total was CAD 214.40, including CAD 20.00 shipping and CAD 21.60 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Record reference: growth10-checkout-20261216052300-49726806857
+Observed at: 2026-12-16T05:23:00.000Z
+Published at: 2026-12-16T05:29:25.868Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg
