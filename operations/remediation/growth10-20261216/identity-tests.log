@@ -1,0 +1,13 @@
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.186s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+Growth10 homepage proof, projection rollover, and both guide links passed
+{"status":"passed","publicRouteCount":215,"sitemapUrlCount":215,"sitemapLocCount":215,"routeMapEntryCount":225,"mappedHtmlFileCount":218,"sitemapHtmlFileCount":215,"uniqueTitles":215,"uniqueDescriptions":215,"orphanHtmlFileCount":59,"issueCount":0}
+{"ownerPublishedRecord":"growth10-checkout-20261216052300-49726806857","profile":"growth10","status":"source_consistent"}

@@ -1,23 +1,25 @@
-# GROWTH10 static-site staging
+# GROWTH10 GitHub-owned publication
 
-This private GitHub repository is the route-parity staging target for the **public GROWTH10 site**. The canonical snapshot builder collects the public sitemap routes, public site assets, and read-only current-record/feed files from the canonical site into `public/`.
+This repository retains source for the GROWTH10 site at `https://growthguysgrowth10.ca`, including static content, site-specific checkout validation, owner publication, the independent acceptance/publication workflows, tests and evidence. It is distinct from the Growth Guys merchant storefront. The homepage is the primary GROWTH10 promo-code information page; `/growth10/` is the current dated evidence reader.
 
-## Current state
+The current accepted checkout record remains `growth10-checkout-20261216052300-49726806857`, observed at `2026-12-16T05:23:00.000Z`. Original accepted source and screenshots must not be overwritten, retimed or rerun. A failed check retains the last qualifying date.
 
-- **Private staging only** — no GitHub Pages deployment
-- **No custom domain, CNAME, DNS, redirects, or live traffic changes**
-- **No validation, owner, evidence, database, or scheduling workflow runs from this repository**
-- Snapshot files are a controlled recovery/parity artifact, not a production replacement
+## Remediation branch
 
-## Local refresh and validation
+`remediation/growth10-20261216` contains tested publisher safety and factual identity corrections. These changes are **TESTED — NOT DEPLOYED** until owner-authorized integration, deployment and public acceptance are complete. Branch pushes run offline/static tests; they do not authorize production publication.
 
-```bash
-node scripts/capture-canonical-snapshot.mjs public
-node scripts/validate-canonical-snapshot.mjs public
+```sh
+node --test scripts/test-publication-safety.mjs
+python3 -B scripts/test-growth10-site-identity.py
+python3 -B scripts/test-seo-current-dates.py
+node scripts/test-pages-sanitizer.mjs
+node scripts/test-checkout-publication-recovery.mjs
+node scripts/prepare-pages-tree.mjs public .pages-deploy
+node scripts/validate-canonical-snapshot.mjs .pages-deploy
+node scripts/validate-seo-snapshot.mjs .pages-deploy
+node scripts/validate-current-record-projection.mjs .pages-deploy
 ```
 
-The builder verifies the current public record is GROWTH10 before writing a snapshot. The validator requires the full sitemap route count to be represented, checks every mapped local artifact, and requires the non-deployment boundary in the manifest.
+Node 22 and Python 3 suffice for these tests. The existing GitHub-hosted independent runner remains primary; no interactive Manus session, credits or personal laptop is required by these workflows. Merchant automation remains blocked by the actual HTTP 403 diagnostic, and no new production checkout is claimed.
 
-## Cutover boundary
-
-A static snapshot cannot replace the dynamic verification control plane. This repository must **not** receive a Pages configuration, custom-domain file, or DNS cutover until a separately hosted replacement has parity for owner authentication, retained original evidence, validator-gated acceptance, publication, scheduled work, API behavior, canonical/alias redirects, crawler HTML, and rollback.
+See [the retained publication/recovery runbook](operations/remediation/growth10-20261216/RUNBOOK.md) for dependencies, permissions, four acceptance gates, owner deployment, known blockers and safe rollback. Diagnostic receipts and operational audit JSON stay out of Pages deployment artifacts. The source repository is currently public; deployment sanitization does not change GitHub repository visibility.

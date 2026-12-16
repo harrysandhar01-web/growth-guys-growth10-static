@@ -1,0 +1,191 @@
+{
+  "site": "GROWTH10",
+  "scope": "Read-only existing production baseline; not deployment acceptance of branch changes",
+  "expected_record": "growth10-checkout-20261216052300-49726806857",
+  "original_observed_at": "2026-12-16T05:23:00.000Z",
+  "checked_at": "2026-12-16T22:17:56.782Z",
+  "results": [
+    {
+      "route": "/",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/?baseline=2026-12-16T22%3A17%3A45.557Z",
+      "checked_at": "2026-12-16T22:17:48.416Z",
+      "body_sha256": "544a997ffb52470ae651471122697388757b78b1d8893544b3e3a50fe154baae",
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "MISS",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "title": "Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)",
+      "canonical": "https://growthguysgrowth10.ca/",
+      "current_matches": true,
+      "unsupported_daily_claim_present": true
+    },
+    {
+      "route": "/growth10/",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/growth10/?baseline=2026-12-16T22%3A17%3A48.417Z",
+      "checked_at": "2026-12-16T22:17:49.271Z",
+      "body_sha256": "7351dc76ed07246c61e0cca6fa40f233caddc3f14630daba343cd30f39f0f54d",
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "title": "GROWTH10 Current Checkout Evidence | Dated Record",
+      "canonical": "https://growthguysgrowth10.ca/growth10/",
+      "current_matches": true,
+      "unsupported_daily_claim_present": false
+    },
+    {
+      "route": "/api/current-record.json",
+      "no_cache": false,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/api/current-record.json",
+      "checked_at": "2026-12-16T22:17:49.923Z",
+      "body_sha256": "1e82c33e20af7c578b250a9483041d4c3a63dfed562d7d0d1c1f5f28c89ffae9",
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "record_reference": "growth10-checkout-20261216052300-49726806857",
+      "observed_at": "2026-12-16T05:23:00.000Z",
+      "current_matches": true
+    },
+    {
+      "route": "/api/current-record.json",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/api/current-record.json?baseline=2026-12-16T22%3A17%3A49.924Z",
+      "checked_at": "2026-12-16T22:17:50.286Z",
+      "body_sha256": "1e82c33e20af7c578b250a9483041d4c3a63dfed562d7d0d1c1f5f28c89ffae9",
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "record_reference": "growth10-checkout-20261216052300-49726806857",
+      "observed_at": "2026-12-16T05:23:00.000Z",
+      "current_matches": true
+    },
+    {
+      "route": "/api/current-record/",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/api/current-record/?baseline=2026-12-16T22%3A17%3A50.287Z",
+      "checked_at": "2026-12-16T22:17:50.933Z",
+      "body_sha256": "1e82c33e20af7c578b250a9483041d4c3a63dfed562d7d0d1c1f5f28c89ffae9",
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "record_reference": "growth10-checkout-20261216052300-49726806857",
+      "observed_at": "2026-12-16T05:23:00.000Z",
+      "current_matches": true
+    },
+    {
+      "route": "/api/variants/",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/api/variants/?baseline=2026-12-16T22%3A17%3A50.933Z",
+      "checked_at": "2026-12-16T22:17:51.492Z",
+      "body_sha256": "08e00ff23e128bded56ef14a49545ebe883703f35b4ac4f3b1cbbb364471575a",
+      "headers": {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "MISS",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "record_reference": "growth10-checkout-20261216052300-49726806857",
+      "observed_at": "2026-12-16T05:23:00.000Z",
+      "current_matches": true
+    },
+    {
+      "route": "/robots.txt",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/robots.txt?baseline=2026-12-16T22%3A17%3A51.493Z",
+      "checked_at": "2026-12-16T22:17:52.017Z",
+      "body_sha256": "fa2e4dcff486e50c93a5ae779d2b611ec882acf83d35ac77ba78e44d1bf6083e",
+      "headers": {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "MISS",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      }
+    },
+    {
+      "route": "/sitemap.xml",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/sitemap.xml?baseline=2026-12-16T22%3A17%3A52.017Z",
+      "checked_at": "2026-12-16T22:17:52.558Z",
+      "body_sha256": "bddfda939c6c73afba4e70b3c1a3c46199a19c1ea4591f50d69d351d84834dc8",
+      "headers": {
+        "content-type": "application/xml",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      }
+    },
+    {
+      "route": "/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg?baseline=2026-12-16T22%3A17%3A52.559Z",
+      "checked_at": "2026-12-16T22:17:54.711Z",
+      "body_sha256": "333a49580d06f31fff437cd32a311a0ecf18d4643ceea972f896d6822f60b5fc",
+      "headers": {
+        "content-type": "image/jpeg",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "MISS",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "original_evidence_hash_matches": true
+    },
+    {
+      "route": "/owner-records/growth10-owner-20261215090800-49497451840/audit.json",
+      "no_cache": true,
+      "status": 200,
+      "final_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261215090800-49497451840/audit.json?baseline=2026-12-16T22%3A17%3A54.712Z",
+      "checked_at": "2026-12-16T22:17:56.782Z",
+      "body_sha256": "2ca55e063ed6bc9882a9a820ad56ca16af58ce5aa9cb2ed23d14e001c20b7a38",
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "max-age=600",
+        "age": "0",
+        "x-cache": "HIT",
+        "x-robots-tag": null,
+        "strict-transport-security": null
+      },
+      "operational_audit_publicly_accessible": true
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+TAP version 13
+# Subtest: publication-only recovery selects original accepted record without changing source or evidence
+ok 1 - publication-only recovery selects original accepted record without changing source or evidence
+  ---
+  duration_ms: 6.998952
+  type: 'test'
+  ...
+# Subtest: fixture, cart-only, wrong-site and incomplete publication states cannot recover
+ok 2 - fixture, cart-only, wrong-site and incomplete publication states cannot recover
+  ---
+  duration_ms: 252.301023
+  type: 'test'
+  ...
+# Subtest: stale current identity cannot overwrite state-selected record
+ok 3 - stale current identity cannot overwrite state-selected record
+  ---
+  duration_ms: 97.461159
+  type: 'test'
+  ...
+# Subtest: altered accepted amounts cannot recover
+ok 4 - altered accepted amounts cannot recover
+  ---
+  duration_ms: 98.633207
+  type: 'test'
+  ...
+# Subtest: corrupt original screenshot cannot recover
+ok 5 - corrupt original screenshot cannot recover
+  ---
+  duration_ms: 106.749593
+  type: 'test'
+  ...
+# Subtest: historical and new operational audits are excluded only from deployment
+ok 6 - historical and new operational audits are excluded only from deployment
+  ---
+  duration_ms: 2963.704522
+  type: 'test'
+  ...
+# Subtest: all owner source publishers are main-only and serialized without cancelling another publication
+ok 7 - all owner source publishers are main-only and serialized without cancelling another publication
+  ---
+  duration_ms: 1.723741
+  type: 'test'
+  ...
+# Subtest: publication workflows retain always-on diagnostics separate from success acceptance
+ok 8 - publication workflows retain always-on diagnostics separate from success acceptance
+  ---
+  duration_ms: 1.19594
+  type: 'test'
+  ...
+# Subtest: known HTTPS permission blocker is read-only, never repeatedly mutated
+ok 9 - known HTTPS permission blocker is read-only, never repeatedly mutated
+  ---
+  duration_ms: 1.026224
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3665.770944
+growth10 original evidence, independent provenance (where applicable), idempotence and tamper rejection passed
+pages sanitizer retained accepted evidence and excluded candidate/self-reference metadata
