@@ -38,7 +38,8 @@ try {
   const pageTargets = discoverDirectoryPages(projectionRoot);
   const assetTargets = discoverJsonXmlAssets(projectionRoot);
   const aliasRoutes = [
-    '/api/current-record.json', '/api/current-record', '/owner-records/current.json',
+    '/api/current-record.json', '/api/current-record', '/api/current-record/', '/current-record.json',
+    '/api/variants', '/api/variants/', '/owner-records/current.json',
     '/verification-feed.json', '/api/verification-feed.json', '/feed.xml', '/sitemap.xml'
   ];
   for (const route of aliasRoutes) {
@@ -240,7 +241,8 @@ function discoverJsonXmlAssets(root) {
 function resolveProjectionFile(route) {
   let decoded;
   try { decoded = decodeURIComponent(new URL(route, origin).pathname); } catch { return null; }
-  const projectionPath = decoded === '/api/current-record' ? '/api/current-record.json' : decoded;
+  const projectionPath = /^\/api\/current-record\/?$/.test(decoded) ? '/api/current-record.json'
+    : /^\/api\/variants\/?$/.test(decoded) ? '/api/variants/index.html' : decoded;
   const normalized = path.resolve(projectionRoot, `.${projectionPath}`);
   if (!normalized.startsWith(`${projectionRoot}${path.sep}`) && normalized !== path.join(projectionRoot, 'index.html')) return null;
   return fs.existsSync(normalized) && fs.statSync(normalized).isFile() ? normalized : null;
@@ -248,7 +250,7 @@ function resolveProjectionFile(route) {
 
 function substantiveAssetMatch(route, local, remote) {
   const extension = path.extname(route.split('?')[0]).toLowerCase();
-  if (extension === '.json' || route === '/api/current-record') {
+  if (extension === '.json' || /^\/api\/(?:current-record|variants)\/?$/.test(route)) {
     try { return stableJson(JSON.parse(local.toString('utf8'))) === stableJson(JSON.parse(remote.toString('utf8'))); }
     catch { return false; }
   }

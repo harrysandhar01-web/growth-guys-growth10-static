@@ -265,6 +265,7 @@ class Projection:
         page_title = re.sub(r'Latest .*$', 'Latest ' + self.time, page_title)
         if title and '| Latest' in plain(title[1]):
             page_title += ' | Latest ' + self.time
+        page_title = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, page_title)
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
         seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, daily verification status, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         seo_roles.update({DOMAIN + '/editorials/': ['GROWTH10 Editorials | Checkout Evidence & Analysis', 'Read dated GROWTH10 checkout evidence reviews, historical promotional analyses and editorial disclosures.'], DOMAIN + '/guides/': ['GROWTH10 Guides | Checkout Evidence, History & Terms', 'Understand GROWTH10 verification dates, displayed checkout totals, shipping information and historical evidence.']})
@@ -287,6 +288,7 @@ class Projection:
                 old = re.search(r'content="([^"]*)"', tag)
                 value = page_title if role else (unescape(old[1]) if old else page_title)
                 value = re.sub(r'Latest .*$', 'Latest ' + self.time, value)
+                value = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, value)
             else:
                 value = values.get(key[1])
             if value is not None:
@@ -305,6 +307,7 @@ class Projection:
                 if typ in {'WebPage', 'Article', 'BlogPosting'}:
                     if 'name' in item:
                         item['name'] = page_title if role else re.sub(r'Latest .*$', 'Latest ' + self.time, item['name'])
+                        item['name'] = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, item['name'])
                     if typ == 'WebPage' and canonical:
                         item['url'] = canonical
                     item['description'] = description + ' ' + self.summary
@@ -550,6 +553,30 @@ def normalize_current_modules(html, relative):
     return html
 
 
+def normalize_current_date_labels(html, relative, observed_label, observed_at=None):
+    """Correct explicit current-date labels only; keep dated historical content literal."""
+    if relative.startswith(('owner-records/', 'observations/', 'evidence/')) or (
+            relative.startswith('verification-archive/') and relative != 'verification-archive/index.html'):
+        return html
+    pattern = r'(Current record: )' + DISPLAY_DATE
+    def title(match):
+        return re.sub(pattern, lambda m: m[1] + escape(observed_label, quote=True), match[0])
+    html = re.sub(r'<title\b[^>]*>.*?</title>|<meta\b[^>]*(?:property="og:title"|name="twitter:title")[^>]*>',
+                  title, html, flags=re.S)
+    if relative in {'guides/index.html', 'editorials/index.html'}:
+        # These hub labels refer to the accepted current record, not an archive event.
+        html = re.sub(r'(<p\b[^>]*>Current documented record: )' + DISPLAY_DATE + r'(</p>)',
+                      lambda m: m[1] + escape(observed_label) + m[2], html)
+        if observed_at is not None:
+            def hub_time(m):
+                opening = re.sub(r'\b(?:dateTime|datetime)="[^"]*"',
+                                 'datetime="' + escape(observed_at, quote=True) + '"', m[2])
+                return m[1] + opening + escape(observed_label) + m[3]
+            html = re.sub(r'(<p\b[^>]*>Current documented record:(?:<!--.*?-->)?\s*)'
+                          r'(<time\b[^>]*>)' + DISPLAY_DATE + r'(</time></p>)', hub_time, html)
+    return html
+
+
 def project(public):
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
@@ -573,6 +600,7 @@ def project(public):
         # across the document without silently changing that architecture.
         html = projection.head(head) + '</head>' + body
         html = projection.hydration(projection.body(html, str(relative)))
+        html = normalize_current_date_labels(html, str(relative), projection.time, record['observed_at'])
         if str(relative) == 'index.html':
             html = refresh_home_history(html, public, record['record_reference'])
         def runtime_reference(m):
