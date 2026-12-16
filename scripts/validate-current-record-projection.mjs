@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
+import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const ownerDir = resolveDir(process.argv[2] ?? "public");
 // Catch broken Python projection code before the next publication job.
 const projector = fileURLToPath(new URL("./project-current-checkout-copy.py", import.meta.url));
@@ -17,11 +18,10 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
   const feed=j("verification-feed.json");
   const has=state.profile==="vip10" ? feed.records.some(x=>x.recordReference===state.latest) : feed.items.some(x=>x.id===state.latest);
   if (!has) throw Error("owner_record_absent_from_public_feed");
-  const displayDate=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}).format(new Date(record.observed_at));
-  // The owner event key is UTC-based; customer-facing publication dates must
-  // follow the accepted observation's calendar date while preserving the
-  // exact UTC timestamp in machine data.
-  const publicationDate=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}).format(new Date(record.observed_at));
+  const displayDate=formatCurrentRecordDate(record);
+  // The event key remains UTC-based. New records explicitly declare Vancouver;
+  // historical records keep their original date projection and exact timestamp.
+  const publicationDate=displayDate;
   for (const file of ["index.html",cfg.route+"/index.html","verification-archive/index.html", "guides/growth-guys-growth10-promo-code-savings/index.html"]) {
     const html=readFileSync(joinFile(ownerDir,file),"utf8");
     // Public pages use the customer-facing current-record block; an internal
@@ -72,7 +72,7 @@ const publicDir = resolve(process.argv[2] ?? "public");
 const record = JSON.parse(await readFile(join(publicDir, "api/current-record.json"), "utf8"));
 const observedAt = new Date(record.observed_at);
 if (Number.isNaN(observedAt.getTime())) throw new Error("invalid_current_record_observed_at");
-const displayDate = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(observedAt);
+const displayDate = formatCurrentRecordDate(record);
 const pages = ["index.html","growth10/index.html","discount-codes/index.html","verification-archive/index.html","verification-history/index.html","how-we-verify/index.html"];
 for (const relative of pages) {
   const html = (await readFile(join(publicDir, relative), "utf8")).replace(/\$\s+/g, "$").replace(/\s+/g, " ");

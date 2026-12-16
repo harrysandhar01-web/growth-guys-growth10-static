@@ -5,7 +5,7 @@ An optional directory supports isolated fixtures. No approval flags are accepted
 Accepted record/state JSON, feeds, owner records and evidence remain untouched.
 """
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 from html import escape, unescape
@@ -19,6 +19,14 @@ import re
 DOMAIN = 'https://growthguysgrowth10.ca'
 MONTH_DATE = r'(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d{2}'
 DISPLAY_DATE = MONTH_DATE + r'(?: at (?:approximately )?\d{1,2}:\d{2} (?:a\.m\.|p\.m\.|AM|PM) (?:EDT|EST))?'
+# Used only for explicitly Vancouver current records. Consume the whole label,
+# including old/duplicated timezone suffixes and precision on projector re-runs.
+VANCOUVER_DISPLAY_DATE = MONTH_DATE + (
+    r'(?: at (?:approximately )?\d{1,2}:\d{2}(?::\d{2})? (?:a\.m\.|p\.m\.|AM|PM)'
+    r'(?:[ \t]+(?:(?:Vancouver|Toronto)(?:[ \t]+(?:\(?UTC[+−-]\d{2}:\d{2}\)?|PDT|PST|EDT|EST))?'
+    r'|Eastern Time|Pacific Time|EDT|EST|PDT|PST|UTC[+−-]\d{2}:\d{2}))*'
+    r'(?:[ \t]+\(approx\.\))?)?'
+)
 HISTORICAL_DIRS = {'owner-records', 'observations', 'evidence', 'manus-storage'}
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
 
@@ -144,11 +152,26 @@ class Projection:
     def __init__(self, record):
         self.record = record
         self.product = record.get('product_name') or record['product']
-        self.observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
+        observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
+        vancouver = record.get('observed_timezone') == 'America/Vancouver'
+        if vancouver:
+            # BC remains at UTC−07 after the March 8, 2026 transition, even if
+            # system tzdata still schedules a winter return to PST.
+            zone = (timezone(timedelta(hours=-7))
+                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
+                    else ZoneInfo('America/Vancouver'))
+        else:
+            zone = ZoneInfo('America/Toronto')
+        self.observed = observed_utc.astimezone(zone)
+        self.display_date = VANCOUVER_DISPLAY_DATE if vancouver else DISPLAY_DATE
         self.date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
+        zone_label = f'{self.observed:%Z}'
+        if vancouver:
+            offset = self.observed.strftime('%z').replace('-', '−')
+            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
         precision = ' (approx.)' if self.manual else ''
-        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}{precision}"
+        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.checkout = record.get('observation_type') == 'checkout'
         self.method = 'Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method']
         self.evidence = urljoin(DOMAIN + '/', record['evidence_url'])
@@ -249,7 +272,7 @@ class Projection:
         text = re.sub(r'(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (?=' + MONTH_DATE + ')', self.observed.strftime('%A') + ', ', text)
         text = re.sub(r'<time\b([^>]*)>.*?</time>', lambda m: '<time' + re.sub(r'\b(?:dateTime|datetime)="[^"]*"', 'datetime="' + r['observed_at'] + '"', m[1]) + '>' + self.time + '</time>', text, flags=re.S)
         text = re.sub(r'data-observed-at="[^"]*"', 'data-observed-at="' + r['observed_at'] + '"', text)
-        text = re.sub(DISPLAY_DATE, lambda m: self.time if ' at ' in m[0] else self.date, text)
+        text = re.sub(self.display_date, lambda m: self.time if ' at ' in m[0] else self.date, text)
         text = re.sub(r'(href|src)="(?:https://growthguysgrowth10\.ca)?/(?:evidence|manus-storage/verification-events)/[^"]*"', lambda m: m[1] + '="' + escape(r['evidence_url'], quote=True) + '"', text)
         text = re.sub(r'href="/(?:owner-records/growth10-owner-[^/]+|observations/2026-[^/]+|verification-archive/growth10-observed-[^/]+)/?"', 'href="' + escape(r['record_url'], quote=True) + '"', text)
         return text
@@ -265,7 +288,7 @@ class Projection:
         page_title = re.sub(r'Latest .*$', 'Latest ' + self.time, page_title)
         if title and '| Latest' in plain(title[1]):
             page_title += ' | Latest ' + self.time
-        page_title = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, page_title)
+        page_title = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, page_title)
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
         seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, daily verification status, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         seo_roles.update({DOMAIN + '/editorials/': ['GROWTH10 Editorials | Checkout Evidence & Analysis', 'Read dated GROWTH10 checkout evidence reviews, historical promotional analyses and editorial disclosures.'], DOMAIN + '/guides/': ['GROWTH10 Guides | Checkout Evidence, History & Terms', 'Understand GROWTH10 verification dates, displayed checkout totals, shipping information and historical evidence.']})
@@ -288,7 +311,7 @@ class Projection:
                 old = re.search(r'content="([^"]*)"', tag)
                 value = page_title if role else (unescape(old[1]) if old else page_title)
                 value = re.sub(r'Latest .*$', 'Latest ' + self.time, value)
-                value = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, value)
+                value = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, value)
             else:
                 value = values.get(key[1])
             if value is not None:
@@ -307,7 +330,7 @@ class Projection:
                 if typ in {'WebPage', 'Article', 'BlogPosting'}:
                     if 'name' in item:
                         item['name'] = page_title if role else re.sub(r'Latest .*$', 'Latest ' + self.time, item['name'])
-                        item['name'] = re.sub(r'(Current record: )' + DISPLAY_DATE, lambda m: m[1] + self.time, item['name'])
+                        item['name'] = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, item['name'])
                     if typ == 'WebPage' and canonical:
                         item['url'] = canonical
                     item['description'] = description + ' ' + self.summary
@@ -553,19 +576,19 @@ def normalize_current_modules(html, relative):
     return html
 
 
-def normalize_current_date_labels(html, relative, observed_label, observed_at=None):
+def normalize_current_date_labels(html, relative, observed_label, observed_at=None, display_date=DISPLAY_DATE):
     """Correct explicit current-date labels only; keep dated historical content literal."""
     if relative.startswith(('owner-records/', 'observations/', 'evidence/')) or (
             relative.startswith('verification-archive/') and relative != 'verification-archive/index.html'):
         return html
-    pattern = r'(Current record: )' + DISPLAY_DATE
+    pattern = r'(Current record: )' + display_date
     def title(match):
         return re.sub(pattern, lambda m: m[1] + escape(observed_label, quote=True), match[0])
     html = re.sub(r'<title\b[^>]*>.*?</title>|<meta\b[^>]*(?:property="og:title"|name="twitter:title")[^>]*>',
                   title, html, flags=re.S)
     if relative in {'guides/index.html', 'editorials/index.html'}:
         # These hub labels refer to the accepted current record, not an archive event.
-        html = re.sub(r'(<p\b[^>]*>Current documented record: )' + DISPLAY_DATE + r'(</p>)',
+        html = re.sub(r'(<p\b[^>]*>Current documented record: )' + display_date + r'(</p>)',
                       lambda m: m[1] + escape(observed_label) + m[2], html)
         if observed_at is not None:
             def hub_time(m):
@@ -573,7 +596,7 @@ def normalize_current_date_labels(html, relative, observed_label, observed_at=No
                                  'datetime="' + escape(observed_at, quote=True) + '"', m[2])
                 return m[1] + opening + escape(observed_label) + m[3]
             html = re.sub(r'(<p\b[^>]*>Current documented record:(?:<!--.*?-->)?\s*)'
-                          r'(<time\b[^>]*>)' + DISPLAY_DATE + r'(</time></p>)', hub_time, html)
+                          r'(<time\b[^>]*>)' + display_date + r'(</time></p>)', hub_time, html)
     return html
 
 
@@ -600,7 +623,7 @@ def project(public):
         # across the document without silently changing that architecture.
         html = projection.head(head) + '</head>' + body
         html = projection.hydration(projection.body(html, str(relative)))
-        html = normalize_current_date_labels(html, str(relative), projection.time, record['observed_at'])
+        html = normalize_current_date_labels(html, str(relative), projection.time, record['observed_at'], projection.display_date)
         if str(relative) == 'index.html':
             html = refresh_home_history(html, public, record['record_reference'])
         def runtime_reference(m):
