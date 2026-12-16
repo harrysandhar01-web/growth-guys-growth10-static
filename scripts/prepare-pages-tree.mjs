@@ -4,6 +4,9 @@ import path from 'node:path';
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
+if (source === destination || source.startsWith(destination + path.sep) || destination.startsWith(source + path.sep)) {
+  throw new Error('pages_source_destination_overlap');
+}
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
 
