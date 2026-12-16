@@ -6,6 +6,16 @@ const BLOCKED_STATUSES = new Set([
   "transport_failure",
   "browser_session_failure",
 ]);
+const TERMINAL_MERCHANT_STATUSES = new Set([
+  "merchant_route_blocked",
+  "merchant_403",
+  "http_403",
+  "blocked_security_challenge",
+  "security_challenge",
+  "merchant_security_challenge",
+  "merchant_security_or_access_challenge",
+  "security_or_access_challenge",
+]);
 
 function unique(values) {
   return [...new Set(values.filter((value) => typeof value === "string" && value.trim() !== ""))];
@@ -64,6 +74,9 @@ export function nextAttempt(plan, history = []) {
   const completed = history.filter((entry) => entry?.number && entry?.outcome);
   if (completed.some((entry) => entry.outcome === "accepted" || entry.outcome === "published")) {
     return { action: "stop", reason: "accepted_record_exists", attempt: null };
+  }
+  if (completed.some((entry) => TERMINAL_MERCHANT_STATUSES.has(entry.outcome))) {
+    return { action: "stop", reason: "merchant_authorization_or_security_stop_no_retry", attempt: null };
   }
   if (completed.some((entry) => entry.outcome === "owner_service_unavailable")) {
     return { action: "stop", reason: "retain_candidate_retry_signed_submission_only", attempt: null };

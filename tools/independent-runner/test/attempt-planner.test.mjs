@@ -3,9 +3,9 @@ import test from "node:test";
 import { buildAttemptPlan, nextAttempt } from "../lib/attempt-planner.mjs";
 import { assessStaticMigration } from "../lib/migration-readiness.mjs";
 
-test("a retry plan never repeats an identical route/session pair after a merchant block", () => {
+test("a retry plan may choose a materially different route/session after a transport failure", () => {
   const plan = buildAttemptPlan({
-    profileId: "vip10",
+    profileId: "growth10",
     dateKey: "2026-10-11",
     routeCandidates: ["https://merchant.example/product-a", "https://merchant.example/product-b"],
     sessionStrategies: ["fresh-anonymous-session", "alternate-anonymous-session"],
@@ -14,13 +14,45 @@ test("a retry plan never repeats an identical route/session pair after a merchan
   assert.equal(plan.attempts.length, 4);
   const next = nextAttempt(plan, [{
     number: 1,
-    outcome: "merchant_route_blocked",
+    outcome: "transport_failure",
     route: plan.attempts[0].route,
     sessionStrategy: plan.attempts[0].sessionStrategy,
   }]);
   assert.equal(next.action, "attempt");
   assert.ok(next.attempt.route !== plan.attempts[0].route || next.attempt.sessionStrategy !== plan.attempts[0].sessionStrategy);
   assert.equal(next.attempt.cartBoundary, "anonymous_guest_cart_only_no_checkout_submission");
+});
+
+test("merchant access denials and security challenges are terminal and never switch route or session", () => {
+  const plan = buildAttemptPlan({
+    profileId: "growth10",
+    dateKey: "2026-10-11",
+    routeCandidates: ["https://merchant.example/product-a", "https://merchant.example/product-b"],
+    sessionStrategies: ["fresh-anonymous-session", "alternate-anonymous-session"],
+    maxAttempts: 4,
+  });
+
+  for (const outcome of [
+    "merchant_route_blocked",
+    "merchant_403",
+    "http_403",
+    "blocked_security_challenge",
+    "security_challenge",
+    "merchant_security_challenge",
+    "merchant_security_or_access_challenge",
+    "security_or_access_challenge",
+  ]) {
+    assert.deepEqual(nextAttempt(plan, [{
+      number: 1,
+      outcome,
+      route: plan.attempts[0].route,
+      sessionStrategy: plan.attempts[0].sessionStrategy,
+    }]), {
+      action: "stop",
+      reason: "merchant_authorization_or_security_stop_no_retry",
+      attempt: null,
+    }, outcome);
+  }
 });
 
 test("owner-service failure stops new cart work and preserves the evidence-submission lane", () => {
