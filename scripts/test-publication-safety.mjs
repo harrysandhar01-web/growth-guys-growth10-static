@@ -59,8 +59,8 @@ test('historical and new operational audits are excluded only from deployment', 
   const deployed = JSON.parse(fs.readFileSync(path.join(deploy, 'api/current-record.json')));
   assert.equal(deployed.record_reference, current.record_reference);
   assert.equal(deployed.observed_at, current.observed_at);
-  const state = JSON.parse(fs.readFileSync(path.join(deploy, 'owner-publication-state.json')));
-  for (const key of ['evidenceEventKey', 'previousReference', 'publicationPhase', 'submittedAt']) assert.equal(Object.hasOwn(state, key), false);
+  assert.equal(fs.existsSync(path.join(deploy, 'owner-publication-state.json')), false);
+  assert.equal(fs.existsSync(path.join(root, 'owner-publication-state.json')), true);
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json')));
   assert.ok(receipt.removed_operational_assets.includes(historical));
   const automated = JSON.parse(fs.readFileSync(path.join(tmp, 'automated-checkout-sanitizer-receipt.json')));

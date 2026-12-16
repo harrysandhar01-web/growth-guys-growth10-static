@@ -101,7 +101,8 @@ sanitizeJsonTree(destination);
 const removedOperationalAssets = [];
 function removeOperationalAssets(directory) {
   const names = new Set(['audit.json', 'checkout-package.json', 'official-validator-receipt.json',
-    'validator-receipt.json', 'acceptance-receipt.json', 'LOCAL_VALIDATION_ONLY.json']);
+    'validator-receipt.json', 'acceptance-receipt.json', 'LOCAL_VALIDATION_ONLY.json',
+    'owner-publication-state.json', 'editorial-publication-state.json']);
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) removeOperationalAssets(file);
