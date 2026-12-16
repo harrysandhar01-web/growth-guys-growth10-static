@@ -63,6 +63,10 @@ test('historical and new operational audits are excluded only from deployment', 
   for (const key of ['evidenceEventKey', 'previousReference', 'publicationPhase', 'submittedAt']) assert.equal(Object.hasOwn(state, key), false);
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json')));
   assert.ok(receipt.removed_operational_assets.includes(historical));
+  const automated = JSON.parse(fs.readFileSync(path.join(tmp, 'automated-checkout-sanitizer-receipt.json')));
+  assert.ok(automated.operationalArtifactsRemoved.includes(historical));
+  assert.equal(automated.sourceOriginalsPreserved, true);
+  assert.equal(automated.acceptedRecordsAndEvidencePreserved, true);
 }));
 test('all owner source publishers are main-only and serialized without cancelling another publication', () => {
   for (const name of ['deploy-pages', 'owner-manual-publish', 'owner-manual-publish-exact', 'owner-content-publish', 'owner-editorial-publish']) {

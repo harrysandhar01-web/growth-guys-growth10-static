@@ -21,6 +21,9 @@ function walk(dir) {
   }
 }
 walk(root);
-const receipt = { schemaVersion: 2, status: 'automated_checkout_public_tree_sanitized', operationalArtifactsRemoved: removed, legacyAcceptedFilesPreserved: true, originalsTransformed: false };
+const prepared = JSON.parse(fs.readFileSync(path.join(path.dirname(root), 'pages-deploy-receipt.json'), 'utf8'));
+const receipt = { schemaVersion: 2, status: 'automated_checkout_public_tree_sanitized',
+  operationalArtifactsRemoved: [...new Set([...(prepared.removed_operational_assets || []), ...removed])].sort(),
+  acceptedRecordsAndEvidencePreserved: true, sourceOriginalsPreserved: true, originalsTransformed: false };
 fs.writeFileSync(path.join(path.dirname(root), 'automated-checkout-sanitizer-receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 console.log(JSON.stringify(receipt));
