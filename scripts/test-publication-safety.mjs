@@ -90,3 +90,14 @@ test('known HTTPS permission blocker is read-only, never repeatedly mutated', ()
   assert.doesNotMatch(s, /--method PUT|https_enforced=true/);
   assert.match(s, /HTTPS enforcement remains an owner Pages-settings permission blocker/);
 });
+
+test('Pages preparation rejects overlapping paths before deleting accepted source', () => fixture(root => {
+  const bytes = fs.readFileSync(path.join(root, 'api/current-record.json'));
+  for (const destination of [root, path.join(root, 'nested'), path.dirname(root)]) {
+    assert.throws(() => execFileSync(process.execPath, [path.join(repo, 'scripts/prepare-pages-tree.mjs'), root, destination], { stdio: 'pipe' }), /pages_source_destination_overlap/);
+    assert.deepEqual(fs.readFileSync(path.join(root, 'api/current-record.json')), bytes);
+  }
+}));
+test('manual checkout workflow binds its exact supplied evidence package', () => {
+  assert.match(fs.readFileSync('.github/workflows/owner-manual-publish.yml', 'utf8'), /EVIDENCE_PACKAGE: \$\{\{ inputs.evidence_package \}\}/);
+});

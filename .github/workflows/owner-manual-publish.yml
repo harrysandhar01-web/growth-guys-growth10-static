@@ -147,6 +147,7 @@ jobs:
           OWNER_REASON: ${{ inputs.owner_reason }}
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
           OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
