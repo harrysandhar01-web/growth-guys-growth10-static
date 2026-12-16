@@ -1,0 +1,82 @@
+2828a69dd307c7d96a8364781375c8fb171a32a3
+TAP version 13
+# Subtest: publication-only recovery selects original accepted record without changing source or evidence
+ok 1 - publication-only recovery selects original accepted record without changing source or evidence
+  ---
+  duration_ms: 5.023674
+  type: 'test'
+  ...
+# Subtest: fixture, cart-only, wrong-site and incomplete publication states cannot recover
+ok 2 - fixture, cart-only, wrong-site and incomplete publication states cannot recover
+  ---
+  duration_ms: 104.715413
+  type: 'test'
+  ...
+# Subtest: stale current identity cannot overwrite state-selected record
+ok 3 - stale current identity cannot overwrite state-selected record
+  ---
+  duration_ms: 96.098616
+  type: 'test'
+  ...
+# Subtest: altered accepted amounts cannot recover
+ok 4 - altered accepted amounts cannot recover
+  ---
+  duration_ms: 91.217007
+  type: 'test'
+  ...
+# Subtest: corrupt original screenshot cannot recover
+ok 5 - corrupt original screenshot cannot recover
+  ---
+  duration_ms: 90.354698
+  type: 'test'
+  ...
+# Subtest: historical and new operational audits are excluded only from deployment
+ok 6 - historical and new operational audits are excluded only from deployment
+  ---
+  duration_ms: 2778.119822
+  type: 'test'
+  ...
+# Subtest: all owner source publishers are main-only and serialized without cancelling another publication
+ok 7 - all owner source publishers are main-only and serialized without cancelling another publication
+  ---
+  duration_ms: 1.120182
+  type: 'test'
+  ...
+# Subtest: publication workflows retain always-on diagnostics separate from success acceptance
+ok 8 - publication workflows retain always-on diagnostics separate from success acceptance
+  ---
+  duration_ms: 0.911508
+  type: 'test'
+  ...
+# Subtest: known HTTPS permission blocker is read-only, never repeatedly mutated
+ok 9 - known HTTPS permission blocker is read-only, never repeatedly mutated
+  ---
+  duration_ms: 0.967106
+  type: 'test'
+  ...
+# Subtest: Pages preparation rejects overlapping paths before deleting accepted source
+ok 10 - Pages preparation rejects overlapping paths before deleting accepted source
+  ---
+  duration_ms: 245.317719
+  type: 'test'
+  ...
+# Subtest: manual checkout workflow binds its exact supplied evidence package
+ok 11 - manual checkout workflow binds its exact supplied evidence package
+  ---
+  duration_ms: 0.611812
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3543.410258
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.174s
+
+OK

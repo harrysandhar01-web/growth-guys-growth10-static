@@ -32,7 +32,11 @@ Owner deployment/integration and live acceptance of branch changes remain pendin
 
 `updates.json` contains 330 separate site-scoped original/delegated requirement objects: all PUB/SYNC/LANG/SEO and related GIT/SEC IDs, assigned IND IDs, and parent-delegated GAI007/009/010/011/013. GAI identifiers are retained exactly as delegated; full original GAI wording was not available in the shared master source and parent must bind them to its supplemental register. Unassessed original IDs remain NOT STARTED. No COMPLETE — VERIFIED status is used for tested branch code.
 
-Status counts: {"ALREADY FUNCTIONING \u2014 VERIFIED": 51, "BLOCKED": 45, "NOT STARTED": 87, "TESTED \u2014 NOT DEPLOYED": 147}. Sum: 330.
+Status counts: {"ALREADY FUNCTIONING \u2014 VERIFIED": 51, "BLOCKED": 45, "NOT STARTED": 85, "TESTED \u2014 NOT DEPLOYED": 149}. Sum: 330.
+
+## Final clean-clone receipt
+
+Remote branch at `2828a69dd307c7d96a8364781375c8fb171a32a3` cloned cleanly into the assigned output directory. Eleven publisher-safety and seven identity tests passed. GitHub final static run `49919892256` succeeded on that commit; no deployment job ran. These receipts are retained, and GIT-045/GIT-048 are TESTED — NOT DEPLOYED.
 
 | Requirement | GROWTH10 status | Original condition | Remaining blocker |
 |---|---|---|---|
@@ -299,10 +303,10 @@ Status counts: {"ALREADY FUNCTIONING \u2014 VERIFIED": 51, "BLOCKED": 45, "NOT S
 | GIT-042 | TESTED — NOT DEPLOYED | Ensure required assets are durably retained. | Parent must integrate isolated branch and perform owner-authorized deployment plus production acceptance; not deployed by this workstream. |
 | GIT-043 | TESTED — NOT DEPLOYED | Ensure required evidence is durably retained. | Parent must integrate isolated branch and perform owner-authorized deployment plus production acceptance; not deployed by this workstream. |
 | GIT-044 | TESTED — NOT DEPLOYED | Ensure no essential code exists exclusively inside Manus. | Parent must integrate isolated branch and perform owner-authorized deployment plus production acceptance; not deployed by this workstream. |
-| GIT-045 | NOT STARTED | Test a clean repository clone. |  |
+| GIT-045 | TESTED — NOT DEPLOYED | Test a clean repository clone. | Owner-authorized integration/deployment and unattended merchant acceptance remain pending. |
 | GIT-046 | NOT STARTED | Test dependency installation from the clean clone. |  |
 | GIT-047 | NOT STARTED | Test application build from the clean clone. |  |
-| GIT-048 | NOT STARTED | Test automated test execution from the clean clone. |  |
+| GIT-048 | TESTED — NOT DEPLOYED | Test automated test execution from the clean clone. | Owner-authorized integration/deployment and unattended merchant acceptance remain pending. |
 | GIT-049 | BLOCKED | Test documented deployment from retained source. | Parent must integrate isolated branch and perform owner-authorized deployment plus production acceptance; not deployed by this workstream. |
 | GIT-050 | TESTED — NOT DEPLOYED | Verify the system does not require an active Manus subscription for ordinary operation. | Parent must integrate isolated branch and perform owner-authorized deployment plus production acceptance; not deployed by this workstream. |
 | SEC-001 | NOT STARTED | Audit committed secrets. |  |
