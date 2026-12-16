@@ -9,6 +9,7 @@ concurrency:
 jobs:
   authorize:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Confirm authenticated owner and main branch
         env:
@@ -40,15 +41,7 @@ jobs:
           node-version: '22'
       - name: Select existing accepted current record without a fresh checkout
         id: current
-        run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const r=JSON.parse(fs.readFileSync('public/api/current-record.json','utf8'));
-          const state=JSON.parse(fs.readFileSync('public/owner-publication-state.json','utf8'));
-          if(r.code!=='GROWTH10'||!r.record_reference||!r.observed_at||r.publication_phase!=='owner_accepted'||state.latest!==r.record_reference)throw Error('No matching accepted current record; refusing to replace verification history');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT,'record_reference='+r.record_reference+'\n');
-          console.log('Reusing accepted current record '+r.record_reference);
-          NODE
+        run: node scripts/select-existing-publication.mjs public
       - name: Regenerate public projections from the same accepted record
         run: |
           python3 scripts/project-existing-current-record.py
@@ -66,3 +59,26 @@ jobs:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
         run: node scripts/confirm-live-publication.mjs
+
+      - name: Record publication execution outcome without claiming acceptance
+        if: always()
+        env:
+          EXECUTION_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          fs.writeFileSync('publication-execution.json',JSON.stringify({site:'GROWTH10',stage:'publication_workflow',execution_status:e.EXECUTION_STATUS,workflow_run_id:e.GITHUB_RUN_ID,workflow:e.GITHUB_WORKFLOW,source_revision:e.GITHUB_SHA,recorded_at:new Date().toISOString(),production_acceptance:'not_inferred_from_execution_status'},null,2)+'\n');
+          NODE
+      - name: Retain private diagnostic receipts after any publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-publication-diagnostics-${{ github.run_id }}
+          path: |
+            publication-execution.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
+          if-no-files-found: error
+          retention-days: 90

@@ -32,6 +32,7 @@ concurrency:
 jobs:
   authorize:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     outputs:
@@ -244,3 +245,26 @@ jobs:
           path: artifacts/checkout-publication-receipt.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Record publication execution outcome without claiming acceptance
+        if: always()
+        env:
+          EXECUTION_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          fs.writeFileSync('publication-execution.json',JSON.stringify({site:'GROWTH10',stage:'publication_workflow',execution_status:e.EXECUTION_STATUS,workflow_run_id:e.GITHUB_RUN_ID,workflow:e.GITHUB_WORKFLOW,source_revision:e.GITHUB_SHA,recorded_at:new Date().toISOString(),production_acceptance:'not_inferred_from_execution_status'},null,2)+'\n');
+          NODE
+      - name: Retain private diagnostic receipts after any publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-publication-diagnostics-${{ github.run_id }}
+          path: |
+            publication-execution.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
+          if-no-files-found: error
+          retention-days: 90

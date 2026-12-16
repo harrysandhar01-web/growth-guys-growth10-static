@@ -88,7 +88,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
+    if: github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
@@ -159,7 +159,6 @@ jobs:
           node --check scripts/owner-manual-publish.mjs
           node scripts/owner-manual-publish.mjs
       - name: Run customer-facing pre-publication QA
-        continue-on-error: true
         run: node scripts/validate-customer-facing-site.mjs
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
@@ -275,5 +274,28 @@ jobs:
             artifacts/growth10-publication-receipt.json
             deployment-readback-receipt.json
             pages-deploy-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Record publication execution outcome without claiming acceptance
+        if: always()
+        env:
+          EXECUTION_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          fs.writeFileSync('publication-execution.json',JSON.stringify({site:'GROWTH10',stage:'publication_workflow',execution_status:e.EXECUTION_STATUS,workflow_run_id:e.GITHUB_RUN_ID,workflow:e.GITHUB_WORKFLOW,source_revision:e.GITHUB_SHA,recorded_at:new Date().toISOString(),production_acceptance:'not_inferred_from_execution_status'},null,2)+'\n');
+          NODE
+      - name: Retain private diagnostic receipts after any publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-publication-diagnostics-${{ github.run_id }}
+          path: |
+            publication-execution.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
           if-no-files-found: error
           retention-days: 90

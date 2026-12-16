@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test immutable publication-only recovery and publisher safety
+        run: node --test scripts/test-publication-safety.mjs
       - name: Validate required static files and manifest
         run: |
           test -s public/index.html

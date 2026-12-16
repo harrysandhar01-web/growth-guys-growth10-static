@@ -18,7 +18,10 @@ const privateProjectionFields = new Set([
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
   'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
-  'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad'
+  'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad',
+  'evidenceEventKey', 'previousReference', 'publicationPhase', 'submittedAt',
+  'ownerConfirmed', 'ownerConfirmedAt', 'owner_publication_request', 'private_capture_receipt',
+  'private_capture_receipt_sha256', 'acceptance_source_revision', 'acceptance_workflow_run_id'
 ]);
 const redactedProjectionFields = Object.create(null);
 function sanitizePublicText(value) {
@@ -88,6 +91,24 @@ function sanitizeJsonTree(directory) {
   }
 }
 sanitizeJsonTree(destination);
+
+// Operational packages, validator receipts and per-record audits are retained in
+// GitHub source, never in the deployment tree. This applies to historical and
+// automated lanes alike; original records, timestamps and screenshots are untouched.
+const removedOperationalAssets = [];
+function removeOperationalAssets(directory) {
+  const names = new Set(['audit.json', 'checkout-package.json', 'official-validator-receipt.json',
+    'validator-receipt.json', 'acceptance-receipt.json', 'LOCAL_VALIDATION_ONLY.json']);
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) removeOperationalAssets(file);
+    else if (entry.isFile() && names.has(entry.name)) {
+      fs.rmSync(file);
+      removedOperationalAssets.push(path.relative(destination, file));
+    }
+  }
+}
+removeOperationalAssets(destination);
 
 // Keep internal publication markers and route details out of customer-facing
 // HTML while leaving headings and commercial verification facts unchanged.
@@ -304,7 +325,8 @@ const report = {
   canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
   redacted_projection_fields: Object.fromEntries(Object.entries(redactedProjectionFields).sort()),
   retained_evidence_folder_count: referencedFolders.size,
-  removed_unreferenced_evidence_folder_count: removed.length
+  removed_unreferenced_evidence_folder_count: removed.length,
+  removed_operational_assets: removedOperationalAssets.sort()
 };
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));
