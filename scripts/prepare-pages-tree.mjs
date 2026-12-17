@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { selfHostCurrentMedia } from './self-host-current-media.mjs';
 import { repairGuidesHubTree } from './repair-guides-hub-links.mjs';
 import { repairCurrentReadability } from './repair-current-readability.mjs';
+import { selfHostCurrentFonts } from './self-host-current-fonts.mjs';
 
 const publicHydrationFields = new Set(JSON.parse(fs.readFileSync(
   fileURLToPath(new URL('./growth10-public-hydration-fields.json', import.meta.url)), 'utf8')));
@@ -62,6 +63,7 @@ fs.cpSync(source, destination, { recursive: true });
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
 console.log(JSON.stringify(repairGuidesHubTree(destination)));
 console.log(JSON.stringify(repairCurrentReadability(destination)));
+console.log(JSON.stringify(selfHostCurrentFonts(destination)));
 console.log(execFileSync('python3', ['-B', fileURLToPath(new URL('./remove-current-manus-analytics.py', import.meta.url)),
   '--site', 'growth10', '--public-dir', destination], { encoding: 'utf8' }).trim());
 

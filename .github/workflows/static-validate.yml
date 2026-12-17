@@ -32,6 +32,8 @@ jobs:
           python3 -B scripts/test-guides-hub-links.py
       - name: Test exact current-route analytics removal and prepared-tree preservation
         run: python3 -B scripts/test-current-manus-analytics.py
+      - name: Test exact current-route self-hosted fonts and prepared-tree preservation
+        run: node --test scripts/test-self-host-current-fonts.mjs
       - name: Test immutable publication-only recovery and publisher safety
         run: node --test scripts/test-publication-safety.mjs
       - name: Test current dates, public hydration, identity and runtime fixtures

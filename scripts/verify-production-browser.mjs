@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '../tools/independent-runner/node_modules/playwright/index.mjs';
 import { captureWithRetries, inspectPage } from './test-production-browser-isolated.mjs';
+import { collectCurrentFontEvidence } from './current-font-browser-evidence.mjs';
 
 const origins = { GROWTH10: 'https://growthguysgrowth10.ca', VIP10: 'https://growthguysvip10.ca' };
 const ownerMain = () => process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_ACTOR === 'harrysandhar01-web' && process.env.GITHUB_REF === 'refs/heads/main';
@@ -93,7 +94,8 @@ export async function verifyProductionBrowser(options = {}) {
           await page.goto(origin + route + '?browser-readback=' + nonce, { waitUntil: 'networkidle', timeout: 30000 });
           const extended = await inspectPage(page, { code, origin, routes, output: out, stem: filename, captureAttempts: receipt.captureAttempts });
           if (!await captureWithRetries(page, out, filename, receipt.captureAttempts, { viewport: label, route })) throw Error('public_browser_screenshot_capture_failed:' + label + ':' + route);
-          receipt.checks.push({ viewport: label, route, title: data.title, h1: data.h1[0], canonical: data.canonical, description: data.description, horizontalOverflow: data.overflow, copiedCode: copied, status: isolated ? 'localhost_prepared_browser_passed' : 'live_browser_passed', externalRequestsBlocked: blocked.length, routeExternalRequestsBlocked: blocked.length - blockedAtStart, blockedExternalRequests: blocked.slice(blockedAtStart), servedHtmlSha256, preparedRoot: isolated ? preparedRoot : undefined, extended });
+          const fontEvidence = await collectCurrentFontEvidence(page, origin, blocked.slice(blockedAtStart));
+          receipt.checks.push({ viewport: label, route, title: data.title, h1: data.h1[0], canonical: data.canonical, description: data.description, horizontalOverflow: data.overflow, copiedCode: copied, status: isolated ? 'localhost_prepared_browser_passed' : 'live_browser_passed', externalRequestsBlocked: blocked.length, routeExternalRequestsBlocked: blocked.length - blockedAtStart, blockedExternalRequests: blocked.slice(blockedAtStart), servedHtmlSha256, preparedRoot: isolated ? preparedRoot : undefined, extended, fontEvidence });
           fs.writeFileSync(path.join(out, 'public-browser-receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
           console.log(JSON.stringify({ site: code, viewport: label, route, legacyStatus: receipt.checks.at(-1).status, extendedStatus: extended.status, counts: extended.counts }));
         }

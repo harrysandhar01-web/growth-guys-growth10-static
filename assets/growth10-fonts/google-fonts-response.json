@@ -1,0 +1,36 @@
+{
+  "requestedUrl": "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap",
+  "responseUrl": "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap",
+  "status": 200,
+  "headers": {
+    "Content-Type": "text/css; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Timing-Allow-Origin": "*",
+    "Link": "<https://fonts.gstatic.com>; rel=preconnect; crossorigin",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Expires": "Thu, 17 Dec 2026 02:55:04 GMT",
+    "Date": "Thu, 17 Dec 2026 02:55:04 GMT",
+    "Cache-Control": "private, max-age=86400, stale-while-revalidate=604800",
+    "Last-Modified": "Thu, 17 Dec 2026 02:55:04 GMT",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+    "Server": "ESF",
+    "X-XSS-Protection": "0",
+    "X-Frame-Options": "SAMEORIGIN",
+    "X-Content-Type-Options": "nosniff",
+    "Alt-Svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+    "Accept-Ranges": "none",
+    "Vary": "Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site,Accept-Encoding",
+    "Connection": "close",
+    "Transfer-Encoding": "chunked"
+  },
+  "requestHeaders": {
+    "Host": "fonts.googleapis.com",
+    "User-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.7390.37 Safari/537.36",
+    "Accept": "text/css,*/*;q=0.1",
+    "Accept-encoding": "identity"
+  },
+  "retrievedAt": "2026-12-17T02:55:04.921011+00:00",
+  "sha256": "fc863338aa2b448990e021765f59bc41b228514598cafa7caff66046ca1c4cb4",
+  "bytes": 31326
+}
