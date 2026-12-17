@@ -26,11 +26,11 @@ const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<
 const decode = value => String(value).replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(Number(x))).replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&times;/g, '×').replace(/&minus;/g, '−').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const plain = value => decode(String(value).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 const exactDate = value => { const d = new Date(value); requireThat(typeof value === 'string' && Number.isFinite(d.getTime()) && d.toISOString() === value && d <= new Date(), 'exact_observation_timestamp'); return d; };
-// B.C.'s permanent UTC−7 rule is explicit, avoiding older hosted-runner ICU data.
-export function captureDateKey(value) {
+const evidenceZone = profile => profile === 'growth10' ? 'America/Toronto' : 'America/Vancouver';
+export function captureDateKey(value, profile = 'growth10') {
   const d = new Date(value); requireThat(Number.isFinite(d.getTime()), 'invalid_date');
-  if (d.getTime() >= Date.parse('2026-03-08T10:00:00.000Z')) return new Date(d.getTime() - 7 * 3600000).toISOString().slice(0, 10);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map(p => [p.type, p.value]));
+  if (profile !== 'growth10' && d.getTime() >= Date.parse('2026-03-08T10:00:00.000Z')) return new Date(d.getTime() - 7 * 3600000).toISOString().slice(0, 10);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: evidenceZone(profile), year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map(p => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 const money = (value, label) => {
@@ -148,6 +148,9 @@ function captureIntegrity(capturePath, profile) {
   requireThat(raw.schemaVersion === 2 && raw.profileId === profile && raw.code === cfg.code, 'site_or_code_identity');
   requireThat(raw.observationType === 'checkout' && raw.checkoutVerified === true && raw.checkoutUrl === (localFixture(raw) ? rehearsalOrigin(raw) : 'https://growthguys.com')+'/checkout/' && (localFixture(raw) || raw.finalUrl === undefined || raw.finalUrl===raw.checkoutUrl), 'successful_exact_checkout_required');
   const observed = exactDate(raw.observedAt);
+  if (profile === 'growth10' && !localFixture(raw)) {
+    requireThat(raw.dateKey === captureDateKey(observed, profile), 'capture_outside_toronto_business_date');
+  }
   if(localFixture(raw)) requireThat(raw.finalUrl===raw.checkoutUrl, 'exact_fixture_checkout_required');
   validateProvenance(raw);
   requireThat(raw.evidence?.kind === 'original-screenshot' && raw.evidence.transformed === false && raw.evidence.capturedAt === raw.observedAt, 'original_screenshot_exact_capture');
@@ -179,7 +182,7 @@ export function prepareRunnerCapture(capturePath, output, profile) {
   const excerpt = excerptFor(raw, facts), excerptPath = profile + '-checkout-summary-excerpt.html';
   fs.writeFileSync(path.join(publicRoot, excerptPath), excerpt);
   const p = { schemaVersion: 2, profile, site: raw.code, code: raw.code, status: localFixture(raw)?'isolated_fixture_observation':'successful_merchant_observation', run_type: 'automated', browser_route: routeFor(raw),
-    merchant_url: raw.checkoutUrl, event_key: eventFor(raw,profile,captureDateKey(raw.observedAt),observed), evidence_date: captureDateKey(raw.observedAt), evidence_timezone: 'America/Vancouver', observed_at: raw.observedAt,
+    merchant_url: raw.checkoutUrl, event_key: eventFor(raw,profile,captureDateKey(raw.observedAt, profile),observed), evidence_date: captureDateKey(raw.observedAt, profile), evidence_timezone: evidenceZone(profile), observed_at: raw.observedAt,
     previous_record_reference: raw.previous_record_reference ?? null, ...facts, product_url: raw.productUrl, currency: 'CAD', bitcoin_adjustment: '0.00', tax: null, tax_scope: 'no separate tax line displayed; no address entered',
     scope: raw.scope, payment_method: raw.payment_method, gateway: raw.gateway, payment_method_selected: raw.payment_method_selected, payment_method_changed: raw.payment_method_changed, code_application: raw.code_application, form_value_audit: raw.form_value_audit,
     original_screenshot: { path: raw.evidence.path, sha256: raw.evidence.sha256, capture_timestamp_ms: observed.getTime(), transformed: false },
@@ -197,7 +200,7 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   requireThat(p.status === (localFixture(p)?'isolated_fixture_observation':'successful_merchant_observation') && p.run_type === 'automated' && p.browser_route === routeFor(p), 'GitHub_checkout_provenance_required');
   requireThat(p.merchant_url === (localFixture(p)?rehearsalOrigin(p):'https://growthguys.com')+'/checkout/' && p.currency === 'CAD' && Number.isSafeInteger(p.quantity) && p.quantity >= 1, 'merchant_currency_or_quantity');
   const observed = exactDate(p.observed_at);
-  requireThat(p.evidence_timezone === 'America/Vancouver' && captureDateKey(p.observed_at) === p.evidence_date, 'Vancouver_evidence_date');
+  requireThat(p.evidence_timezone === evidenceZone(profile) && captureDateKey(p.observed_at, profile) === p.evidence_date, 'site_evidence_date');
   requireThat(p.event_key === eventFor(p,profile,p.evidence_date,observed), 'event_identity');
   const privateRoot = process.env.PRIVATE_CAPTURE_ROOT;
   requireThat(privateRoot && path.isAbsolute(privateRoot) && !privateRoot.split(path.sep).includes('public'), 'private_capture_root_required');

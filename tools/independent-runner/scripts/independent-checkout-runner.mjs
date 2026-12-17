@@ -29,7 +29,7 @@ async function loadSource(env, key, profileId) {
 export async function runCheckout(env=process.env) {
   const profileId=env.RUNNER_PROFILE || process.argv[2];
   const profile=SITE_PROFILES[profileId]; if (!profile) throw Error('unknown_site_profile');
-  const dateKey=env.RUNNER_DATE || localDate(new Date());
+  const dateKey=env.RUNNER_DATE || localDate(new Date(), profileId);
   const outputRoot=path.resolve(env.RUNNER_OUTPUT || `private-results/${profileId}/${dateKey}`);
   fs.mkdirSync(outputRoot,{recursive:true});
   const log=(event, fields={})=>{const row={at:now(),profile:profileId,dateKey,event,...fields}; fs.appendFileSync(path.join(outputRoot,'runner-log.jsonl'),JSON.stringify(row)+'\n'); console.log(JSON.stringify(row));};
@@ -131,7 +131,7 @@ export async function runCheckout(env=process.env) {
     operationStage='browser_startup';
     browser=await chromium.launch({headless:true});
     operationStage='context_creation';
-    context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:storageFile}:{})});
+    context=await browser.newContext({locale:'en-CA',timezoneId:profileId==='growth10'?'America/Toronto':'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:storageFile}:{})});
     await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
     page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
     health=observeBrowserHealth(browser,context,page,log);

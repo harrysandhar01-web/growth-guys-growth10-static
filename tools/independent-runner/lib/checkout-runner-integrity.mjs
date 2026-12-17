@@ -1,12 +1,19 @@
+import { torontoDate } from './growth10-clock.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { vancouverDateKey } from './supervisor-window.mjs';
 import { inspectOriginalPng } from './screenshot-image.mjs';
 
-export function localDate(value) { try { return vancouverDateKey(value); } catch { return null; } }
+export function localDate(value, profile) {
+  try {
+    return profile === 'growth10' ? torontoDate(value) : vancouverDateKey(value);
+  } catch {
+    return null;
+  }
+}
 export function alreadyVerified(record, code, dateKey) {
   return record?.code === code && ['Verified at checkout', 'accepted'].includes(record.status)
-    && localDate(record.observed_at || record.observedAt || record.checkedAt) === dateKey;
+    && localDate(record.observed_at || record.observedAt || record.checkedAt, code.toLowerCase()) === dateKey;
 }
 export function merchantBlocked(status, text) {
   return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));

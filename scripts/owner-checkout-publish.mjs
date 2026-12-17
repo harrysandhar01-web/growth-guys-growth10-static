@@ -54,7 +54,7 @@ const record = {
   version: '1.1', status: 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
-  observed_at: candidate.observed_at, observed_timezone: independent ? 'America/Vancouver' : 'America/Toronto',
+  observed_at: candidate.observed_at, observed_timezone: independent ? candidate.evidence_timezone : 'America/Toronto',
   observed_time_precision: manual ? 'minute' : 'milliseconds', timestamp_precision: manual ? 'minute' : 'milliseconds',
   timestamp_uncertainty: candidate.timestamp_uncertainty,
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
@@ -77,7 +77,7 @@ const record = {
 };
 const observed = new Date(record.observed_at);
 // B.C. remains UTC−07 after March 8, 2026; do not depend on stale hosted ICU data.
-const permanentVancouver = independent && observed >= new Date('2026-03-08T10:00:00.000Z');
+const permanentVancouver = record.observed_timezone === 'America/Vancouver' && observed >= new Date('2026-03-08T10:00:00.000Z');
 const displayObserved = permanentVancouver ? new Date(observed.getTime() - 7 * 3600000) : observed;
 const displayZone = permanentVancouver ? 'UTC' : record.observed_timezone;
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);

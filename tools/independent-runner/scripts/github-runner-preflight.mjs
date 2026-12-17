@@ -1,8 +1,9 @@
+import { torontoDate } from '../lib/growth10-clock.mjs';
 import { createGitHubRunnerPreflight } from "../lib/github-runner-preflight.mjs";
 import { buildGitHubRunnerPortfolio } from "../lib/github-runner-portfolio.mjs";
 
 const profileId = process.env.RUNNER_PROFILE ?? "vip10";
-const dateKey = process.env.RUNNER_DATE ?? new Date().toISOString().slice(0, 10);
+const dateKey = process.env.RUNNER_DATE ?? (profileId === 'growth10' ? torontoDate(new Date()) : new Date().toISOString().slice(0, 10));
 const routeCandidates = (process.env.RUNNER_ROUTE_LABELS ?? "approved-route-a,approved-route-b")
   .split(",")
   .map((value) => value.trim())
