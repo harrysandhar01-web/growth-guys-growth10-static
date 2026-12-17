@@ -75,6 +75,7 @@ jobs:
           node --test scripts/test-public-projection-contract.mjs
           python3 -B scripts/test-homepage-proof.py public .pages-deploy
           python3 -B scripts/test-growth10-static-privacy.py .pages-deploy
+          python3 -B scripts/test-growth10-minimum-spend-guide.py .pages-deploy
       - name: Verify single-image manual checkout publication in a private preview
         run: node scripts/test-manual-checkout-publication.mjs
 

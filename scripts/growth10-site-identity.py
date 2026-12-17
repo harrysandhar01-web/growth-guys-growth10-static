@@ -24,6 +24,8 @@ ROLES = {
                         'Answers about GROWTH10 eligibility, checkout totals, shipping, taxes and code savings versus payment adjustments. A dated record is not a terms guarantee.'),
     '/guides': ('GROWTH10 Guides | Checkout Evidence, History and Terms',
                 'Read GROWTH10 guides to Canadian checkout totals, coupon conditions, evidence dates and verification history. Each guide explains what the records can prove.'),
+    '/guides/growth10-minimum-spend-message': ('GROWTH10 Minimum Spend: Read the Checkout Message',
+                                             'Does GROWTH10 require a minimum spend? Learn how to read checkout messages, identify the relevant subtotal, and ask for terms before adding items.'),
     '/editorials': ('GROWTH10 Editorials | Checkout Evidence and Analysis',
                     'Read dated GROWTH10 evidence reviews and historical promotion analyses. Editorial calculations are separate from current checkout observations.'),
     '/verification-history': ('GROWTH10 Verification History | Find a Dated Result',

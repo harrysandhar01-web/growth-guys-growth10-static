@@ -76,6 +76,7 @@ jobs:
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
+          python3 -B scripts/test-growth10-minimum-spend-guide.py .pages-deploy
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:

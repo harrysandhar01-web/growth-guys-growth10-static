@@ -6,6 +6,7 @@ import datetime
 import json
 import sys
 import unittest
+import importlib.util
 import xml.etree.ElementTree as ET
 
 ROOT = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else Path('public')
@@ -68,6 +69,20 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(s['dateModified'], PAGE.time)
         d = datetime.datetime.fromisoformat(PAGE.time.replace('Z', '+00:00'))
         self.assertEqual(d.astimezone(datetime.timezone(datetime.timedelta(hours=-7))).date().isoformat(), '2026-12-17')
+    def test_real_deployment_metadata_normalizer_preserves_editorial(self):
+        spec = importlib.util.spec_from_file_location('guide_site_identity', Path(__file__).with_name('growth10-site-identity.py'))
+        identity = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(identity)
+        normalized = identity.normalize_page(TEXT, ROUTE.lstrip('/') + 'index.html')
+        page = Page(normalized)
+        self.assertEqual(page.title, TITLE)
+        self.assertEqual(page.metas['description'], PAGE.metas['description'])
+        self.assertEqual(page.metas['og:title'], TITLE)
+        self.assertEqual(page.metas['twitter:title'], TITLE)
+        self.assertEqual(page.schemas[0]['headline'], TITLE)
+        self.assertEqual(page.schemas[0]['datePublished'], PAGE.time)
+        self.assertEqual(page.schemas[0]['dateModified'], PAGE.time)
+        self.assertEqual(identity.normalize_page(normalized, ROUTE.lstrip('/') + 'index.html'), normalized)
     def test_internal_links_resolve(self):
         self.assertGreaterEqual(len(PAGE.links), 10)
         for link in PAGE.links:
