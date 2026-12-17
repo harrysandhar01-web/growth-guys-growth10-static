@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 // Only the two current code surfaces. Keep all evidence, JSON and archive bytes intact.
 export const readabilityStyle = '<style data-growth10-current-readability="1">main .mt-2.text-xs[class*="0.65_0.01_80"],main .mt-2.text-xs[style*="0.65 0.01 80"]{color:#625f57!important}</style>';
+export const historySpacingStyle = '<style data-growth10-history-link-spacing="1">#growth10-history>p:last-child{display:flex;flex-wrap:wrap;gap:12px}#growth10-history>p:last-child>a{display:inline-flex;align-items:center;min-height:44px;margin-left:0!important;padding:8px 0}</style>';
 export function repairCurrentReadability(root) {
   const changed = [];
   for (const relative of ['index.html', 'growth10/index.html']) {
@@ -26,6 +27,17 @@ export function repairCurrentReadability(root) {
       if (html.includes('data-growth10-mobile-footer-clearance')) throw Error('mobile_footer_clearance_style_drift');
       fs.writeFileSync(home, html.replace(/<\/head>/i, clearance + '</head>'));
       if (!changed.includes('index.html')) changed.push('index.html');
+    }
+  }
+  if (fs.existsSync(home)) {
+    const html = fs.readFileSync(home, 'utf8');
+    if (html.includes('id="growth10-history"') && html.includes('https://growthguysgrowth10.ca/')) {
+      const markers = html.match(/<style data-growth10-history-link-spacing="1">[\s\S]*?<\/style>/g) || [];
+      if (markers.length > 1 || (markers.length && markers[0] !== historySpacingStyle)) throw Error('history_link_spacing_style_drift');
+      if (!markers.length) {
+        fs.writeFileSync(home, html.replace(/<\/head>/i, historySpacingStyle + '</head>'));
+        if (!changed.includes('index.html')) changed.push('index.html');
+      }
     }
   }
   return { status: 'current_readability_repaired', changed, textOrRecordEdited: false };

@@ -11,6 +11,10 @@ on:
       - 'scripts/project-current-checkout-copy.py'
       - 'scripts/validate-current-record-projection.mjs'
       - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/repair-current-readability.mjs'
+      - 'scripts/test-current-readability.mjs'
+      - 'scripts/remove-current-manus-analytics.py'
+      - 'scripts/test-current-manus-analytics.py'
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
@@ -31,6 +35,10 @@ on:
       - 'scripts/project-current-checkout-copy.py'
       - 'scripts/validate-current-record-projection.mjs'
       - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/repair-current-readability.mjs'
+      - 'scripts/test-current-readability.mjs'
+      - 'scripts/remove-current-manus-analytics.py'
+      - 'scripts/test-current-manus-analytics.py'
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
@@ -51,6 +59,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test current readability spacing and exact analytics projection dependencies
+        run: |
+          node --test scripts/test-current-readability.mjs
+          python3 -B scripts/test-current-manus-analytics.py
       - name: Test privacy-safe Pages projection
         run: |
           node --check scripts/prepare-pages-tree.mjs
