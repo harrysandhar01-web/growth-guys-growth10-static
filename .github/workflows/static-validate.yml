@@ -9,6 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Test integrated site-owned recovery without merchant contact
+        env:
+          RUNNER_PROFILE: growth10
+          SITE_SOURCE_ROOT: ${{ github.workspace }}
+        run: |
+          node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
       - name: Test immutable publication-only recovery and publisher safety
         run: node --test scripts/test-publication-safety.mjs
       - name: Test current dates, public hydration, identity and runtime fixtures
