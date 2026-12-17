@@ -1,0 +1,13 @@
+{
+  "site": "GROWTH10",
+  "receivedAt": "2026-12-17T01:40:30.575Z",
+  "sourceRevision": "ea298702984e97a7d104352f67f1990b36019a2a",
+  "workflowRunId": "49952531259",
+  "httpStatus": 202,
+  "fingerprints": {
+    "https://growthguysgrowth10.ca/": "53abd1a0149d316b5d4612e8ce93bd204c5626edac96d2285b60efcc7a62eee7",
+    "https://growthguysgrowth10.ca/growth10/": "975777bdc98248427a7bd78d8de0ffaf5ee55b92ccdb633443f83dedf3d4c0c9",
+    "https://growthguysgrowth10.ca/how-we-verify/": "281a765087c2278a2483f7fced63f36b2bd4a87157af3e7e15f5de3a839a2844",
+    "https://growthguysgrowth10.ca/about/": "c07822465c0b3404e00120e3a2a65760580c1708a3ea8d045f06625c336e4708"
+  }
+}
