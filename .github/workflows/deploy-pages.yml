@@ -43,6 +43,12 @@ jobs:
           if [ "$(jq -r .https_enforced https-enforcement-receipt.json)" != true ]; then
             echo '::warning::HTTPS enforcement remains an owner Pages-settings permission blocker; no mutation attempted'
           fi
+      - name: Test accepted projection and alias contract
+        run: node --test scripts/test-public-projection-contract.mjs
+      - name: Reproject accepted current record and synchronize aliases
+        run: |
+          python3 scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
@@ -52,6 +58,7 @@ jobs:
         run: |
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
