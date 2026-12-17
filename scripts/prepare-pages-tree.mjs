@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selfHostCurrentMedia } from './self-host-current-media.mjs';
+import { repairGuidesHubTree } from './repair-guides-hub-links.mjs';
+import { repairCurrentReadability } from './repair-current-readability.mjs';
 
 const publicHydrationFields = new Set(JSON.parse(fs.readFileSync(
   fileURLToPath(new URL('./growth10-public-hydration-fields.json', import.meta.url)), 'utf8')));
@@ -55,6 +58,9 @@ if (source === destination || source.startsWith(destination + path.sep) || desti
 }
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+console.log(JSON.stringify(selfHostCurrentMedia(destination)));
+console.log(JSON.stringify(repairGuidesHubTree(destination)));
+console.log(JSON.stringify(repairCurrentReadability(destination)));
 
 // Keep provenance in the accepted source records, but never ship operational IDs
 // or source fingerprints in public JSON projections.

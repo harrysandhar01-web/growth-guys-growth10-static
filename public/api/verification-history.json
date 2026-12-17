@@ -1,0 +1,952 @@
+{
+  "schema_version": "1.0",
+  "site": "GROWTH10",
+  "canonical_origin": "https://growthguysgrowth10.ca",
+  "current_record_reference": "growth10-checkout-20261216052300-49726806857",
+  "current_observed_at": "2026-12-16T05:23:00.000Z",
+  "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
+  "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
+  "record_count": 77,
+  "records": [
+    {
+      "record_reference": "growth10-checkout-20261216052300-49726806857",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/",
+      "observed_at": "2026-12-16T05:23:00.000Z",
+      "published_at": "2026-12-16T05:29:25.868Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261215090800-49497451840",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261215090800-49497451840/",
+      "observed_at": "2026-12-15T09:08:00.000Z",
+      "published_at": "2026-12-15T08:27:12.361Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4509499a3773f54a4408394b",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
+      "observed_at": "2026-12-13T09:04:02.856Z",
+      "published_at": "2026-12-13T09:04:02.856Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261212050100-49007839431",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261212050100-49007839431/",
+      "observed_at": "2026-12-12T05:01:00.000Z",
+      "published_at": "2026-12-12T18:20:08.741Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-a4eba8cd417406c9de034e19",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-a4eba8cd417406c9de034e19/",
+      "observed_at": "2026-12-10T06:21:00.000Z",
+      "published_at": "2026-12-10T08:06:52.832Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-09-growth10-hcg/growth10-cart.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261209174300-48366610036",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261209174300-48366610036/",
+      "observed_at": "2026-12-09T17:43:00.000Z",
+      "published_at": "2026-12-09T17:51:09.763Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261209174300-48366610036/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261208131033-48067622177",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261208131033-48067622177/",
+      "observed_at": "2026-12-08T13:10:33.086Z",
+      "published_at": "2026-12-08T13:12:43.352Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261207172800-47987428762",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261207172800-47987428762/",
+      "observed_at": "2026-12-07T17:28:00.000Z",
+      "published_at": "2026-12-08T04:33:27.224Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261207172800-47987428762/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-ad6fe72c2e5d936699f62d60",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/",
+      "observed_at": "2026-12-06T17:15:00.000Z",
+      "published_at": "2026-12-06T18:55:25.751Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-06-growth10-hmg-75iu/23698.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261204173600-47328553167",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261204173600-47328553167/",
+      "observed_at": "2026-12-04T17:36:00.000Z",
+      "published_at": "2026-12-01T09:05:49.404Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
+        "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261204173600-47328828505",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261204173600-47328828505/",
+      "observed_at": "2026-12-04T17:36:00.000Z",
+      "published_at": "2026-12-01T09:05:49.404Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
+        "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4086648c4645ec9b223e84ef",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4086648c4645ec9b223e84ef/",
+      "observed_at": "2026-12-02T13:11:03.670Z",
+      "published_at": "2026-12-02T13:11:03.670Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261201081850-46613031426",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261201081850-46613031426/",
+      "observed_at": "2026-12-01T08:18:50.125Z",
+      "published_at": "2026-12-01T09:05:49.404Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261130150306-46446372626",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261130150306-46446372626/",
+      "observed_at": "2026-11-30T15:03:06.577Z",
+      "published_at": "2026-11-30T15:07:03.101Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/checkout-summary.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261129052154-46229268910",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261129052154-46229268910/",
+      "observed_at": "2026-11-29T05:21:54.526Z",
+      "published_at": "2026-11-29T05:29:06.409Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929714526/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929714526/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261129051123-46228176453",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261129051123-46228176453/",
+      "observed_at": "2026-11-29T05:11:23.984Z",
+      "published_at": "2026-11-29T05:14:03.723Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929083984/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929083984/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261128041451-46106851186",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261128041451-46106851186/",
+      "observed_at": "2026-11-28T04:14:51.960Z",
+      "published_at": "2026-11-28T04:17:57.265Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-28-growth10-laptop-interac-1795839291960/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-28-growth10-laptop-interac-1795839291960/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261127204802-46066495438",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261127204802-46066495438/",
+      "observed_at": "2026-11-27T20:48:02.106Z",
+      "published_at": "2026-11-27T20:52:48.435Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-27-growth10-laptop-interac-1795812482106/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-27-growth10-laptop-interac-1795812482106/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261127203435-46064863051",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261127203435-46064863051/",
+      "observed_at": "2026-11-27T20:34:35.626Z",
+      "published_at": "2026-11-27T20:37:51.377Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-11-27-laptop-1795811675626/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-11-27-laptop-1795811675626/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261126064623-45774661741",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261126064623-45774661741/",
+      "observed_at": "2026-11-26T06:46:23.509Z",
+      "published_at": "2026-11-26T07:21:27.055Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-26-growth10-laptop-checkout/growth10-final-checkout-original.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-11-26-growth10-laptop-checkout/growth10-checkout-summary-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261125095007-45655288893",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261125095007-45655288893/",
+      "observed_at": "2026-11-25T09:50:07.141Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261125095007-45655755343",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261125095007-45655755343/",
+      "observed_at": "2026-11-25T09:50:07.141Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261125095007-45656093603",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261125095007-45656093603/",
+      "observed_at": "2026-11-25T09:50:07.141Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261124192500-45470880332",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261124192500-45470880332/",
+      "observed_at": "2026-11-24T19:25:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-24-growth10-tirzepatide/growth10-final-checkout-applied-code.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261121044700-44867940184",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261121044700-44867940184/",
+      "observed_at": "2026-11-21T04:47:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-20-growth10-cart-only-recovery/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261120060900-44686329464",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261120060900-44686329464/",
+      "observed_at": "2026-11-20T06:09:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-20-growth10-cart-only/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261119050700-44463361832",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261119050700-44463361832/",
+      "observed_at": "2026-11-19T05:07:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-19-growth10-cart-only/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261118050100-44241642421",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261118050100-44241642421/",
+      "observed_at": "2026-11-18T05:01:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-18-growth10-cart-only/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261117045100-44020208870",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261117045100-44020208870/",
+      "observed_at": "2026-11-17T04:51:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-17-growth10-cart-only/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261116050800-43808392418",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261116050800-43808392418/",
+      "observed_at": "2026-11-16T05:08:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-16-growth10-cart-only/growth10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261115061200-43684533776",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261115061200-43684533776/",
+      "observed_at": "2026-11-15T06:12:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-14-growth10-bitcoin-checkout/final-bitcoin-checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261113052600-43372172564",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261113052600-43372172564/",
+      "observed_at": "2026-11-13T05:26:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-13/growth10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261111071700-42978516915",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261111071700-42978516915/",
+      "observed_at": "2026-11-11T07:17:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-11/growth10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261110041100-42754354838",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261110041100-42754354838/",
+      "observed_at": "2026-11-10T04:11:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-09/growth10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261109040700-42587422502",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261109040700-42587422502/",
+      "observed_at": "2026-11-09T04:07:00.000Z",
+      "published_at": "2026-11-09T08:38:39.752Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-08/growth10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261107040600-42337239055",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261107040600-42337239055/",
+      "observed_at": "2026-11-07T04:06:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-07/growth10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261106051200-42167233602",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261106051200-42167233602/",
+      "observed_at": "2026-11-06T05:12:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-06/growth10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261106040400-42160579900",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261106040400-42160579900/",
+      "observed_at": "2026-11-06T04:04:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-06/growth10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261105041700-41967238784",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261105041700-41967238784/",
+      "observed_at": "2026-11-05T04:17:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-05/growth10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261104040400-41771131317",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261104040400-41771131317/",
+      "observed_at": "2026-11-04T04:04:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-04/growth10-original-cart.png"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261103173400-41692544659",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261103173400-41692544659/",
+      "observed_at": "2026-11-03T17:34:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-11-03/growth10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261101040600-41271918847",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261101040600-41271918847/",
+      "observed_at": "2026-11-01T04:06:00.000Z",
+      "published_at": "2026-11-01T04:08:52.967Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-owner-20261031084000-41185796637",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261031084000-41185796637/",
+      "observed_at": "2026-10-31T08:40:00.000Z",
+      "published_at": "2026-10-25T18:25:00Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no purchase was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-owner-20261030040700-41001339426",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261030040700-41001339426/",
+      "observed_at": "2026-10-30T04:07:00.000Z",
+      "published_at": "2026-10-25T18:25:00Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-owner-20261029040700-40816751323",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261029040700-40816751323/",
+      "observed_at": "2026-10-29T04:07:00.000Z",
+      "published_at": "2026-10-25T18:25:00Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-owner-20261027134300-40619728162",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261027134300-40619728162/",
+      "observed_at": "2026-10-27T13:43:00.000Z",
+      "published_at": "2026-10-25T18:25:00Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261025-1343edt-approx",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261025-1343edt-approx/",
+      "observed_at": "2026-10-25T13:43:00Z",
+      "published_at": "2026-10-25T18:25:00Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261023-040726",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261023-040726/",
+      "observed_at": "2026-10-23T04:07:26.795Z",
+      "published_at": "2026-10-23T04:07:26.795Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261022-040945",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261022-040945/",
+      "observed_at": "2026-10-22T04:09:45Z",
+      "published_at": "2026-10-22T04:09:45Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261021-053844",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261021-053844/",
+      "observed_at": "2026-10-21T05:38:44Z",
+      "published_at": "2026-10-21T05:38:44Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261020-114933",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261020-114933/",
+      "observed_at": "2026-10-20T11:49:33Z",
+      "published_at": "2026-10-20T11:49:33Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261019-145508",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261019-145508",
+      "observed_at": "2026-10-19T14:55:08Z",
+      "published_at": "2026-10-19T14:55:08Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-observed-20261018-230648",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/growth10-observed-20261018-230648/",
+      "observed_at": "2026-10-18T23:06:48.489Z",
+      "published_at": "2026-10-18T23:06:48.489Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2880001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2880001",
+      "observed_at": "2026-10-10T06:06:01.349Z",
+      "published_at": "2026-10-10T06:06:01.349Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2820001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2820001",
+      "observed_at": "2026-10-09T07:25:33.697Z",
+      "published_at": "2026-10-09T07:25:33.697Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2760001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2760001",
+      "observed_at": "2026-10-08T06:59:34.000Z",
+      "published_at": "2026-10-08T06:59:34.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2640001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2640001",
+      "observed_at": "2026-10-07T06:57:14.000Z",
+      "published_at": "2026-10-07T06:57:14.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2520001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2520001",
+      "observed_at": "2026-10-05T04:08:48.000Z",
+      "published_at": "2026-10-05T04:08:48.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2400001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2400001",
+      "observed_at": "2026-10-04T07:57:13.000Z",
+      "published_at": "2026-10-04T07:57:13.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2160001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2160001",
+      "observed_at": "2026-09-28T06:55:10.000Z",
+      "published_at": "2026-09-28T06:55:10.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2070001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2070001",
+      "observed_at": "2026-09-27T05:31:38.000Z",
+      "published_at": "2026-09-27T05:31:38.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-2010001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/2010001",
+      "observed_at": "2026-09-26T05:13:34.000Z",
+      "published_at": "2026-09-26T05:13:34.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1950001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1950001",
+      "observed_at": "2026-09-25T05:28:01.000Z",
+      "published_at": "2026-09-25T05:28:01.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1890001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1890001",
+      "observed_at": "2026-09-24T10:27:09.000Z",
+      "published_at": "2026-09-24T10:27:09.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1770001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1770001",
+      "observed_at": "2026-09-23T04:35:24.000Z",
+      "published_at": "2026-09-23T04:35:24.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1710001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1710001",
+      "observed_at": "2026-09-22T06:41:52.000Z",
+      "published_at": "2026-09-22T06:41:52.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1680001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1680001",
+      "observed_at": "2026-09-21T04:25:58.000Z",
+      "published_at": "2026-09-21T04:25:58.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1650001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1650001",
+      "observed_at": "2026-09-20T05:20:21.000Z",
+      "published_at": "2026-09-20T05:20:21.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1620001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1620001",
+      "observed_at": "2026-09-19T13:18:26.000Z",
+      "published_at": "2026-09-19T13:18:26.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1530001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1530001",
+      "observed_at": "2026-09-18T04:58:00.000Z",
+      "published_at": "2026-09-18T04:58:00.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1500001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1500001",
+      "observed_at": "2026-09-17T04:48:26.000Z",
+      "published_at": "2026-09-17T04:48:26.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1470001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1470001",
+      "observed_at": "2026-09-16T08:59:40.000Z",
+      "published_at": "2026-09-16T08:59:40.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1410001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1410001",
+      "observed_at": "2026-09-15T04:28:19.000Z",
+      "published_at": "2026-09-15T04:28:19.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1380001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1380001",
+      "observed_at": "2026-09-14T07:33:55.000Z",
+      "published_at": "2026-09-14T07:33:55.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1350001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1350001",
+      "observed_at": "2026-09-13T09:13:27.000Z",
+      "published_at": "2026-09-13T09:13:27.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1260001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1260001",
+      "observed_at": "2026-09-12T07:20:17.000Z",
+      "published_at": "2026-09-12T07:20:17.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-history-1170001",
+      "record_url": "https://growthguysgrowth10.ca/verification-archive/1170001",
+      "observed_at": "2026-09-10T07:32:57.000Z",
+      "published_at": "2026-09-10T07:32:57.000Z",
+      "source_status": "listed_in_existing_verification_feed",
+      "observation_scope": null,
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": []
+    }
+  ]
+}

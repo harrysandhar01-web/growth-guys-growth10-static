@@ -37,6 +37,11 @@ jobs:
         run: node scripts/test-pages-sanitizer.mjs
       - name: Test isolated IndexNow safety and response contracts
         run: node --test scripts/test-indexnow.mjs
+      - name: Test exact self-hosted media and important guide discoverability
+        run: |
+          node --test scripts/test-self-host-current-media.mjs
+          node --test scripts/test-current-readability.mjs
+          python3 -B scripts/test-guides-hub-links.py
       - name: Read HTTPS setting without repeating a permission-blocked mutation
         continue-on-error: true
         env:
