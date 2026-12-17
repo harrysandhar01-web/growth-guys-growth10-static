@@ -15,6 +15,9 @@ on:
       - 'scripts/test-current-readability.mjs'
       - 'scripts/remove-current-manus-analytics.py'
       - 'scripts/test-current-manus-analytics.py'
+      - 'scripts/remove-current-manus-instrumentation.py'
+      - 'scripts/test-current-manus-instrumentation.py'
+      - 'scripts/fixtures/manus-runtime-original.html'
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
@@ -39,6 +42,9 @@ on:
       - 'scripts/test-current-readability.mjs'
       - 'scripts/remove-current-manus-analytics.py'
       - 'scripts/test-current-manus-analytics.py'
+      - 'scripts/remove-current-manus-instrumentation.py'
+      - 'scripts/test-current-manus-instrumentation.py'
+      - 'scripts/fixtures/manus-runtime-original.html'
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
@@ -63,6 +69,7 @@ jobs:
         run: |
           node --test scripts/test-current-readability.mjs
           python3 -B scripts/test-current-manus-analytics.py
+          python3 -B scripts/test-current-manus-instrumentation.py
       - name: Test privacy-safe Pages projection
         run: |
           node --check scripts/prepare-pages-tree.mjs

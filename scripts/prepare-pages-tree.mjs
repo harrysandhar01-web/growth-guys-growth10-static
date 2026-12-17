@@ -58,6 +58,9 @@ if (!fs.existsSync(source)) throw new Error('pages_source_missing');
 if (source === destination || source.startsWith(destination + path.sep) || destination.startsWith(source + path.sep)) {
   throw new Error('pages_source_destination_overlap');
 }
+const instrumentationHelper = fileURLToPath(new URL('./remove-current-manus-instrumentation.py', import.meta.url));
+// Refuse unsafe targets/assets or original-block drift before any projection writes.
+execFileSync('python3', ['-B', instrumentationHelper, '--public-dir', source, '--dry-run'], { encoding: 'utf8' });
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
@@ -66,6 +69,10 @@ console.log(JSON.stringify(repairCurrentReadability(destination)));
 console.log(JSON.stringify(selfHostCurrentFonts(destination)));
 console.log(execFileSync('python3', ['-B', fileURLToPath(new URL('./remove-current-manus-analytics.py', import.meta.url)),
   '--site', 'growth10', '--public-dir', destination], { encoding: 'utf8' }).trim());
+// After current projection repairs, remove only the original hash-locked unused
+// editor instrumentation; app modules, hydration, schema and styles are untouched.
+console.log(execFileSync('python3', ['-B', instrumentationHelper,
+  '--public-dir', destination], { encoding: 'utf8' }).trim());
 
 // Keep provenance in the accepted source records, but never ship operational IDs
 // or source fingerprints in public JSON projections.
