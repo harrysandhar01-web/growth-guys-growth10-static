@@ -41,13 +41,40 @@ function snapshot(directory, prefix = '') {
   return result;
 }
 
+// Keep the real checkout and original image, but start with an empty archive.
+// Copying an already-published cart would only exercise the duplicate path.
+function seedUnpublishedCart(root) {
+  const dest = path.join(root, 'public');
+  const current = JSON.parse(fs.readFileSync(path.join(publicSource, 'api/current-record.json')));
+  for (const name of ['index.html', 'growth10/index.html', 'api/current-record.json',
+    'api/current-record', 'owner-records/current.json', 'owner-publication-state.json',
+    'owner-records/' + current.record_reference, evidenceUrl]) {
+    fs.cpSync(path.join(publicSource, name), path.join(dest, name), { recursive: true });
+  }
+  const files = {
+    'verification-feed.json': '{"items":[]}',
+    'api/verification-feed.json': '{"items":[]}',
+    'feed.xml': '<rss><channel></channel></rss>',
+    'sitemap.xml': '<urlset></urlset>',
+    'verification-archive/index.html': '<html><body></body></html>',
+    'static-route-map.json': '{}',
+    'deployment-manifest.json': '{"canonicalSnapshot":{"publicRouteCount":0}}',
+  };
+  for (const [name, content] of Object.entries(files)) {
+    const filename = path.join(dest, name);
+    fs.mkdirSync(path.dirname(filename), { recursive: true });
+    fs.writeFileSync(filename, content);
+  }
+  assert.equal(fs.existsSync(path.join(dest, recordUrl)), false);
+}
+
 function fixture(run, overrides = {}) {
   const originalCwd = process.cwd();
   const savedEnvironment = Object.fromEntries(environmentKeys.map(key => [key, process.env[key]]));
   const RealDate = globalThis.Date;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-cart-observation-test-only-'));
   try {
-    fs.cpSync(publicSource, path.join(root, 'public'), { recursive: true });
+    seedUnpublishedCart(root);
     process.chdir(root);
     for (const key of environmentKeys) delete process.env[key];
     for (const [key, value] of Object.entries({ ...inputs, ...overrides })) {
@@ -169,6 +196,12 @@ test('digest-derived isolated cart idempotency keeps every byte and existing rec
   assert.deepEqual(fs.readFileSync(path.join(root, 'public', recordUrl, 'record.json')), record);
   const feed = JSON.parse(fs.readFileSync(path.join(root, 'public/verification-feed.json'), 'utf8'));
   assert.equal(feed.items.filter(item => item.id === id).length, 1);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, 'public/api/verification-feed.json'))), feed);
+  for (const name of ['feed.xml', 'sitemap.xml', 'verification-archive/index.html']) {
+    const page = fs.readFileSync(path.join(root, 'public', name), 'utf8');
+    const marker = name === 'feed.xml' ? '<guid>https://' + config.domain + recordUrl : recordUrl;
+    assert.equal(page.split(marker).length - 1, 1, name);
+  }
 }));
 
 test('absent optional inputs preserve prior record shape and do not infer quantity or shipping', () => fixture(root => {
