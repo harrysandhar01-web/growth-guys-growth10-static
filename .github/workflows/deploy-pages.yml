@@ -48,6 +48,7 @@ jobs:
       - name: Reproject accepted current record and synchronize aliases
         run: |
           python3 scripts/project-existing-current-record.py
+          python3 -B scripts/test-homepage-proof.py
           node scripts/sync-api-aliases.mjs public
       - name: Generate optional public history and evidence indexes
         continue-on-error: true

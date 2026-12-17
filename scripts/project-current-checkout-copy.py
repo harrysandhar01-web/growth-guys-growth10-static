@@ -228,8 +228,8 @@ class Projection:
                 f'<strong>Displayed total:</strong> CAD {r["total_cad"]}.</p>' +
                 '<p>Checked before payment.</p>' +
                 '<p>' + escape(self.total_message + ' ' + self.payment) + '</p>' +
-                f'<p><a href="{escape(r["record_url"], quote=True)}">View current record</a> · '
-                f'<a href="{escape(r["evidence_url"], quote=True)}">View original checkout evidence</a>.</p></div>')
+                f'<p><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View current record</a> · '
+                f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout evidence</a>.</p></div>')
 
     def home_answer(self):
         r = self.record
@@ -255,8 +255,8 @@ class Projection:
             f'<time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.time)}</time> · '
             f'<strong>Product:</strong> {escape(self.product)}.</p>'
             '<p style="margin:0 0 8px">' + escape(' · '.join(breakdown)) + '.</p>'
-            f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}">View the {scope} record</a> · '
-            f'<a href="{escape(r["evidence_url"], quote=True)}">See the original screenshot</a>. '
+            f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View the {scope} record</a> · '
+            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">See the original screenshot</a>. '
             'Observed before payment; savings can vary by cart.</p></div>')
 
     def field_html(self, text):

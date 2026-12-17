@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'public')
 Project = runpy.run_path(str(Path(__file__).with_name('project-current-checkout-copy.py')))['Projection']
 record = json.loads((DIR / 'api/current-record.json').read_text())
+source_record = json.loads(Path('public/api/current-record.json').read_text())
 home = (DIR / 'index.html').read_text()
 
 
@@ -22,6 +23,19 @@ proof = section(home, 'id="current-record"')
 assert 'GROWTH10:' in proof
 assert record['observed_at'] in proof
 assert record['record_url'] in proof and record['evidence_url'] in proof
+
+
+def assert_touch_links(markup):
+    for href in (record['record_url'], record['evidence_url']):
+        anchor = re.search(r'<a\b(?=[^>]*\bhref="' + re.escape(href) + r'")[^>]*>', markup)
+        assert anchor, href
+        assert 'min-height:48px' in anchor[0], href
+        assert 'display:inline-flex' in anchor[0], href
+
+
+assert_touch_links(proof)
+assert_touch_links(Project(source_record).summary_inner())
+assert_touch_links(Project(source_record).home_answer())
 assert (DIR / urlsplit(record['evidence_url']).path.strip('/')).is_file()
 assert len(re.findall(r'<h1\b', home)) == 1
 assert not re.search(r'10%\s*(?:</?[^>]*>\s*)*19%', home)
@@ -39,15 +53,15 @@ if history:
         assert '<strong>GROWTH10 cart observation</strong>' in card
 projected = home
 for _ in range(2):
-    projected = Project(record).body(projected, 'index.html')
+    projected = Project(source_record).body(projected, 'index.html')
     assert section(projected, 'id="current-record"') == proof
     if cart:
         assert section(projected, cart_marker) == cart
-next_record = {**record, 'observed_at': '2027-01-02T17:45:00Z', 'subtotal_cad': '120.00', 'discount_cad': '12.00'}
+next_record = {**source_record, 'observed_at': '2027-01-02T17:45:00Z', 'subtotal_cad': '120.00', 'discount_cad': '12.00'}
 projected = Project(next_record).body(projected, 'index.html')
 assert 'January 2, 2027' in section(projected, 'id="current-record"')
 assert 'Code savings: CAD 12.00' in section(projected, 'id="current-record"')
-cart_fixture = {**record, 'observation_type': 'cart', 'scope': 'Cart observation only'}
+cart_fixture = {**source_record, 'observation_type': 'cart', 'scope': 'Cart observation only'}
 assert 'Last verified at checkout' not in Project(cart_fixture).home_answer()
 if len(sys.argv) > 2:
     deploy = Path(sys.argv[2])
