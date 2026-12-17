@@ -42,6 +42,8 @@ jobs:
           node --test scripts/test-self-host-current-media.mjs
           node --test scripts/test-current-readability.mjs
           python3 -B scripts/test-guides-hub-links.py
+      - name: Test original minimum-spend guide and evidence separation
+        run: python3 -B scripts/test-growth10-minimum-spend-guide.py
       - name: Test exact current-route analytics removal and prepared-tree preservation
         run: python3 -B scripts/test-current-manus-analytics.py
       - name: Test exact current-route self-hosted fonts and prepared-tree preservation

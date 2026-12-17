@@ -32,6 +32,18 @@
       "publishedAt": "2026-11-28T22:57:23.565Z",
       "actor": "owner",
       "reason": "Publish original evidence-led competitor comparison editorial."
+    },
+    {
+      "publicationKey": "growth10-editorial-20261217190810-13cd630577ee",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/growth10-minimum-spend-message/",
+      "title": "GROWTH10 Minimum Spend: Read the Checkout Message",
+      "contentSha256": "13cd630577ee781837c42b480b947cc662888f9bcb96ddce0c6f9a1749560867",
+      "publishedAt": "2026-12-17T19:08:10.923Z",
+      "actor": "owner",
+      "reason": "Resume the retained original minimum-spend guide through the authorized morning content lane.",
+      "verificationArtifactsPreserved": true
     }
   ]
 }
