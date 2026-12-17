@@ -207,9 +207,15 @@ class HubLinkRegression(unittest.TestCase):
         self.assertEqual(repaired.returncode, 0, repaired.stderr)
         after_hashes = hashes(baseline)
         after = graph(baseline)
-        self.assertEqual((before['canonical_page_count'], before['reachable_count'], before['unreachable_count']), (220, 184, 36))
+        # New dated records grow the site. Measure the change in reachability
+        # while retaining the original baseline as a floor for coverage.
+        self.assertGreaterEqual(before['canonical_page_count'], 220)
+        self.assertLessEqual(before['unreachable_count'], 36)
         self.assertEqual(set(before['indexable_current_orphans']), set(TARGETS))
-        self.assertEqual((after['canonical_page_count'], after['reachable_count'], after['unreachable_count']), (220, 188, 32))
+        self.assertEqual(set(after['nodes']), set(before['nodes']))
+        self.assertEqual(after['reachable_count'], before['reachable_count'] + len(TARGETS))
+        self.assertEqual(after['unreachable_count'], before['unreachable_count'] - len(TARGETS))
+        self.assertEqual(after['other_nonindexable_orphans'], before['other_nonindexable_orphans'])
         self.assertEqual(after['indexable_current_orphan_count'], 0)
         self.assertEqual(before['historical_orphans'], after['historical_orphans'])
         for target in TARGETS:
