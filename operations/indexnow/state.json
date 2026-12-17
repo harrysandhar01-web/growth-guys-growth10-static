@@ -1,11 +1,11 @@
 {
   "site": "GROWTH10",
-  "receivedAt": "2026-12-17T08:45:24.369Z",
-  "sourceRevision": "6645f12718ad5c334d81599618663d1a48812a16",
-  "workflowRunId": "50013019786",
+  "receivedAt": "2026-12-17T14:10:03.638Z",
+  "sourceRevision": "655f08641a71cd1931f146d6615526314f12b4d7",
+  "workflowRunId": "50071875761",
   "httpStatus": 200,
   "fingerprints": {
-    "https://growthguysgrowth10.ca/": "221fdd2d467426ab5f12b35e038b8bce8b605489286c36031e924e6de939c2f6",
+    "https://growthguysgrowth10.ca/": "baaf1c2d5193feb512c7b48b08a47db92dd2312865d3efff09e2dccc27ba0170",
     "https://growthguysgrowth10.ca/growth10/": "5fc5bb77d3d32dbc3f3c028746d9a78362c9c1d8cf3bc81e66a2bc10f8ffdaeb",
     "https://growthguysgrowth10.ca/how-we-verify/": "452ae36d2b3efce4a30e1cc52a51bc2c6dd750d067ba9d0eba572e3b11cc3ac2",
     "https://growthguysgrowth10.ca/verification-archive/": "9f173bdf8f9f92c49cb26d0aa61de02531f12ec7e821270fb2d901f64962c3f3",
