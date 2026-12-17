@@ -29,6 +29,16 @@ try {
     status: stale.status, record: stale }));
   const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
     'api/variants/index.html'].map(file => [file, fs.readFileSync(path.join(source, file))]));
+  const privateHydration = { method: 'private-method', paymentMethodSelected: true,
+    paymentMethodChanged: true, scope: 'private-scope', unknownPrivateToken: 'private-token' };
+  const archiveQuery = '{"queryKey":[["verification","archive"]], "state":{"data":[{"method":"historical-byte-preserved","observedAt":"2001-01-01"}]}}';
+  const hydrationHtml = '<script>window.__RQ_STATE__ = {"json":{"queries":[{"queryKey":[["verification","latest"]],"state":{"data":'
+    + JSON.stringify({ ...privateHydration, code: 'GROWTH10', verifiedAt: current.observed_at,
+      finalTotalMinor: 21440, currentRecordAnswer: 'Original public facts',
+      lineItems: [{ productName: 'fixture', quantity: 3, unknownPrivateToken: 'nested-private' }],
+      pageMetadata: { title: 'Fixture', path: '/', description: 'Fixture facts', unknownPrivateToken: 'nested-private' } })
+    + '}},' + archiveQuery + ']},"meta":{"original":"unchanged"}};</script>';
+  fs.writeFileSync(path.join(source, 'hydration-local-fixture.html'), hydrationHtml);
   const candidateFolder = 'synthetic-unaccepted-candidate';
   fs.mkdirSync(path.join(source, 'evidence', candidateFolder), { recursive: true });
   fs.writeFileSync(path.join(source, 'evidence', candidateFolder, 'candidate.txt'), 'must not ship');
@@ -43,6 +53,18 @@ try {
   const sourceAlias = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record'), 'utf8'));
   const deployedCurrent = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8'));
   const deployedAlias = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record/index.html'), 'utf8'));
+  const publicHydrationHtml = fs.readFileSync(path.join(out, 'hydration-local-fixture.html'), 'utf8');
+  assert.ok(publicHydrationHtml.includes(archiveQuery), 'archive query bytes changed');
+  assert.equal(fs.readFileSync(path.join(source, 'hydration-local-fixture.html'), 'utf8'), hydrationHtml, 'source hydration changed');
+  const publicHydration = JSON.parse(publicHydrationHtml.match(/window\.__RQ_STATE__\s*=\s*([\s\S]*?);<\/script>/)[1]);
+  const latest = publicHydration.json.queries[0].state.data;
+  for (const key of Object.keys(privateHydration)) assert.equal(Object.hasOwn(latest, key), false, `${key} leaked in hydration`);
+  assert.deepEqual(latest.lineItems, [{ productName: 'fixture', quantity: 3 }]);
+  assert.deepEqual(latest.pageMetadata, { title: 'Fixture', path: '/', description: 'Fixture facts' });
+  assert.equal(latest.finalTotalMinor, 21440);
+  assert.equal(latest.verifiedAt, current.observed_at);
+  assert.equal(latest.currentRecordAnswer, 'Original public facts');
+  assert.deepEqual(publicHydration.meta, { original: 'unchanged' });
   for (const [file, bytes] of sourceBytes) {
     assert.deepEqual(fs.readFileSync(path.join(source, file)), bytes, `source ${file} changed`);
   }

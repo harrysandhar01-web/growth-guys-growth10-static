@@ -1,0 +1,7 @@
+[
+  "runId", "code", "verifiedAt", "publishedAt", "productName", "cartTotalMinor",
+  "discountMinor", "finalTotalMinor", "publicSummary", "screenshotUrl", "shippingMinor",
+  "recordReference", "recordUrl", "status", "verificationLabel", "observationType",
+  "currencyFeeDiscountMinor", "chargeUsdMinor", "bitcoinAdjustmentMinor", "projectionVersion",
+  "currentRecordAnswer", "currentRecordSummary", "seoDescription", "pageMetadata", "lineItems"
+]

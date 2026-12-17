@@ -1,5 +1,51 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const publicHydrationFields = new Set(JSON.parse(fs.readFileSync(
+  fileURLToPath(new URL('./growth10-public-hydration-fields.json', import.meta.url)), 'utf8')));
+function sanitizeHydration(html) {
+  return html.replace(/(<script\b[^>]*>window\.__RQ_STATE__\s*=\s*)([\s\S]*?)(<\/script>)/g, (_, opening, raw, closing) => {
+    const data = JSON.parse(raw.replace(/;\s*$/, ''));
+    // Locate exact JSON values so unrelated archive queries and date metadata
+    // remain byte-for-byte as supplied, rather than reserializing the whole state.
+    const ranges = new Map();
+    let at = 0;
+    const space = () => { while (/\s/.test(raw[at] || '') && at < raw.length) at++; };
+    const string = () => { const start = at++; while (at < raw.length) { if (raw[at++] === '\\') at++; else if (raw[at - 1] === '"') break; } return JSON.parse(raw.slice(start, at)); };
+    function walk(keys) {
+      space(); const start = at;
+      if (raw[at] === '{') {
+        at++; space();
+        while (raw[at] !== '}') { const key = string(); space(); if (raw[at++] !== ':') throw new Error('invalid_hydration_object'); walk([...keys, key]); space(); if (raw[at] !== ',') break; at++; space(); }
+        at++;
+      } else if (raw[at] === '[') {
+        at++; space(); let index = 0;
+        while (raw[at] !== ']') { walk([...keys, index++]); space(); if (raw[at] !== ',') break; at++; space(); }
+        at++;
+      } else if (raw[at] === '"') string();
+      else { while (at < raw.length && !/[\s,}\]]/.test(raw[at])) at++; }
+      ranges.set(JSON.stringify(keys), [start, at]);
+    }
+    walk([]);
+    const replacements = [];
+    for (const [index, query] of (data.json?.queries || []).entries()) {
+      if (JSON.stringify(query.queryKey?.[0]) !== '["verification","latest"]') continue;
+      const current = query.state?.data;
+      if (!current || typeof current !== 'object') continue;
+      const projected = Object.fromEntries(Object.entries(current).filter(([key]) => publicHydrationFields.has(key)));
+      if (projected.lineItems) projected.lineItems = projected.lineItems.map(item => Object.fromEntries(
+        Object.entries(item).filter(([key]) => ['productName', 'quantity', 'unitPriceMinor', 'lineSubtotalMinor'].includes(key))));
+      if (projected.pageMetadata) projected.pageMetadata = Object.fromEntries(Object.entries(projected.pageMetadata)
+        .filter(([key]) => ['title', 'description', 'path'].includes(key)));
+      for (const key of Object.keys(current)) if (!publicHydrationFields.has(key)) redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
+      const range = ranges.get(JSON.stringify(['json', 'queries', index, 'state', 'data']));
+      replacements.push([...range, JSON.stringify(projected).replace(/</g, '\\u003c')]);
+    }
+    for (const [start, end, value] of replacements.reverse()) raw = raw.slice(0, start) + value + raw.slice(end);
+    return opening + raw + closing;
+  });
+}
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
@@ -122,7 +168,7 @@ function sanitizeHtmlTree(directory) {
     if (entry.isDirectory()) sanitizeHtmlTree(file);
     else if (entry.isFile() && file.endsWith('.html')) {
       const original = fs.readFileSync(file, 'utf8');
-      const cleaned = original
+      let cleaned = sanitizeHydration(original)
         .replace(/data-owner-current-record/gi, 'data-current-record')
         .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
@@ -134,12 +180,13 @@ function sanitizeHtmlTree(directory) {
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
         .replace(/Payment method state changed during the observation\.?/gi, '')
         .replace(/Bitcoin Discount \(20%\) was visible; no payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
-        .replace(/>([^<>]*)Bitcoin([^<>]*)</gi, '>$1additional checkout adjustment$2<')
         .replace(/>([^<>]*)owner-reviewed([^<>]*)</gi, '>$1accepted$2<')
         .replace(/\bworkflow\b/gi, 'process')
         .replace(/owner-supplied date/gi, 'promotion end date')
         .replace(/>([^<>]*)manual verification([^<>]*)</gi, '>$1documented checkout record$2<')
         .replace(/>([^<>]*)automated verification([^<>]*)</gi, '>$1documented checkout record$2<');
+      // Do not rewrite titles without their matching social/schema labels.
+      // Historical payment examples remain labeled by their original topic.
       if (cleaned !== original) fs.writeFileSync(file, cleaned);
     }
   }

@@ -15,6 +15,12 @@ import argparse
 import hashlib
 import json
 import re
+import importlib.util
+
+_identity_spec = importlib.util.spec_from_file_location('growth10_identity', Path(__file__).with_name('growth10-site-identity.py'))
+identity = importlib.util.module_from_spec(_identity_spec)
+_identity_spec.loader.exec_module(identity)
+PUBLIC_HYDRATION_FIELDS = set(json.loads(Path(__file__).with_name('growth10-public-hydration-fields.json').read_text()))
 
 DOMAIN = 'https://growthguysgrowth10.ca'
 MONTH_DATE = r'(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 20\d{2}'
@@ -410,6 +416,9 @@ class Projection:
         text = text.replace('10% reduction to the order total', '10% reduction to the item subtotal')
         text = text.replace('10% discount is applied to the order total', '10% code discount is applied to the item subtotal')
         text = text.replace('GROWTH10 reduces a disposable cart total by 10%', 'GROWTH10 reduces the item subtotal by 10%')
+        text = text.replace('Independent editorial analysis', 'Publisher editorial analysis')
+        text = text.replace('commitment to editorial independence', 'publisher disclosures and evidence limits')
+        text = text.replace('For independent Canadian peptide-vendor research and comparison information, see', 'For Canadian peptide-vendor research from the commonly owned Peptide Index publication, see')
         text = text.replace('order total showed the documented 10% reduction', 'item subtotal showed the documented 10% reduction')
         text = text.replace('cart total is checked for the observed 10% reduction', 'item subtotal is checked for the observed 10% code reduction')
         text = text.replace('Latest verified checkout record: 10% cart reduction', 'Latest verified checkout record: 10% item discount')
@@ -435,6 +444,13 @@ class Projection:
             result = restore(public_text, public_protected)
             result = re.sub(r'<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->',
                             lambda m: m[0].replace('Interac was selected; no USD card-charge amount was displayed.', 'Interac e-Transfer was selected.'), result)
+        if relative in {'index.html', 'growth10/index.html', 'about/index.html', 'how-we-verify/index.html'}:
+            copy = identity.identity_copy(r['record_url'])
+            pattern = r'<section\b[^>]*class="growth10-publisher-identity"[^>]*>[\s\S]*?</section>'
+            if re.search(pattern, result):
+                result = re.sub(pattern, lambda _: copy, result)
+            else:
+                result = result.replace('</main>', copy + '</main>', 1) if '</main>' in result else result.replace('</body>', copy + '</body>', 1)
         return result
 
     def hydration(self, source):
@@ -459,19 +475,25 @@ class Projection:
                                publicSummary=self.status + '. Method: ' + self.method + '. ' + self.answer,
                                screenshotUrl=self.evidence, shippingMinor=minor('shipping_cad'),
                                recordReference=r['record_reference'], recordUrl=r['record_url'],
-                               status=self.status, method=self.method, observationType=r.get('observation_type', 'cart'),
+                               status=self.status, verificationLabel=self.method, observationType=r.get('observation_type', 'cart'),
                                currencyFeeDiscountMinor=minor('currency_fee_discount_cad'), chargeUsdMinor=minor('charge_usd'),
                                bitcoinAdjustmentMinor=minor('bitcoin_adjustment_cad'),
-                               paymentMethodSelected=r.get('payment_method_selected'), paymentMethodChanged=r.get('payment_method_changed', False),
-                               scope=self.payment, projectionVersion=1, currentRecordAnswer=self.answer,
+                               projectionVersion=1, currentRecordAnswer=self.answer,
                                currentRecordSummary=self.summary, seoDescription=self.seo_description)
+                current['pageMetadata'] = identity.metadata(source)
+                current = {key: value for key, value in current.items() if key in PUBLIC_HYDRATION_FIELDS}
                 for key in ['lineItems', 'screenshots']:
                     current.pop(key, None)
                 if isinstance(r.get('line_items'), list):
-                    current['lineItems'] = [{'productName': x.get('name', x.get('product_name', self.product)),
-                                             'quantity': x.get('quantity', 1),
-                                             'unitPriceMinor': int(Decimal(str(x.get('price_cad', r['subtotal_cad']))) * 100),
-                                             'lineSubtotalMinor': int(Decimal(str(x.get('price_cad', r['subtotal_cad']))) * Decimal(str(x.get('quantity', 1))) * 100)} for x in r['line_items']]
+                    current['lineItems'] = []
+                    for item in r['line_items']:
+                        projected = {'productName': item.get('name', item.get('product_name', self.product)), 'quantity': item.get('quantity', 1)}
+                        if item.get('price_cad') is not None:
+                            projected['unitPriceMinor'] = int(Decimal(str(item['price_cad'])) * 100)
+                            projected['lineSubtotalMinor'] = int(Decimal(str(item['price_cad'])) * Decimal(str(projected['quantity'])) * 100)
+                        if item.get('line_subtotal_cad') is not None:
+                            projected['lineSubtotalMinor'] = int(Decimal(str(item['line_subtotal_cad'])) * 100)
+                        current['lineItems'].append(projected)
                 start, end = ranges[('json', 'queries', index, 'state', 'data')]
                 replacements.append((start, end, encoded_json(current)))
             original_json = m[2]
@@ -488,13 +510,21 @@ def current_runtime_asset(public):
     is changed, and isolated fixtures without this compiled client still work.
     """
     source = public / 'assets/index-DZ4iYGW2.js'
+    repaired = public / 'assets/index-growth10-runtime.js'
+    if repaired.exists():
+        source = repaired
     if not source.exists():
         return {}, {}
     content = source.read_text()
+    if source.name == 'index-DZ4iYGW2.js' and 'function g10LatestQueryOptions()' in content:
+        spec = importlib.util.spec_from_file_location('growth10_runtime', Path(__file__).with_name('repair-current-checkout-runtime.py'))
+        runtime = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runtime)
+        content = runtime.repair(content)
     if 'function g10LatestQueryOptions()' not in content:
         return {}, {}
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')
-    mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public))}
+    mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public)), '/assets/index-growth10-runtime.js': '/' + str(target.relative_to(public))}
     # Re-publication replaces only this projector-owned current asset reference.
     for path in (public / 'assets').glob('index-current-*.js'):
         mapping['/' + str(path.relative_to(public))] = '/' + str(target.relative_to(public))
@@ -614,6 +644,9 @@ def project(public):
             continue
         original = path.read_text()
         if not any(x in original for x in ['verification:current-record', 'current-verification-summary-title', 'current-record-refresh', 'verification-record-summary']):
+            normalized = identity.normalize_page(original, str(relative))
+            if normalized != original:
+                outputs[path] = normalized
             continue
         if '</head>' not in original:
             raise ValueError('current_projection_head_missing:' + str(relative))
@@ -622,7 +655,8 @@ def project(public):
         # hydration inside head, with no body wrapper. Project exact modules
         # across the document without silently changing that architecture.
         html = projection.head(head) + '</head>' + body
-        html = projection.hydration(projection.body(html, str(relative)))
+        html = identity.normalize_page(projection.body(html, str(relative)), str(relative))
+        html = projection.hydration(html)
         html = normalize_current_date_labels(html, str(relative), projection.time, record['observed_at'], projection.display_date)
         if str(relative) == 'index.html':
             html = refresh_home_history(html, public, record['record_reference'])
