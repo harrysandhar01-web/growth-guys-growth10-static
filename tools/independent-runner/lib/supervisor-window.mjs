@@ -1,3 +1,4 @@
+import { growth10Timing, torontoDate, TORONTO } from './growth10-clock.mjs';
 const VANCOUVER = "America/Vancouver";
 // B.C. adopted permanent UTC−7 on 2026-03-08. Older Node/ICU releases
 // on hosted runners can still contain the superseded winter UTC−8 rule.
@@ -33,9 +34,18 @@ export function supervisorWindowDecision(value, { eventName = "schedule", manual
 /** GitHub supplies the cron identity but not a nominal tick timestamp. Infer
  * the most recent matching daily tick from the API's real run-created time;
  * retain that inference separately from actual execution/observation times. */
-export function scheduledRunDecision({ eventName, schedule, runCreatedAt, executionAt = new Date(), manual = false }) {
+export function scheduledRunDecision({ profile, eventName, schedule, runCreatedAt, executionAt = new Date(), manual = false }) {
   const created = validDate(runCreatedAt);
   const execution = validDate(executionAt);
+  if (profile === 'growth10') {
+    if (eventName === 'schedule') {
+      const timing = growth10Timing({ schedule, runCreatedAt, executionAt });
+      return { ...timing, shouldRun: timing.checkpoint === 'primary' && torontoDate(execution) === timing.dateKey };
+    }
+    return { shouldRun: true, reason: 'authorized_non_schedule_event', timezone: TORONTO,
+      dateKey: torontoDate(created), scheduledAt: null, executionAt: execution.toISOString(),
+      delaySeconds: 0, deadlineMissed: false };
+  }
   if (eventName !== "schedule") return supervisorWindowDecision(created, { eventName, manual, executionAt: execution });
   const match = /^1 (4|5) \* \* \*$/.exec(schedule || "");
   if (!match) throw new Error("unsupported_schedule_identity");

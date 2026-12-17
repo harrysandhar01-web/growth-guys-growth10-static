@@ -1,3 +1,4 @@
+import { torontoDate } from '../lib/growth10-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -40,7 +41,7 @@ export function captureFixture(root, profile, { quantity = profile === 'vip10' ?
   fs.writeFileSync(path.join(dir, 'fixture-original.png'), fixturePng()); fs.writeFileSync(path.join(dir, 'fixture-checkout.html'), html);
   json(path.join(dir, 'fixture-observation.json'), { profileId: profile, code, observedAt, observationType: 'checkout', checkoutVerified: true, visibleFacts });
   const source = file => ({ path: file, sha256: sha256(fs.readFileSync(path.join(dir, file))) });
-  const raw = { schemaVersion: 2, fixture: 'isolated-fixture-only-not-merchant-verification', profileId: profile, code, observedAt, observationType: 'checkout', checkoutVerified: true, visibleFacts, productUrl, checkoutUrl: 'https://growthguys.com/checkout/',
+  const raw = { schemaVersion: 2, ...(profile === 'growth10' ? { dateKey: torontoDate(observedAt) } : {}), fixture: 'isolated-fixture-only-not-merchant-verification', profileId: profile, code, observedAt, observationType: 'checkout', checkoutVerified: true, visibleFacts, productUrl, checkoutUrl: 'https://growthguys.com/checkout/',
     evidence: { ...source('fixture-original.png'), kind: 'original-screenshot', capturedAt: observedAt, transformed: false },
     sourceHtml: { ...source('fixture-checkout.html'), capturedAt: new Date(ms + 1000).toISOString() }, structuredObservation: source('fixture-observation.json'),
     provenance: { source: 'browser-runner', observationContext: 'GitHub Actions isolated anonymous Playwright context', anonymous: true, isolatedContext: true, githubActions: true, repository: SITE_DESTINATIONS[profile].repository, workflow: '.github/workflows/automated-checkout-accept.yml', runId: '123456789', runAttempt: '1', sourceRevision: REVISION },

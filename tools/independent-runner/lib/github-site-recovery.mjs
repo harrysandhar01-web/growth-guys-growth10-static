@@ -1,3 +1,4 @@
+import { growth10Ticks, torontoStart, torontoDate } from './growth10-clock.mjs';
 import { SITES, OWNER, MERCHANT_STOP, validDateKey, localTime, CHECKPOINTS } from './github-watchdog.mjs';
 
 // Git refs are atomic, durable reservations, not mutable evidence or public posts.
@@ -20,15 +21,19 @@ export async function reserveSiteRecovery({ api, profile, dateKey, kind, sourceR
 export function missedRunDecision({ profile, dateKey, schedule, now, runs, inventoryComplete, currentRecord, merchantStop = MERCHANT_STOP }) {
   validDateKey(dateKey);
   const deny = reason => ({ shouldRun: false, reason, dateKey, merchantContacted: false });
-  if (!SITES[profile] || (!CHECKPOINTS[schedule] && schedule !== '1 4 * * *')) throw Error('recovery_checkpoint_required');
-  if (['preflight', 'readiness'].includes(CHECKPOINTS[schedule]) || new Date(now) < new Date(`${dateKey}T21:01:00-07:00`)) return deny('not_due');
+  const growth = profile === 'growth10';
+  const checkpoint = growth ? growth10Ticks[schedule] : schedule === '1 4 * * *' ? 'primary' : CHECKPOINTS[schedule];
+  if (!SITES[profile] || typeof checkpoint !== 'string') throw Error('recovery_checkpoint_required');
+  const scheduledAt = growth ? torontoStart(dateKey) : new Date(`${dateKey}T21:01:00-07:00`).toISOString();
+  if (['preflight', 'readiness'].includes(checkpoint) || Date.parse(now) < Date.parse(scheduledAt)) return deny('not_due');
+  if (growth && torontoDate(now) !== dateKey) return deny('stale_toronto_run_date');
   if (!inventoryComplete || !Array.isArray(runs)) return deny('complete_due_run_inventory_required');
   if (!currentRecord || currentRecord.code !== SITES[profile].code || !Number.isFinite(Date.parse(currentRecord.observed_at))) return deny('authoritative_same_site_current_record_required');
-  if (['Verified at checkout', 'accepted'].includes(currentRecord.status) && localTime(currentRecord.observed_at).dateKey === dateKey) return deny('accepted_same_date_no_repeat');
+  if (['Verified at checkout', 'accepted'].includes(currentRecord.status) && (growth ? torontoDate(currentRecord.observed_at) : localTime(currentRecord.observed_at).dateKey) === dateKey) return deny('accepted_same_date_no_repeat');
   if (merchantStop?.cleared !== true) return deny('known_HTTP403_security_stop_no_retry');
   // Runs supplied here have been authenticated and exclude completed skipped checkpoint lanes.
   if (runs.length) return deny('due_run_exists_no_full_run_retry');
-  return { shouldRun: true, reason: 'missing_primary_run_existing_engine_fallback', dateKey, scheduledAt: new Date(`${dateKey}T21:01:00-07:00`).toISOString(), precisionGuaranteed: false, merchantContacted: false };
+  return { shouldRun: true, reason: 'missing_primary_run_existing_engine_fallback', dateKey, scheduledAt, precisionGuaranteed: false, merchantContacted: false };
 }
 
 export function assertRecoveryContext(env, self) {

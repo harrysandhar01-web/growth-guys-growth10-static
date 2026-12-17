@@ -1,3 +1,4 @@
+import { growth10Timing, torontoStart } from '../lib/growth10-clock.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,12 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
   const profile = assertRecoveryContext(env, self);
   const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
   const now = clock();
-  const timing = event.schedule === '1 4 * * *' ? { ...scheduledRunDecision({ eventName: 'schedule', schedule: event.schedule, runCreatedAt: self.created_at, executionAt: now }), checkpoint: 'primary' } : checkpointTiming({ schedule: event.schedule, runCreatedAt: self.created_at, executionAt: now });
+  const tick = { profile, eventName: 'schedule', schedule: event.schedule, runCreatedAt: self.created_at, executionAt: now };
+  const timing = profile === 'growth10'
+    ? growth10Timing(tick)
+    : event.schedule === '1 4 * * *'
+      ? { ...scheduledRunDecision(tick), checkpoint: 'primary' }
+      : checkpointTiming(tick);
   const root = `repos/${SITES[profile].repository}`;
   const observation = await collect({ api: ownApi, profile, dateKey: timing.dateKey, now, excludeRunId: env.GITHUB_RUN_ID });
   const result = classifySite({ ...observation, checkpoint: timing.checkpoint, now });
@@ -58,7 +64,9 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
   const output = env.RECOVERY_RECEIPT || 'private-results/site-recovery.json';
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n');
-  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `should_run=${receipt.shouldRun}\ndate_key=${timing.dateKey}\nscheduled_at=${new Date(`${timing.dateKey}T21:01:00-07:00`).toISOString()}\n`);
+  const start = profile === 'growth10' ? torontoStart(timing.dateKey)
+    : new Date(`${timing.dateKey}T21:01:00-07:00`).toISOString();
+  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `should_run=${receipt.shouldRun}\ndate_key=${timing.dateKey}\nscheduled_at=${start}\n`);
   return receipt;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

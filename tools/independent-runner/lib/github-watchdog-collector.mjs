@@ -8,7 +8,7 @@ export function retainedStageFailure(profile, run, artifact, files) {
   const matches = Object.keys(files).filter(name => name === `private-results/${profile}/${run.id}/runner-receipt.json`);
   if (matches.length !== 1) return null;
   const receipt = jsonFile(files, matches[0]);
-  if (receipt.profileId !== profile || receipt.code !== SITES[profile].code || receipt.dateKey !== scheduledBusinessDate(run)) throw Error('retained_runner_receipt_identity_mismatch');
+  if (receipt.profileId !== profile || receipt.code !== SITES[profile].code || receipt.dateKey !== scheduledBusinessDate(run, profile)) throw Error('retained_runner_receipt_identity_mismatch');
   if (!['terminal_stop', 'resume_required'].includes(receipt.status)) return null;
   const reason = String(receipt.reason || 'retained_runner_failed');
   if (/security_or_access_challenge|HTTP403|just_a_moment/i.test(reason)) return {stage:'merchant-authorization',condition:'blocked',reason:'retained_HTTP403_or_security_challenge_no_retry'};
@@ -70,7 +70,7 @@ export async function collectSite({ api, profile, dateKey, now, excludeRunId, fe
   const listed = await inventory(api, `${root}/actions/workflows/${workflow.id}/runs?event=schedule&branch=main&created=${dateKey}..${new Date(new Date(now).getTime()+86400000).toISOString().slice(0,10)}`, 'workflow_runs');
   if (!listed.complete) throw Error('due_run_inventory_incomplete');
   const candidates = [];
-  for (const listedRun of listed.rows.filter(run => scheduledBusinessDate(run) === dateKey && String(run.id) !== String(excludeRunId)).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))) {
+  for (const listedRun of listed.rows.filter(run => scheduledBusinessDate(run, profile) === dateKey && String(run.id) !== String(excludeRunId)).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))) {
     const run = await api(`${root}/actions/runs/${listedRun.id}`);
     authenticateRun(profile, run, workflow, await api(`${root}/commits/${run.head_sha}`));
     if (run.status === 'completed') {

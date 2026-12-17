@@ -35,7 +35,7 @@ test('reservation 403, conflict or uncertain response cannot authorize execution
 function context(profile = 'vip10') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-recovery-test-'));
   const env = { RUNNER_PROFILE: profile, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: SITES[profile].repository, GITHUB_REF: 'refs/heads/main', GITHUB_ACTOR: 'harrysandhar01-web', GITHUB_RUN_ID: '999', GITHUB_SHA: sha, GITHUB_EVENT_PATH: path.join(dir, 'event.json'), GITHUB_OUTPUT: path.join(dir, 'output'), RECOVERY_RECEIPT: path.join(dir, 'receipt.json') };
-  fs.writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ schedule: '5 4 * * *' }));
+  fs.writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ schedule: profile === 'growth10' ? '5 0 * * *' : '5 4 * * *' }));
   const self = { id: 999, repository: { full_name: env.GITHUB_REPOSITORY }, head_repository: { full_name: env.GITHUB_REPOSITORY }, head_branch: 'main', head_sha: sha, actor: { login: env.GITHUB_ACTOR }, triggering_actor: { login: env.GITHUB_ACTOR }, path: '.github/workflows/automated-checkout-accept.yml', event: 'schedule', created_at: now };
   return { dir, env, self };
 }
@@ -95,4 +95,31 @@ test('original and retry publisher diagnostics use different attempt names with 
   const { publicationArtifactName } = await import('../lib/github-watchdog-publication.mjs');
   assert.equal(publicationArtifactName('vip10',{id:456,run_attempt:1}),'automated-publication-receipts-vip10-456');
   assert.equal(publicationArtifactName('vip10',{id:456,run_attempt:2}),'automated-publication-receipts-vip10-456-attempt-2');
+});
+
+test('Growth10 primary outputs Toronto midnight plus one minute while preserving the merchant stop', async () => {
+  const { dir, env, self } = context('growth10');
+  try {
+    self.created_at = '2026-12-17T05:03:00Z';
+    fs.writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({schedule:'1 0 * * *'}));
+    const result = await siteRecoveryMain(env, {
+      apiOverride: async (endpoint, options) => {
+        assert.ok(endpoint.endsWith('/runs/999'));
+        assert.equal(options, undefined);
+        return self;
+      },
+      clock: () => '2026-12-17T05:04:00Z',
+      collect: async ({dateKey}) => {
+        assert.equal(dateKey, '2026-12-17');
+        return { profile:'growth10', dateKey, captureRuns:[], captureInventoryComplete:true,
+          publicRecord:{...base.currentRecord, code:'GROWTH10'} };
+      },
+    });
+    assert.equal(result.missedRunDecision.reason, 'known_HTTP403_security_stop_no_retry');
+    assert.equal(result.merchantContacted, false);
+    assert.equal(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'),
+      'should_run=false\ndate_key=2026-12-17\nscheduled_at=2026-12-17T05:01:00.000Z\n');
+  } finally {
+    fs.rmSync(dir, {recursive:true,force:true});
+  }
 });

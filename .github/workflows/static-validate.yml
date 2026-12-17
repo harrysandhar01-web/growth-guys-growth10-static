@@ -22,7 +22,7 @@ jobs:
           RUNNER_PROFILE: growth10
           SITE_SOURCE_ROOT: ${{ github.workspace }}
         run: |
-          node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
+          node --test tools/independent-runner/test/growth10-clock.test.mjs tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
       - name: Test IndexNow ownership retry and immutable state contracts
         run: node --test scripts/test-indexnow.mjs
       - name: Test exact self-hosted media and important guide discoverability

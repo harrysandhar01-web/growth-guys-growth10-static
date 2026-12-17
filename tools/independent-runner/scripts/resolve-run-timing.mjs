@@ -14,7 +14,7 @@ if (process.env.GITHUB_ACTIONS === 'true') {
   runCreatedAt = run.created_at;
   apiRunStartedAt = run.run_started_at;
 }
-const decision = { ...scheduledRunDecision({ eventName, schedule: event.schedule, runCreatedAt, executionAt }), apiRunStartedAt, workflowRunId: process.env.GITHUB_RUN_ID || null, observationTimestamp: null, timestampPolicy: 'Never substitute nominal schedule time for merchant observation time.' };
+const decision = { ...scheduledRunDecision({ profile: process.env.RUNNER_PROFILE, eventName, schedule: event.schedule, runCreatedAt, executionAt }), apiRunStartedAt, workflowRunId: process.env.GITHUB_RUN_ID || null, observationTimestamp: null, timestampPolicy: 'Never substitute nominal schedule time for merchant observation time.' };
 const output = process.env.TIMING_RECEIPT || 'private-results/run-timing.json';
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, JSON.stringify(decision, null, 2) + '\n');

@@ -1,3 +1,4 @@
+import { torontoStart, torontoDate } from './growth10-clock.mjs';
 import { createHash } from 'node:crypto';
 
 export const OWNER = 'harrysandhar01-web';
@@ -26,7 +27,8 @@ export function checkpointTiming({ schedule, runCreatedAt, executionAt }) {
   if (nominal > new Date(runCreatedAt)) nominal.setUTCDate(nominal.getUTCDate() - 1);
   return { checkpoint: CHECKPOINTS[schedule], ...localTime(nominal), inferredNominalAt: nominal.toISOString(), nominalBasis: 'most_recent_tick_before_authenticated_run_created_at', runCreatedAt: iso(runCreatedAt), executionAt: iso(executionAt), delaySeconds: Math.max(0, (new Date(executionAt) - nominal) / 1000), precisionGuaranteed: false };
 }
-export function scheduledBusinessDate(run) {
+export function scheduledBusinessDate(run, profile) {
+  if (profile === 'growth10') return torontoDate(run.created_at);
   const nominal = new Date(iso(run.created_at)); nominal.setUTCHours(4, 1, 0, 0);
   if (nominal > new Date(run.created_at)) nominal.setUTCDate(nominal.getUTCDate() - 1);
   return localTime(nominal).dateKey;
@@ -60,10 +62,11 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   if (!workflowActive) return classified('schedule', 'disabled-workflow', 'site_workflow_not_active');
   if (['preflight', 'readiness'].includes(checkpoint) && preflight?.merchantConnectivity === 'BLOCKED_known_HTTP403_no_repeat') return classified('merchant-authorization', 'blocked', 'known_HTTP403_Just_a_moment_no_connectivity_repeat_authorized');
   if (['preflight', 'readiness'].includes(checkpoint) && !run) return classified('preflight', 'readiness-unconfirmed', 'no_due_checkout_expected_before_21_01', { material: false });
-  if (!run && new Date(now) < new Date(`${dateKey}T21:01:00-07:00`)) return classified('schedule', 'not-due', 'before_intended_business_date_21_01', { material: false });
+  const due = profile === 'growth10' ? torontoStart(dateKey) : `${dateKey}T21:01:00-07:00`;
+  if (!run && Date.parse(now) < Date.parse(due)) return classified('schedule', 'not-due', 'before_intended_start', { material: false });
   if (!run) return classified('schedule', 'missing', 'no_authenticated_due_scheduled_run');
   if (!run.sourceAuthenticated) return classified('authentication', 'untrusted-run', 'run_not_independently_authenticated');
-  if (scheduledBusinessDate(run) !== dateKey) return classified('schedule', 'wrong-business-date', 'run_does_not_belong_to_intended_date');
+  if (scheduledBusinessDate(run, profile) !== dateKey) return classified('schedule', 'wrong-business-date', 'run_does_not_belong_to_intended_date');
   if (!jobsComplete || !artifactsComplete) return classified('execution', 'partial-status', 'bounded_API_inventory_incomplete');
   const ageMinutes = (new Date(now) - new Date(run.run_started_at || run.created_at)) / 60000;
   if (['queued', 'requested', 'waiting', 'pending'].includes(run.status)) return classified('execution', 'queued', 'run_has_not_started', { ageMinutes });
@@ -86,7 +89,7 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   if (!publicRecord || publicRecord.code !== SITES[profile].code || publicRecord.status !== 'Verified at checkout') return classified('readback', 'invalid-public-record', 'exact_site_code_and_checkout_status_required');
   const identity = receipts.find(receipt => receipt.sourceRunId === String(run.id) && receipt.sourceSha === run.head_sha && receipt.recordReference === publicRecord.record_reference && receipt.deploymentId);
   if (!identity) return classified('publication', 'missing-receipt', 'matching_source_SHA_record_and_deployment_receipt_required');
-  if (localTime(publicRecord.observed_at).dateKey !== dateKey) return classified('readback', 'stale', 'public_observation_not_intended_business_date');
+  if ((profile === 'growth10' ? torontoDate(publicRecord.observed_at) : localTime(publicRecord.observed_at).dateKey) !== dateKey) return classified('readback', 'stale', 'public_observation_not_intended_business_date');
   if (!readback?.verified || readback.recordReference !== publicRecord.record_reference || readback.code !== SITES[profile].code || readback.sourceRunId !== String(run.id) || !readback.verifiedAt) return classified('readback', 'inconsistent', 'independent_same_record_live_readback_required');
   return { stage: 'readback', condition: 'verified', healthy: true, reason: 'matching_authenticated_source_deployment_and_independent_readback', recordReference: publicRecord.record_reference };
 }

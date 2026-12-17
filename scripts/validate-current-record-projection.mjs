@@ -29,7 +29,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
   const has=state.profile==="vip10" ? feed.records.some(x=>x.recordReference===state.latest) : feed.items.some(x=>x.id===state.latest);
   if (!has) throw Error("owner_record_absent_from_public_feed");
   const displayDate=formatCurrentRecordDate(record);
-  // The event key remains UTC-based. New records explicitly declare Vancouver;
+  // The event key remains UTC-based. New records declare their local clock;
   // historical records keep their original date projection and exact timestamp.
   const publicationDate=displayDate;
   for (const file of ["index.html",cfg.route+"/index.html","verification-archive/index.html", "guides/growth-guys-growth10-promo-code-savings/index.html"]) {

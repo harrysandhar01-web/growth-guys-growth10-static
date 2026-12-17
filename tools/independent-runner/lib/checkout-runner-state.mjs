@@ -39,7 +39,7 @@ export function recordRows(value) {
 }
 export function recordAccepted(row, code, dateKey) {
   return row?.code === code && ['Verified at checkout', 'accepted'].includes(row.status)
-    && localDate(row.observed_at || row.observedAt || row.checkedAt) === dateKey;
+    && localDate(row.observed_at || row.observedAt || row.checkedAt, code.toLowerCase()) === dateKey;
 }
 export function verifyLaneRows(rows, profile, code) {
   for (const row of rows) {

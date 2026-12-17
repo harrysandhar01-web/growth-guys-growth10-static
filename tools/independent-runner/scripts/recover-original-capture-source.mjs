@@ -46,7 +46,7 @@ function validatePackage(pkg, bytes, ledger, profile, dateKey, repository, evide
     && ledger.terminal === false, 'durable_ledger_identity_or_terminal_mismatch');
   requireThat(sha256(bytes) === ledger.packageSha256, 'original_package_hash_mismatch');
   requireThat(pkg.schemaVersion === 2 && pkg.profileId === profile && pkg.code === profile.toUpperCase()
-    && pkg.dateKey === dateKey && localDate(pkg.observedAt) === dateKey, 'original_package_lane_or_date_mismatch');
+    && pkg.dateKey === dateKey && localDate(pkg.observedAt, profile) === dateKey, 'original_package_lane_or_date_mismatch');
   requireThat(exactTimestamp(pkg.observedAt) && pkg.observedAt === ledger.observedAt
     && Date.parse(pkg.observedAt) <= Date.now(), 'exact_original_observedAt_required');
   requireThat(pkg.fixture === false && pkg.provenance?.fixture === false, 'production_capture_not_fixture_required');
