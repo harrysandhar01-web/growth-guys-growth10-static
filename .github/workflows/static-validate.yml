@@ -38,6 +38,8 @@ jobs:
         run: python3 -B scripts/test-current-manus-instrumentation.py
       - name: Test immutable publication-only recovery and publisher safety
         run: node --test scripts/test-publication-safety.mjs
+      - name: Test isolated cart publication, duplicate protection and archive submission
+        run: node --test scripts/test-cart-observation.mjs scripts/test-owner-manual-indexnow.mjs
       - name: Test current dates, public hydration, identity and runtime fixtures
         run: |
           python3 -B scripts/test-seo-current-dates.py
