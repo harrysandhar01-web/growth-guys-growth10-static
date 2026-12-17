@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urljoin, urlsplit
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -20,7 +21,7 @@ ORIGIN = 'https://growthguysgrowth10.ca'
 HUB = 'guides/index.html'
 SECTION_ID = 'growth10-checkout-reading-guides'
 REPAIR = SITE / 'scripts/repair-guides-hub-links.mjs'
-ARTIFACTS = SITE / 'artifacts/guides-hub-links'
+ARTIFACTS = Path(os.environ.get('GUIDES_HUB_ARTIFACTS', str(SITE / 'artifacts/guides-hub-links')))
 TARGETS = {
     '/growth10-offer-status-and-checkout-help/': 'GROWTH10 Offer Status & Checkout Help',
     '/guides/growth10-cart-observation-public-record/': 'How a Cart Record Becomes a Reader-Checkable Record',
@@ -194,7 +195,10 @@ class HubLinkRegression(unittest.TestCase):
 
     def test_04_prepared_graph_four_current_orphans_to_zero(self):
         baseline = Path(self.temp.name) / 'prepared'
-        shutil.copytree(SITE / '.pages-deploy', baseline)
+        prepared = subprocess.run(['node', str(SITE / 'scripts/prepare-pages-tree.mjs'),
+                                   str(SITE / 'public'), str(baseline)],
+                                  text=True, capture_output=True, cwd=SITE)
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
         hub = baseline / HUB
         hub.write_text(SECTION_PATTERN.sub('', hub.read_text()))
         before_hashes = hashes(baseline)
@@ -218,7 +222,7 @@ class HubLinkRegression(unittest.TestCase):
             (ARTIFACTS / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
         receipt = {
             'status': 'passed', 'git_head_at_measurement': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=SITE, text=True).strip(),
-            'measurement_scope': 'isolated copy of existing .pages-deploy; only the new hub section is removed to reconstruct before, then repaired; no broad projector or sanitizer rerun',
+            'measurement_scope': 'fresh isolated Pages preparation from retained public source; only the known hub insertion is removed for the before measurement, then repaired; no pre-existing local tree or live-source mutation',
             'before': {k: before[k] for k in ['canonical_page_count', 'canonical_html_source_count', 'reachable_count', 'unreachable_count', 'indexable_current_orphan_count', 'historical_orphan_count']},
             'after': {k: after[k] for k in ['canonical_page_count', 'canonical_html_source_count', 'reachable_count', 'unreachable_count', 'indexable_current_orphan_count', 'historical_orphan_count']},
             'target_identity': {r: before['nodes'][r] for r in TARGETS},

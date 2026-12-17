@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { selfHostCurrentMedia } from './self-host-current-media.mjs';
 import { repairGuidesHubTree } from './repair-guides-hub-links.mjs';
 import { repairCurrentReadability } from './repair-current-readability.mjs';
@@ -61,6 +62,8 @@ fs.cpSync(source, destination, { recursive: true });
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
 console.log(JSON.stringify(repairGuidesHubTree(destination)));
 console.log(JSON.stringify(repairCurrentReadability(destination)));
+console.log(execFileSync('python3', ['-B', fileURLToPath(new URL('./remove-current-manus-analytics.py', import.meta.url)),
+  '--site', 'growth10', '--public-dir', destination], { encoding: 'utf8' }).trim());
 
 // Keep provenance in the accepted source records, but never ship operational IDs
 // or source fingerprints in public JSON projections.
