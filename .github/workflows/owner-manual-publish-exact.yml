@@ -122,8 +122,7 @@ jobs:
           git commit -m "Owner approved growth10 record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
-      - name: Generate optional public history and evidence indexes
-        continue-on-error: true
+      - name: Generate required public history and evidence indexes
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
         run: node scripts/prepare-pages-tree.mjs public .pages-deploy
@@ -135,10 +134,10 @@ jobs:
       - name: Deploy to actual GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
-      - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
+      - name: Confirm required public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
+        id: live
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
@@ -154,7 +153,7 @@ jobs:
             rm -f /tmp/readback.json /tmp/readback.html
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysgrowth10.ca/api/current-record.json?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.json || true
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysgrowth10.ca/?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.html || true
-            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes(process.env.RECORD)||!h.includes(r.product_name)||!h.includes(r.total_cad))process.exit(1)'; then
               node - <<'NODE'
               const fs = require("fs");
               const receipt = {
@@ -191,6 +190,12 @@ jobs:
           path: artifacts/growth10-publication-receipt.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.owner.outcome }}","projection":"${{ steps.owner.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
 
       - name: Record publication execution outcome without claiming acceptance
         if: always()

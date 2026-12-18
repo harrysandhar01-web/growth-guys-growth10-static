@@ -34,6 +34,9 @@ const candidate = manual
 const syncAliases = () => execFileSync('node', [path.join(root, 'scripts', 'sync-api-aliases.mjs'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
 if (candidate.reused === true || validation?.status === 'validated_existing_checkout_record') {
   if (preview) throw new Error('already_current_record_needs_no_preview');
+  // Reuse repairs publication, never the accepted observation or original bytes.
+  execFileSync('node', [path.join(sourceRoot, 'scripts', 'select-existing-publication.mjs'), 'public'], { cwd: sourceRoot, stdio: 'inherit' });
+  execFileSync('python3', [path.join(sourceRoot, 'scripts', 'project-existing-current-record.py')], { cwd: sourceRoot, stdio: 'inherit' });
   syncAliases();
   const checks = ['validate-current-record-projection.mjs', profile === 'vip10' ? 'validate-current-facing-projection.mjs' : 'validate-customer-facing-site.mjs', 'validate-canonical-snapshot.mjs'];
   for (const check of checks) execFileSync('node', [path.join(sourceRoot, 'scripts', check), 'public'], { cwd: sourceRoot, stdio: 'inherit' });

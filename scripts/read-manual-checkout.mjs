@@ -42,6 +42,9 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     throw new Error('invalid_manual_checkout_image');
   }
   const evidenceHash = hash(image);
+  if (request.source_image_sha256 !== undefined && request.source_image_sha256 !== evidenceHash) {
+    throw new Error('manual_original_declared_hash_mismatch');
+  }
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
   if (!reused && (observed <= new Date(previous.observed_at) || toronto.format(observed) === toronto.format(new Date(previous.observed_at)))) {
@@ -66,6 +69,22 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     throw new Error('invalid_manual_checkout_payment_method');
   }
   if (request.estimated_total !== undefined && typeof request.estimated_total !== 'boolean') throw new Error('invalid_total_label');
+  if (reused) {
+    const bound = {
+      observed_at: observed.toISOString(), evidence_sha256: evidenceHash,
+      product_name: request.product.trim(), quantity: request.quantity,
+      subtotal_cad: request.subtotal, discount_cad: request.discount, total_cad: request.total,
+      shipping_cad: request.shipping ?? null,
+      currency_fee_discount_cad: request.payment_method === 'Bitcoin' ? null : request.payment_discount ?? null,
+      bitcoin_adjustment_cad: request.payment_method === 'Bitcoin' ? request.payment_discount ?? null : null,
+      payment_method: request.payment_method ?? null, estimated_total: request.estimated_total === true,
+    };
+    if (previous.status !== 'Verified at checkout' || previous.observation_type !== 'checkout' ||
+        !['owner_accepted', 'published'].includes(previous.publication_phase) ||
+        Object.entries(bound).some(([key, value]) => previous[key] !== value)) {
+      throw new Error('manual_existing_checkout_evidence_mismatch');
+    }
+  }
   return {
     observed_at: observed.toISOString(),
     timestamp_uncertainty: 'Approximate to the minute, based on the phone notification for this checkout observation.',

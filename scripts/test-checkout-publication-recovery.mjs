@@ -47,6 +47,13 @@ try {
   }
   fs.copyFileSync(accepted, 'public/api/current-record.json');
   assert.equal(validateCheckoutPackage(copy, profile).status, 'validated_existing_checkout_record');
+  const published = JSON.parse(fs.readFileSync('public/api/current-record.json', 'utf8'));
+  published.publication_phase = 'published';
+  fs.writeFileSync('public/api/current-record.json', JSON.stringify(published));
+  const originalBytes = fs.readFileSync(copy);
+  assert.equal(validateCheckoutPackage(copy, profile).status, 'validated_existing_checkout_record');
+  assert.deepEqual(fs.readFileSync(copy), originalBytes);
+  assert.equal(JSON.parse(fs.readFileSync('public/api/current-record.json')).observed_at, published.observed_at);
   const altered = JSON.parse(fs.readFileSync('public/api/current-record.json','utf8'));
   altered.total_cad = '0.00';
   fs.writeFileSync('public/api/current-record.json',JSON.stringify(altered));

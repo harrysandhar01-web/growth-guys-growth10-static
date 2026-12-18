@@ -119,6 +119,9 @@ jobs:
             OBSERVATION_TIMEZONE: request.observation_timezone || "America/Vancouver",
             EVIDENCE_URL: request.evidence_url,
             PRODUCT_NAME: request.product,
+            QUANTITY: request.quantity,
+            DISPLAYED_SHIPPING: request.shipping_display,
+            EVIDENCE_SHA256: request.source_image_sha256,
             CART_SUBTOTAL: request.subtotal,
             DISCOUNT_AMOUNT: request.discount,
             DISPLAYED_TOTAL: request.estimated_total,
@@ -164,6 +167,7 @@ jobs:
             export OWNER_REASON="Authenticated phone cart observation"
             export OBSERVED_EASTERN="${CART_OBSERVED_EASTERN:-}" EVIDENCE_URL="${CART_EVIDENCE_URL:-}"
             export PRODUCT_NAME="${CART_PRODUCT_NAME:-}" CART_SUBTOTAL="${CART_CART_SUBTOTAL:-}"
+            export QUANTITY="${CART_QUANTITY:-}" DISPLAYED_SHIPPING="${CART_DISPLAYED_SHIPPING:-}" EVIDENCE_SHA256="${CART_EVIDENCE_SHA256:-}"
             export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
             export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
           fi
@@ -196,8 +200,7 @@ jobs:
           git commit -m "Owner approved growth10 record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
-      - name: Generate optional public history and evidence indexes
-        continue-on-error: true
+      - name: Generate required public history and evidence indexes
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
         run: node scripts/prepare-pages-tree.mjs public .pages-deploy
@@ -209,10 +212,10 @@ jobs:
       - name: Deploy to actual GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
-      - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
+      - name: Confirm required public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
+        id: live
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
@@ -293,6 +296,14 @@ jobs:
             .indexnow-state/state.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.owner.outcome }}","projection":"${{ steps.owner.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+          RECORD: ${{ steps.owner.outputs.record_reference }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
+        run: node scripts/check-publication-health.mjs
 
       - name: Record publication execution outcome without claiming acceptance
         if: always()

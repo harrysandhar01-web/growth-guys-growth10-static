@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repoRoot, 'public');
+// A failed or retried readback must not leave an earlier success receipt usable.
+fs.rmSync(path.join(repoRoot, 'deployment-readback-receipt.json'), { force: true });
 const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json'), 'utf8'));
 const origin = process.env.SITE_ORIGIN;
 const code = process.env.SITE_CODE;
@@ -125,8 +127,9 @@ try {
       observed_at: expected.observed_at,
       published_at: expected.published_at || null,
       confirmed_at: new Date().toISOString(),
-      source_commit: process.env.GITHUB_SHA || null,
+      source_commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim(),
       workflow_run_id: process.env.GITHUB_RUN_ID || null,
+      workflow_run_attempt: process.env.GITHUB_RUN_ATTEMPT || '1',
       deployment_url: process.env.PAGES_DEPLOY_URL || null,
       workflow_run_url: process.env.GITHUB_RUN_ID
         ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,

@@ -25,6 +25,28 @@ if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
+// New checkout evidence belongs to the checked single-image owner route, not
+// the legacy free-form cart transcription. Automated packages require their
+// independent acceptance-artifact workflow; never bypass that gate here.
+if (mode === "new") {
+  if (scope !== "checkout-payment-screen" || !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(process.env.EVIDENCE_PACKAGE || "")) {
+    throw new Error("new_checkout_requires_retained_manual_package_or_accepted_checkout_workflow");
+  }
+  await import("./owner-checkout-publish.mjs");
+  process.exit(0);
+}
+if (mode === "republish") {
+  if (scope !== "checkout-payment-screen") throw new Error("cart_only_cannot_republish_as_checkout");
+  const { execFileSync } = await import("node:child_process");
+  const { selectExistingPublication } = await import("./select-existing-publication.mjs");
+  const existing = selectExistingPublication("public");
+  execFileSync("python3", ["scripts/project-existing-current-record.py"], { stdio: "inherit" });
+  execFileSync("node", ["scripts/sync-api-aliases.mjs", "public"], { stdio: "inherit" });
+  execFileSync("node", ["scripts/validate-owner-publication.mjs"], { stdio: "inherit" });
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "record_reference=" + existing.record_reference + "\nprevious_record_reference=" + existing.record_reference + "\nreused=true\n");
+  console.log(JSON.stringify({ ...existing, status: "existing_accepted_record_reprojected" }));
+  process.exit(0);
+}
 const eastern = String(process.env.OBSERVED_EASTERN || "").trim();
 const parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(eastern);
 if (!parts) throw new Error("enter_observed_eastern_as_YYYY-MM-DD_HH:MM");
@@ -173,6 +195,7 @@ put("owner-records/"+id+"/audit.json",audit);
 put("api/current-record.json",record);
 put("api/current-record",record);
 put("owner-records/current.json",record);
+let downstreamFailed = false;
 try {
 const feed=readJson("verification-feed.json");
 if (profile==="vip10"){
@@ -230,6 +253,7 @@ manifest.ownerControlled=true;
 put("deployment-manifest.json",manifest);
 put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
 } catch (error) {
+  downstreamFailed = true;
   console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));
 }
 for(const [file,content] of out) write(file,content);
@@ -241,7 +265,11 @@ for (const [command, args, label] of [
   ["node", ["scripts/validate-owner-publication.mjs"], "owner publication QA"],
 ]) {
   const result = spawnSync(command, args, { stdio: "inherit" });
-  if (result.status !== 0) console.error("DOWNSTREAM_REPAIR_REQUIRED " + label + " exit=" + result.status);
+  if (result.status !== 0) {
+    downstreamFailed = true;
+    console.error("DOWNSTREAM_REPAIR_REQUIRED " + label + " exit=" + result.status);
+  }
 }
+if (downstreamFailed) throw new Error("required_publication_projection_or_QA_failed_evidence_retained");
 if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+id+"\nprevious_record_reference="+oldRef+"\n");
 console.log("OWNER_PUBLICATION_STAGED "+JSON.stringify({id,profile,mode,historicalOnly,files:out.size,dateLabel}));

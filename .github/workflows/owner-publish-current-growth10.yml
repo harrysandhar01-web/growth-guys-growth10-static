@@ -43,8 +43,12 @@ jobs:
         id: current
         run: node scripts/select-existing-publication.mjs public
       - name: Regenerate public projections from the same accepted record
+        id: projection
         run: |
           python3 scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
+          python3 scripts/owner_confirmation_projection.py public
+          node scripts/validate-owner-publication.mjs
           node scripts/build-public-record-indexes.mjs
       - uses: actions/configure-pages@v5
       - name: Sanitize Pages deployment tree
@@ -55,10 +59,17 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deploy
       - name: Confirm current record and all public variants
+        id: live
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
         run: node scripts/confirm-live-publication.mjs
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.current.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
 
       - name: Record publication execution outcome without claiming acceptance
         if: always()

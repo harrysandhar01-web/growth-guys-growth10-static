@@ -39,8 +39,9 @@ try {
       // Deliberately no EVIDENCE_PACKAGE or external validator receipt.
     }, encoding: 'utf8',
   });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.notEqual(result.status, 0, 'Missing required projections must never be green');
   assert.match(result.stderr, /DOWNSTREAM_REPAIR_REQUIRED public_projection/);
+  assert.match(result.stderr, /required_publication_projection_or_QA_failed_evidence_retained/);
   const repaired = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
   assert.equal(repaired.code, 'GROWTH10');
   assert.equal(repaired.evidence_url, previous.evidence_url);
@@ -51,7 +52,7 @@ try {
   const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8'));
   assert.match(audit.correctionEventId, /^internal-correction-growth10-[a-f0-9]{24}$/);
   assert.equal(audit.originalEvidence, previous.evidence_url);
-  console.log('GROWTH10 historical owner correction passed without external validator, new evidence, or evidence-identity mutation');
+  console.log('GROWTH10 missing downstream projection fails closed while retaining historical evidence and unknown precision');
 } finally {
   process.chdir(originalCwd);
   fs.rmSync(root, { recursive: true, force: true });
