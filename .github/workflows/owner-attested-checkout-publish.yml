@@ -91,6 +91,11 @@ jobs:
           const source=JSON.parse(fs.readFileSync('public/checkout-status.json'));
           if(receipt.publication_status!=='live_publication_confirmed'||String(receipt.workflow_run_id)!==process.env.GITHUB_RUN_ID||receipt.record_reference!==source.record_reference||receipt.verification_date!==source.verification_date||!receipt.results.length||receipt.results.some(row=>row.status!=='match'))throw Error('current_run_readback_receipt_required');
           NODE
+      - name: Request existing IndexNow after synchronized live confirmation
+        run: |
+          node --test scripts/test-owner-confirmed-indexnow.mjs
+          node scripts/prepare-owner-confirmed-indexnow.mjs
+          node scripts/submit-indexnow.mjs
       - name: Retain non-public deployment diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -99,5 +104,7 @@ jobs:
           path: |
             owner-checkout-readback-receipt.json
             pages-deploy-receipt.json
+            deployment-readback-receipt.json
+            indexnow-submission-receipt.json
           retention-days: 90
           if-no-files-found: warn
