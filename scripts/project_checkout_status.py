@@ -124,6 +124,10 @@ def project(public, deployment=False):
         if xml.exists():
             s=xml.read_text(); entry='<entry><id>'+origin+current['record_url']+'</id><title>GROWTH10: Verified at Checkout</title><link href="'+origin+current['record_url']+'"/><content type="text">'+description+'</content></entry>'
             s=re.sub(r'<entry><id>'+re.escape(origin+current['record_url'])+r'</id>[\s\S]*?</entry>','',s)
-            s=s.replace('</feed>',entry+'</feed>');xml.write_text(s)
+            if '</feed>' in s:s=s.replace('</feed>',entry+'</feed>')
+            elif '</channel>' in s:
+                item='<item><guid>'+origin+current['record_url']+'</guid><title>GROWTH10: Verified at Checkout</title><link>'+origin+current['record_url']+'</link><description>'+description+'</description></item>'
+                s=re.sub(r'<item><guid>'+re.escape(origin+current['record_url'])+r'</guid>[\s\S]*?</item>','',s);s=s.replace('</channel>',item+'</channel>')
+            xml.write_text(s)
         (public / 'api/checkout-status.json').write_text(json.dumps(current, indent=2) + '\n')
     return changed
