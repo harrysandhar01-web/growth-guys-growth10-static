@@ -37,6 +37,7 @@ class OwnerConfirmationTests(unittest.TestCase):
     def test_exact_separate_provenance(self):
         self.assertEqual(self.confirmation['source'], 'owner_confirmation')
         self.assertEqual(self.confirmation['confirmation_date'], '2026-12-17')
+        self.assertEqual(self.confirmation['status'], 'Verified working at checkout')
         self.assertEqual(self.confirmation['time_zone'], 'America/Toronto')
         self.assertEqual(self.confirmation['basis'], BASIS)
         self.assertEqual(len(self.confirmation), 6)
@@ -49,7 +50,8 @@ class OwnerConfirmationTests(unittest.TestCase):
             self.assertEqual(html.count('id="owner-confirmation"'), 1)
             self.assertEqual(html.count('id="owner-confirmation-schema"'), 1)
             start, end = Modules(html).modules[0]
-            self.assertIn('Verified working at checkout', html[start:end])
+            self.assertIn(CODE + ': Verified at checkout', html[start:end])
+            self.assertNotIn('Verified working at checkout', html[start:end])
             self.assertIn('December 17, 2026', html[start:end])
             self.assertIn('Latest retained checkout record', html[start:end])
             self.assertNotIn('Latest retained machine checkout record', html[start:end])

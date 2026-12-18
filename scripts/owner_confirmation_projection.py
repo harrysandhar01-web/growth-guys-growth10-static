@@ -13,6 +13,7 @@ import re
 
 FIELDS = {'code', 'status', 'source', 'confirmation_date', 'time_zone', 'basis'}
 STATUS = 'Verified working at checkout'
+PUBLIC_STATUS = 'Verified at checkout'
 BASIS = 'Explicit owner confirmation; separate from retained machine checkout evidence.'
 MARKER = re.compile(r'<!-- OWNER_CONFIRMATION_START -->[\s\S]*?<!-- OWNER_CONFIRMATION_END -->\n?')
 SCHEMA = re.compile(r'<script\b[^>]*\bid="owner-confirmation-schema"[^>]*>[\s\S]*?</script>\n?')
@@ -79,10 +80,10 @@ def project_owner_confirmation(html, confirmation, relative):
     observed = date.fromisoformat(confirmation['confirmation_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
     code = confirmation['code']
-    text = f'{code}: {STATUS}. Owner-confirmed on {display} (Toronto; America/Toronto). Basis: explicit owner confirmation.'
+    text = f'{code}: {PUBLIC_STATUS}. Owner-confirmed on {display} (Toronto; America/Toronto). Basis: explicit owner confirmation.'
     block = ('<!-- OWNER_CONFIRMATION_START -->'
              '<div id="owner-confirmation" data-source="owner_confirmation" data-confirmation-date="' + confirmation['confirmation_date'] + '">'
-             '<p><strong>' + escape(code + ': ' + STATUS) + '</strong></p>'
+             '<p><strong>' + escape(code + ': ' + PUBLIC_STATUS) + '</strong></p>'
              '<p>Owner-confirmed on <time datetime="' + confirmation['confirmation_date'] + '">' + display + '</time> (Toronto; America/Toronto). Basis: explicit owner confirmation.</p>'
              '</div><p><strong>Latest retained checkout record</strong> — dated evidence below.</p>'
              '<!-- OWNER_CONFIRMATION_END -->')
