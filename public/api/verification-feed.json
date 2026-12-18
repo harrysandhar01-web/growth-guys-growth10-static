@@ -1106,6 +1106,22 @@
           "mime_type": "image/jpeg"
         }
       ]
+    },
+    {
+      "id": "growth10-cart-bf475901928cba74a7f8b227",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-bf475901928cba74a7f8b227/",
+      "title": "GROWTH10 cart observation",
+      "date_published": "2026-12-18T05:33:45.139Z",
+      "_observed_on": "2026-12-18",
+      "_observed_at": null,
+      "_observed_timezone": "America/Toronto",
+      "content_text": "GROWTH10 was shown in the cart on December 18, 2026 (America/Toronto).",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/manual-cart-20261218-growth10/original.jpg",
+          "mime_type": "image/jpeg"
+        }
+      ]
     }
   ]
 }
