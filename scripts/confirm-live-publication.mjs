@@ -297,7 +297,7 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   const home = html('/');
   const archive = html('/verification-archive/');
   check(home.includes(expected.record_reference) && home.includes(expected.product_name) && home.includes(expected.total_cad), '/', 'homepage public record projection mismatch');
-  check(home.split('</head>')[0]?.includes(expected.record_reference) && home.includes(`${origin}/`), '/', 'homepage metadata projection mismatch');
+  check(home.split('</head>')[0]?.includes(attestation?.record_reference || expected.record_reference) && home.includes(`${origin}/`), '/', 'homepage metadata projection mismatch');
   check(archive.includes(expected.record_reference), '/verification-archive/', 'archive is missing current record reference');
   const feedRows = feed?.records || feed?.items || [];
   check(Array.isArray(feedRows) && feedRows.some(item => (item.recordReference || item.id) === expected.record_reference), '/verification-feed.json', 'feed is missing current record');

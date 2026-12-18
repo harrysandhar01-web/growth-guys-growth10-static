@@ -89,7 +89,7 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
     const html = readbacks.get(route).toString();
     const head = html.split('</head>')[0];
     const canonical = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/i)?.[0]?.match(/\bhref=["']([^"']+)["']/i)?.[1];
-    requireThat(canonical === ORIGIN + route && head.includes(source.record_reference), 'live_metadata_stale:' + route);
+    requireThat(canonical === ORIGIN + route && head.includes(receipt?.latest_checkout_status?.record_reference || source.record_reference), 'live_metadata_stale:' + route);
     requireThat([source.record_reference, source.product_name, source.total_cad, source.record_url].every(value => html.includes(value)), 'live_page_stale:' + route);
   }
   requireThat(readbacks.get('/verification-archive/').toString().includes(source.record_reference), 'live_archive_stale');

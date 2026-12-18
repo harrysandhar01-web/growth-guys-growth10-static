@@ -17,6 +17,11 @@ def project(public, deployment=False):
     current = json.loads(path.read_text())
     if current.get('code') != 'GROWTH10' or current.get('status') != 'Verified at Checkout' or current.get('timestamp_precision') != 'date':
         raise ValueError('invalid_date_only_checkout_status')
+    commercial_path = public / ('api/commercial-record.json' if (public/'api/commercial-record.json').exists() else 'api/current-record.json')
+    commercial_source = json.loads(commercial_path.read_text())
+    # A newer genuine checkout wins; an older date-only attestation never pins it back.
+    if commercial_source.get('observed_at', '')[:10] > current['verification_date']:
+        return []
     observed = date.fromisoformat(current['verification_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
     origin = 'https://growthguysgrowth10.ca'
