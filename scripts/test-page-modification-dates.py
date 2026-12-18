@@ -58,6 +58,18 @@ class PageDatesTests(unittest.TestCase):
             with self.assertRaises(ValueError): module.project(public,'GROWTH10',manifest)
             self.assertEqual((public/'sitemap.xml').read_bytes(),before)
 
+    def test_operational_sitemap_cleanup_preserves_customer_urls_and_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            public,manifest=self.fixture(Path(d));p=public/'sitemap.xml'
+            operational='<url><loc>https://growthguysgrowth10.ca/verification-ledger/</loc></url>'
+            valuable='<url><loc>https://growthguysgrowth10.ca/how-we-verify/</loc></url>'
+            p.write_text(p.read_text().replace('</urlset>',operational+valuable+'</urlset>'))
+            (public/'verification-ledger.html').write_bytes(b'historical-original')
+            module.project(public,'GROWTH10',manifest)
+            self.assertNotIn(operational,p.read_text())
+            self.assertIn(valuable,p.read_text())
+            self.assertEqual((public/'verification-ledger.html').read_bytes(),b'historical-original')
+
     def test_missing_manifest_is_noop_not_runtime_date(self):
         with tempfile.TemporaryDirectory() as d:
             public,manifest=self.fixture(Path(d));before=(public/'sitemap.xml').read_bytes();manifest.unlink()

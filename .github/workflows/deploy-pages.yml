@@ -59,7 +59,10 @@ jobs:
             echo '::warning::HTTPS enforcement remains an owner Pages-settings permission blocker; no mutation attempted'
           fi
       - name: Test accepted projection and alias contract
-        run: node --test scripts/test-public-projection-contract.mjs
+        run: |
+          node --test scripts/test-public-projection-contract.mjs
+          python3 -B scripts/test-nightly-seo-metadata.py
+          python3 -B scripts/test-page-modification-dates.py
       - name: Reproject accepted current record and synchronize aliases
         run: |
           python3 scripts/project-existing-current-record.py

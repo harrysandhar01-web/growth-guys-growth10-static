@@ -9,6 +9,7 @@ import json
 import re
 
 MANIFEST = Path(__file__).resolve().parents[1] / 'operations/seo/page-modification-dates.json'
+OPERATIONAL_PATHS = {'/evidence-system-status/', '/verification-ledger/'}
 
 
 def timestamp(value):
@@ -46,6 +47,9 @@ def project(public, code, manifest=MANIFEST):
         nonlocal changed
         block = match[0]
         loc = re.search(r'<loc>([^<]+)</loc>', block)
+        if loc and loc[1] in {origin + path for path in OPERATIONAL_PATHS}:
+            changed += 1
+            return ''
         if not loc or loc[1] not in entries:
             return block
         old = re.search(r'<lastmod>([^<]+)</lastmod>', block)
