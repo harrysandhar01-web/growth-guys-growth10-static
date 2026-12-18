@@ -92,6 +92,8 @@ jobs:
           if(receipt.publication_status!=='live_publication_confirmed'||String(receipt.workflow_run_id)!==process.env.GITHUB_RUN_ID||receipt.record_reference!==source.record_reference||receipt.verification_date!==source.verification_date||!receipt.results.length||receipt.results.some(row=>row.status!=='match'))throw Error('current_run_readback_receipt_required');
           NODE
       - name: Request existing IndexNow after synchronized live confirmation
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node --test scripts/test-owner-confirmed-indexnow.mjs
           node scripts/prepare-owner-confirmed-indexnow.mjs
