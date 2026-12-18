@@ -305,6 +305,14 @@ function ensureRecordMetadata(directory) {
 }
 ensureRecordMetadata(destination);
 
+// Reapply committed page-edit metadata after every projector, without changing
+// checkout observation/publication dates, accepted JSON or original evidence.
+if (fs.existsSync(path.join(destination, 'CNAME')) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
+  const datesHelper = fileURLToPath(new URL('./project-page-modification-dates.py', import.meta.url));
+  execFileSync('python3', ['-B', '-c', 'import runpy,sys; runpy.run_path(sys.argv[1])["project"](sys.argv[2],sys.argv[3])',
+    datesHelper, destination, 'GROWTH10'], { encoding: 'utf8' });
+}
+
 // Keep the deployment manifest's immutable route snapshot synchronized with the
 // actual sitemap shipped by this projection; this is not a relaxation of checks.
 const manifestFile = path.join(destination, 'deployment-manifest.json');
