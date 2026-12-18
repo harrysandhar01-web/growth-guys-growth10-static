@@ -16,7 +16,7 @@ home = (DIR / 'index.html').read_text()
 def section(html, marker):
     match = re.search(r'<section\b[^>]*' + marker + r'[^>]*>.*?</section>', html, re.S)
     assert match, marker
-    return match[0].replace('dateTime=', 'datetime=')
+    return re.sub(r'<!-- OWNER_CONFIRMATION_START -->[\s\S]*?<!-- OWNER_CONFIRMATION_END -->', '', match[0].replace('dateTime=', 'datetime='))
 
 
 proof = section(home, 'id="current-record"')
