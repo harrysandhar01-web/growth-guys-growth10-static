@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test authenticated input, duplicate and optional-image policy offline
-        run: node --test scripts/test-owner-attested-checkout.mjs
+        run: node --test scripts/test-owner-attested-checkout.mjs scripts/test-daily-review-guide.mjs
       - name: Accept authenticated same-code checkout date
         id: acceptance
         env:

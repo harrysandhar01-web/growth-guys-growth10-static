@@ -82,7 +82,7 @@ def current_body(html, current, display):
     html = re.sub(r'data-observed-at="[^"]*"', 'data-verification-date="' + current['verification_date'] + '"', html)
     # Published is not a confirmed publication instant. Display the actual
     # date-only verification source instead of retaining the old current date.
-    html = re.sub(r'(<span class="g10-fact-label">)(Published|Current dated record)(</span><span class="g10-fact-value">)[^<]*(</span>)',
+    html = re.sub(r'(<span class="g10-fact-label">)(Published|Verification date|Current dated record)(</span><span class="g10-fact-value">)[^<]*(</span>)',
                   lambda m: m[1] + ('Verification date' if m[2] == 'Published' else m[2]) + m[3] + display + m[4], html)
     html = re.sub(r'(Last verified checkout result</strong>\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)
     html = re.sub(r'(Current documented record:\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)

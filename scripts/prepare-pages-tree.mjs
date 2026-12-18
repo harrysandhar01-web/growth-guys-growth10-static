@@ -407,6 +407,12 @@ console.log(execFileSync('python3', ['-B', fileURLToPath(new URL('./public_statu
 console.log(execFileSync('python3', ['-B', '-c', 'import runpy,sys; print(runpy.run_path(sys.argv[1])["project"](sys.argv[2],True))',
   fileURLToPath(new URL('./project_checkout_status.py', import.meta.url)), destination], { encoding: 'utf8' }).trim());
 
+// Every publication route uses this final tree boundary. Reject disagreement
+// after sanitizers, aliases and rendering, before a Pages artifact can be made.
+if (fs.existsSync(path.join(destination, 'checkout-status.json'))) {
+  execFileSync(process.execPath, [fileURLToPath(new URL('./validate-date-only-current.mjs', import.meta.url)), destination], {encoding:'utf8'});
+}
+
 const report = {
   status: 'sanitized_pages_tree',
   canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
