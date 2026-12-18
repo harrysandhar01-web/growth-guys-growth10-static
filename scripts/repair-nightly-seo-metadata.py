@@ -15,7 +15,8 @@ RECORDS = {
     'growth10-cart-678a0054cbfa07f3f9d39410': 'Read the December 17, 2026 GROWTH10 Tirzepatide 10 mg cart observation and screenshot. Shipping was to be calculated at checkout.',
     'growth10-cart-bf475901928cba74a7f8b227': 'Read the December 18, 2026 GROWTH10 GHK-Cu 50 mg cart observation and screenshot. Shipping was to be calculated at checkout.',
 }
-MAIN = ['index.html', 'growth10/index.html', 'how-we-verify/index.html', 'verification-archive/index.html']
+MAIN = ['index.html', 'growth10/index.html', 'how-we-verify/index.html',
+        'verification-history/index.html', 'verification-archive/index.html']
 
 
 def attrs(tag):
@@ -64,6 +65,14 @@ def repair_html(html, relative):
         if not re.search(r'<script\b[^>]*type=[\"\']application/ld\+json', html, re.I):
             schema = {'@context': 'https://schema.org', '@type': 'WebPage', '@id': canonical + '#webpage', 'url': canonical, 'name': title, 'description': description, 'inLanguage': 'en-CA'}
             additions.append('<script type="application/ld+json">' + json.dumps(schema, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c') + '</script>')
+    else:
+        descriptions = [t.get('content') for t in tags if t.get('name') == 'description']
+        if len(descriptions) != 1 or not descriptions[0]:
+            raise ValueError('main_description_missing:' + relative)
+        for key, value in {'og:title': title, 'og:description': descriptions[0],
+                           'og:type': 'website', 'og:url': canonical,
+                           'og:site_name': 'GROWTH10 Verification Desk'}.items():
+            missing(key, value)
     missing('og:image', IMAGE)
     missing('og:image:alt', 'GROWTH10 verification desk editorial illustration')
     missing('twitter:image', IMAGE, 'name')
