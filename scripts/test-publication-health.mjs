@@ -27,7 +27,7 @@ function mockFetch(record = source, changes = new Map()) {
     const body = route === record.evidence_url ? evidence : route === '/' || route === '/growth10/' ? page(route) :
       route === '/verification-archive/' ? record.record_reference :
       route === '/verification-feed.json' ? JSON.stringify({ items: [{ id: record.record_reference, date_published: record.observed_at }] }) :
-      route === '/sitemap.xml' ? '<urlset><url><loc>' + ORIGIN + record.record_url + '</loc></url></urlset>' : JSON.stringify(record);
+      route === '/sitemap.xml' ? '<urlset><url><loc>' + ORIGIN + record.record_url + '</loc></url></urlset>' : JSON.stringify({ ...record, status: 'Verified at Checkout' });
     return new Response(body);
   };
 }
@@ -70,8 +70,8 @@ test('cart-only, fixture, wrong-site and incomplete sources cannot claim checkou
 });
 test('independent live readback rejects stale alias, amount, homepage, feed, sitemap and original evidence', async () => {
   for (const [route, body, expected] of [
-    ['/api/current-record/', JSON.stringify({ ...source, total_cad: '0.00' }), /mismatch_total_cad/],
-    ['/current-record.json', JSON.stringify({ ...source, observed_at: '2026-12-17T08:00:00Z' }), /mismatch_observed_at/],
+    ['/api/current-record/', JSON.stringify({ ...source, status: 'Verified at Checkout', total_cad: '0.00' }), /mismatch_total_cad/],
+    ['/current-record.json', JSON.stringify({ ...source, status: 'Verified at Checkout', observed_at: '2026-12-17T08:00:00Z' }), /mismatch_observed_at/],
     ['/', '<html><head></head><body>stale</body></html>', /live_metadata_stale/],
     ['/verification-feed.json', '{"items":[]}', /live_feed_stale/],
     ['/verification-archive/', 'stale', /live_archive_stale/],

@@ -1,0 +1,98 @@
+name: Publish confirmed checkout date
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        type: string
+        required: true
+        description: Confirmed checkout code (GROWTH10)
+      verification_date:
+        type: string
+        required: true
+        description: Actual successful checkout date (YYYY-MM-DD)
+      checkout_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: Confirm the code actually succeeded at checkout on this date
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main' && inputs.checkout_confirmed == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test authenticated input, duplicate and optional-image policy offline
+        run: node --test scripts/test-owner-attested-checkout.mjs
+      - name: Accept authenticated same-code checkout date
+        id: acceptance
+        env:
+          CHECKOUT_CODE: ${{ inputs.code }}
+          VERIFICATION_DATE: ${{ inputs.verification_date }}
+          CHECKOUT_CONFIRMED: ${{ inputs.checkout_confirmed }}
+        run: node scripts/publish-owner-attested-checkout.mjs
+      - name: Project code and date without inventing commercial evidence
+        id: projection
+        run: |
+          python3 -B scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
+          node scripts/build-public-record-indexes.mjs
+          python3 -B scripts/test-owner-confirmation-projection.py
+          node scripts/prepare-pages-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+      - name: Retain sanitized publication source without private owner messages
+        run: |
+          git config user.name 'Authorized Checkout Publisher'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish confirmed GROWTH10 checkout date'
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Confirm all public projections and preserved commercial original
+        id: live
+        env:
+          SITE_CODE: GROWTH10
+          SITE_ORIGIN: https://growthguysgrowth10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/confirm-live-publication.mjs
+      - name: Require acceptance, projection, deployment and live-readback stages
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.acceptance.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
+      - name: Retain non-public deployment diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-checkout-publication-${{ github.run_id }}
+          path: |
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+          retention-days: 90
+          if-no-files-found: warn

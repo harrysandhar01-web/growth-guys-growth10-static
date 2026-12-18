@@ -10,7 +10,7 @@ PUBLISHER_DESCRIPTION = ('Publisher of dated GROWTH10 checkout observations. GRO
                          'Not the Growth Guys merchant or an independent third-party endorsement.')
 HISTORICAL = {'owner-records', 'observations', 'evidence', 'manus-storage'}
 ROLES = {
-    '/': ('Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)',
+    '/': ('Growth Guys Promo Code GROWTH10 | Verified at Checkout (Canada)',
           'Growth Guys promo code GROWTH10: 10% off eligible merchandise in dated Canadian checkout observations. See the current result, original evidence and limits.'),
     '/growth10': ('GROWTH10 Current Checkout Evidence | Dated Record',
                   'Read the dated GROWTH10 checkout result: item subtotal, 10% code savings, shipping, separate payment adjustment and original screenshot in CAD.'),

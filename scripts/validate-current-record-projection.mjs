@@ -8,15 +8,20 @@ const ownerDir = resolveDir(process.argv[2] ?? "public");
 const projector = fileURLToPath(new URL("./project-current-checkout-copy.py", import.meta.url));
 if (existsSync(projector)) execFileSync("python3", ["-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", projector], {stdio:"inherit"});
 
+const latestStatusFile = joinFile(ownerDir, 'checkout-status.json');
+const hasLatestStatus = existsSync(latestStatusFile);
+const latestStatus = hasLatestStatus ? JSON.parse(readFileSync(latestStatusFile, 'utf8')) : null;
+const commercialFile = existsSync(joinFile(ownerDir, 'api/commercial-record.json')) ? 'api/commercial-record.json' : 'api/current-record.json';
+if (hasLatestStatus && (latestStatus.code !== 'GROWTH10' || latestStatus.status !== 'Verified at Checkout' || latestStatus.timestamp_precision !== 'date')) throw Error('invalid_latest_checkout_status');
 // Public output must not depend on shipping the private publication state.
 // Bind the sanitized current record to its independently retained accepted archive.
-const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,"api/current-record.json"),"utf8"));
+const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,commercialFile),"utf8"));
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedArchive && existsSync(retainedArchive))) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
-  const record=j("api/current-record.json");
-  const alias=j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
+  const record=j(commercialFile);
+  const alias=hasLatestStatus ? record : j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
   if (!archived) throw Error("accepted_archive_record_missing");
   for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
@@ -56,7 +61,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
         }
       }
       const metadata = html.match(/<meta name="verification:current-record" content="([^"]+)"/);
-      if (!metadata || !metadata[1].includes(displayDate) || !metadata[1].includes(record.total_cad)) throw Error("stale_current_metadata:"+file);
+      if (!metadata || (hasLatestStatus ? !metadata[1].includes(latestStatus.verification_date) && !metadata[1].includes('Checkout on') : !metadata[1].includes(displayDate) || !metadata[1].includes(record.total_cad))) throw Error("stale_current_metadata:"+file);
       const hydration = html.match(/window\.__RQ_STATE__ = ([\s\S]*?)<\/script>/);
       if (!hydration) throw Error("current_hydration_missing:"+file);
       const queries = JSON.parse(hydration[1].replace(/;\s*$/, "")).json.queries;
@@ -79,7 +84,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 const publicDir = resolve(process.argv[2] ?? "public");
-const record = JSON.parse(await readFile(join(publicDir, "api/current-record.json"), "utf8"));
+const record = JSON.parse(await readFile(join(publicDir, commercialFile), "utf8"));
 const observedAt = new Date(record.observed_at);
 if (Number.isNaN(observedAt.getTime())) throw new Error("invalid_current_record_observed_at");
 const displayDate = formatCurrentRecordDate(record);

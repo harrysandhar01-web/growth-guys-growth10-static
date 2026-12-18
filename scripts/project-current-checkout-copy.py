@@ -181,7 +181,7 @@ class Projection:
         self.checkout = record.get('observation_type') == 'checkout'
         self.method = 'Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method']
         self.evidence = urljoin(DOMAIN + '/', record['evidence_url'])
-        self.status = record['status'].rstrip('.')
+        self.status = 'Verified at Checkout' if self.checkout and not record.get('estimated_total') else ''
         self.message = (f"GROWTH10 was verified as a 10% discount code on {self.product}: "
                         f"CAD {record['discount_cad']} off the CAD {record['subtotal_cad']} item subtotal. ")
         self.total_message = f"The merchant's displayed final total was CAD {record['total_cad']}"
@@ -239,7 +239,7 @@ class Projection:
 
     def home_answer(self):
         r = self.record
-        state = 'Last verified at checkout' if self.checkout else 'Cart observation only'
+        state = 'Verified at Checkout' if self.checkout and not r.get('estimated_total') else ''
         scope = 'checkout' if self.checkout else 'cart'
         savings = f'CAD {r["discount_cad"]} off the tested CAD {r["subtotal_cad"]} item subtotal.'
         breakdown = [f'Item subtotal: CAD {r["subtotal_cad"]}', f'Code savings: CAD {r["discount_cad"]}']
@@ -296,7 +296,7 @@ class Projection:
             page_title += ' | Latest ' + self.time
         page_title = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, page_title)
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
-        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, daily verification status, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
+        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified at Checkout (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, dated checkout evidence, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         seo_roles.update({DOMAIN + '/editorials/': ['GROWTH10 Editorials | Checkout Evidence & Analysis', 'Read dated GROWTH10 checkout evidence reviews, historical promotional analyses and editorial disclosures.'], DOMAIN + '/guides/': ['GROWTH10 Guides | Checkout Evidence, History & Terms', 'Understand GROWTH10 verification dates, displayed checkout totals, shipping information and historical evidence.']})
         role = seo_roles.get((canonical or '').rstrip('/') + '/')
         if role:
@@ -428,7 +428,7 @@ class Projection:
             text = re.sub(r'(>)(?:Earlier verified checkout result|Last verified checkout result)(</strong>)[^<]+', lambda m: m[1] + 'Last verified checkout result' + m[2] + escape(self.time), text)
             text = text.replace('Disposable cart test', 'Checkout test').replace('disposable cart', 'checkout session')
         if relative == 'index.html':
-            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified Daily at Checkout' + m[2], text, count=1, flags=re.S)
+            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified at Checkout' + m[2], text, count=1, flags=re.S)
         # Preserve the satellite as a fallback; route overview links on other pages to the homepage.
         if relative != 'growth10/index.html':
             text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10 Code Page(</a>)',
@@ -523,6 +523,8 @@ def current_runtime_asset(public):
         content = runtime.repair(content)
     if 'function g10LatestQueryOptions()' not in content:
         return {}, {}
+    from public_status_policy import runtime
+    content = runtime(content)
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')
     mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public)), '/assets/index-growth10-runtime.js': '/' + str(target.relative_to(public))}
     # Re-publication replaces only this projector-owned current asset reference.
@@ -694,6 +696,8 @@ def project(public):
     for path, text in outputs.items():
         path.write_text(text)
         print(path.relative_to(public))
+    from public_status_policy import apply
+    print(json.dumps(apply(public)))
     print(json.dumps({'currentRecord': record['record_reference'], 'observationType': record.get('observation_type', 'cart'), 'pagesCovered': len(live_routes), 'filesUpdated': len(outputs)}))
 
 

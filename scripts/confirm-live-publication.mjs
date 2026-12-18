@@ -123,6 +123,7 @@ try {
       site: code,
       canonical_origin: origin,
       publication_status: 'live_publication_confirmed',
+      latest_checkout_status: fs.existsSync(path.join(publicRoot, 'checkout-status.json')) ? JSON.parse(fs.readFileSync(path.join(publicRoot, 'checkout-status.json'))) : null,
       current_record_reference: expected.record_reference,
       observed_at: expected.observed_at,
       published_at: expected.published_at || null,
@@ -273,7 +274,9 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   const check = (ok, route, name) => { if (!ok) failures.push({ route, variant: 'semantic', error: name }); };
   const html = route => bodies.get(route)?.toString('utf8') || '';
   const json = route => { try { return JSON.parse(bodies.get(route)?.toString('utf8') || 'null'); } catch { return null; } };
-  const current = json('/api/current-record.json');
+  const attestation = fs.existsSync(path.join(publicRoot, 'checkout-status.json')) ? JSON.parse(fs.readFileSync(path.join(publicRoot, 'checkout-status.json'))) : null;
+  const current = attestation ? json('/api/commercial-record.json') : json('/api/current-record.json');
+  if (attestation) { const live = json('/api/current-record.json'); check(stableJson(live) === stableJson(attestation), '/api/current-record.json', 'latest attestation mismatch'); }
   const record = json(`${recordDir}record.json`);
   const feed = json('/verification-feed.json');
   for (const [route, value] of [['/api/current-record.json', current], [`${recordDir}record.json`, record], ['/verification-feed.json', feed]]) {

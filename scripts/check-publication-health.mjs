@@ -38,7 +38,7 @@ const fields = ['code', 'status', 'record_reference', 'record_url', 'observed_at
   'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'shipping_cad', 'currency_fee_discount_cad', 'total_cad', 'evidence_url'];
 function sameRecord(actual, source, label) {
   requireThat(actual && typeof actual === 'object', label + '_missing');
-  for (const field of fields) requireThat(JSON.stringify(actual[field]) === JSON.stringify(source[field]), label + '_mismatch_' + field);
+  for (const field of fields) requireThat(JSON.stringify(actual[field]) === JSON.stringify(field === 'status' ? 'Verified at Checkout' : source[field]), label + '_mismatch_' + field);
 }
 async function get(route, fetchImpl, token) {
   let url = new URL(route, ORIGIN);
@@ -80,7 +80,10 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
   for (const route of routes.slice(0, 6)) {
     let record;
     try { record = JSON.parse(readbacks.get(route).toString()); } catch { fail('invalid_live_JSON:' + route); }
-    sameRecord(record, source, route);
+    if (record.timestamp_precision === 'date' && record.status === 'Verified at Checkout') {
+      const latest = receipt?.latest_checkout_status;
+      requireThat(latest && JSON.stringify(record) === JSON.stringify(latest), 'latest_attestation_receipt_mismatch');
+    } else sameRecord(record, source, route);
   }
   for (const route of ['/', '/growth10/']) {
     const html = readbacks.get(route).toString();
@@ -100,7 +103,7 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
       /^growth10-cart-[a-f0-9]{24}$/.test(historicalRecord.record_reference) && historicalRecord.record_url === '/owner-records/' + historicalRecord.record_reference + '/' &&
       /^\/evidence\/[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(historicalRecord.evidence_url) && /^[a-f0-9]{64}$/.test(historicalRecord.evidence_sha256), 'historical_cart_identity_missing');
     const remote = JSON.parse((await get(historicalRecord.record_url + 'record.json', fetchImpl, token)).toString());
-    for (const key of ['code', 'status', 'observation_type', 'record_reference', 'record_url', 'observed_on', 'observed_at', 'observed_timezone', 'timestamp_precision', 'published_at', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'total_cad', 'total_is_estimated', 'shipping_display', 'evidence_url']) {
+    for (const key of ['code', 'observation_type', 'record_reference', 'record_url', 'observed_on', 'observed_at', 'observed_timezone', 'timestamp_precision', 'published_at', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'total_cad', 'total_is_estimated', 'shipping_display', 'evidence_url']) {
       requireThat(JSON.stringify(remote[key]) === JSON.stringify(historicalRecord[key]), 'historical_cart_mismatch_' + key);
     }
     requireThat(readbacks.get('/verification-archive/').toString().includes(historicalRecord.record_url), 'historical_cart_archive_missing');

@@ -181,12 +181,12 @@
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-12-08T13:12:43.352Z",
-    "publicRouteCount": 218,
+    "publicRouteCount": 219,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-checkout-20261208131033-48067622177",
     "currentRecordObservedAt": "2026-12-08T13:10:33.086Z",
     "sourceOrigin": "https://growthguysgrowth10.ca",
-    "sitemapUrlCount": 217
+    "sitemapUrlCount": 219
   },
   "dynamicControlPlaneExcluded": [
     "owner authentication",

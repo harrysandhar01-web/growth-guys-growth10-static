@@ -10,6 +10,7 @@ const aliasFixture = path.join(dir, 'source');
 const output = path.join(dir, 'public');
 try {
   fs.cpSync('public', aliasFixture, { recursive: true });
+  fs.rmSync(path.join(aliasFixture, 'checkout-status.json'), { force: true });
   const fixtureCurrentFile = path.join(aliasFixture, 'api/current-record.json');
   const fixtureCurrent = JSON.parse(fs.readFileSync(fixtureCurrentFile));
   const fixtureArchiveFile = path.join(aliasFixture, 'owner-records', fixtureCurrent.record_reference, 'record.json');
@@ -23,7 +24,9 @@ try {
   assert.deepEqual(fs.readFileSync(fixtureCurrentFile), canonicalOriginal, 'canonical accepted record changed');
   assert.deepEqual(fs.readFileSync(fixtureArchiveFile), archiveOriginal, 'accepted archive record changed');
 
-  const sanitize = spawnSync(process.execPath, ['scripts/sanitize-automated-checkout-tree.mjs', 'public', output], { encoding: 'utf8' });
+  const project = spawnSync('python3', ['-B', 'scripts/project-existing-current-record.py', aliasFixture], { encoding: 'utf8' });
+  assert.equal(project.status, 0, project.stderr);
+  const sanitize = spawnSync(process.execPath, ['scripts/sanitize-automated-checkout-tree.mjs', aliasFixture, output], { encoding: 'utf8' });
   assert.equal(sanitize.status, 0, sanitize.stderr);
   const run = () => spawnSync(process.execPath, [script, output], { encoding: 'utf8' });
   const currentFile = path.join(output, 'api/current-record.json');
@@ -32,7 +35,7 @@ try {
   const sanitizedArchiveOriginal = fs.readFileSync(archiveFile);
   test('sanitized public projection validates without private publication state', () => {
     assert.equal(fs.existsSync(path.join(output, 'owner-publication-state.json')), false);
-    assert.equal(run().status, 0);
+    const result = run(); assert.equal(result.status, 0, result.stderr);
   });
   for (const [field, value] of [['code', current.code === 'VIP10' ? 'GROWTH10' : 'VIP10'], ['observed_at', '2026-12-01T00:00:00Z'], ['discount_cad', '999.00'], ['evidence_url', 'https://example.com/wrong-evidence.png']]) {
     test('accepted archive mismatch rejects changed ' + field, () => {

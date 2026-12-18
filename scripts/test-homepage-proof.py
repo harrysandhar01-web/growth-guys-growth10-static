@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'public')
 Project = runpy.run_path(str(Path(__file__).with_name('project-current-checkout-copy.py')))['Projection']
-record = json.loads((DIR / 'api/current-record.json').read_text())
+record = json.loads((DIR / ('api/commercial-record.json' if (DIR / 'api/commercial-record.json').exists() else 'api/current-record.json')).read_text())
 source_record = json.loads(Path('public/api/current-record.json').read_text())
 home = (DIR / 'index.html').read_text()
 
@@ -16,7 +16,8 @@ home = (DIR / 'index.html').read_text()
 def section(html, marker):
     match = re.search(r'<section\b[^>]*' + marker + r'[^>]*>.*?</section>', html, re.S)
     assert match, marker
-    return re.sub(r'<!-- OWNER_CONFIRMATION_START -->[\s\S]*?<!-- OWNER_CONFIRMATION_END -->', '', match[0].replace('dateTime=', 'datetime='))
+    html=re.sub(r'<!-- CHECKOUT_STATUS_START -->[\s\S]*?<!-- CHECKOUT_STATUS_END -->','',match[0].replace('dateTime=', 'datetime='))
+    return re.sub(r'<!-- OWNER_CONFIRMATION_START -->[\s\S]*?<!-- OWNER_CONFIRMATION_END -->', '', html)
 
 
 proof = section(home, 'id="current-record"')

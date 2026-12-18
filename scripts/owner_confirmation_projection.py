@@ -70,35 +70,8 @@ class Modules(HTMLParser):
 
 
 def project_owner_confirmation(html, confirmation, relative):
-    if confirmation is None or relative not in {'index.html', confirmation['code'].lower() + '/index.html'}:
-        return html
-    html = MARKER.sub('', html)
-    html = SCHEMA.sub('', html)
-    modules = Modules(html).modules
-    if len(modules) != 1:
-        raise ValueError('owner_confirmation_requires_one_primary_module:' + relative)
-    observed = date.fromisoformat(confirmation['confirmation_date'])
-    display = f'{observed:%B} {observed.day}, {observed.year}'
-    code = confirmation['code']
-    text = f'{code}: {PUBLIC_STATUS}. Owner-confirmed on {display} (Toronto; America/Toronto). Basis: explicit owner confirmation.'
-    block = ('<!-- OWNER_CONFIRMATION_START -->'
-             '<div id="owner-confirmation" data-source="owner_confirmation" data-confirmation-date="' + confirmation['confirmation_date'] + '">'
-             '<p><strong>' + escape(code + ': ' + PUBLIC_STATUS) + '</strong></p>'
-             '<p>Owner-confirmed on <time datetime="' + confirmation['confirmation_date'] + '">' + display + '</time> (Toronto; America/Toronto). Basis: explicit owner confirmation.</p>'
-             '</div><p><strong>Latest retained checkout record</strong> — dated evidence below.</p>'
-             '<!-- OWNER_CONFIRMATION_END -->')
-    start, _ = modules[0]
-    html = html[:start] + block + html[start:]
-    canonical = re.search(r'<link\b[^>]*rel=["\']canonical["\'][^>]*href=["\']([^"\']+)', html)
-    if not canonical or '</head>' not in html:
-        raise ValueError('owner_confirmation_canonical_missing:' + relative)
-    origin = 'https://growthguysgrowth10.ca' if code == 'GROWTH10' else 'https://growthguysvip10.ca'
-    claim = {'@context': 'https://schema.org', '@type': 'Claim',
-             '@id': canonical[1] + '#owner-confirmation', 'url': canonical[1] + '#owner-confirmation',
-             'text': text, 'temporalCoverage': confirmation['confirmation_date'],
-             'citation': origin + '/owner-confirmation.json', 'inLanguage': 'en-CA'}
-    encoded = json.dumps(claim, ensure_ascii=False, separators=(',', ':')).replace('<', '\u003c')
-    return html.replace('</head>', '<script type="application/ld+json" id="owner-confirmation-schema">' + encoded + '</script></head>', 1)
+    # Owner statements are private diagnostics, never checkout verification.
+    return SCHEMA.sub('', MARKER.sub('', html))
 
 
 def main():
@@ -123,6 +96,10 @@ def main():
     for path, projected in outputs:
         path.write_text(projected)
         print(path.relative_to(public))
+    from public_status_policy import apply
+    print(json.dumps(apply(public)))
+    from project_checkout_status import project as project_checkout_status
+    print(json.dumps(project_checkout_status(public)))
     # Content edits and evidence observations have independent date provenance.
     import runpy
     dates = runpy.run_path(str(Path(__file__).with_name('project-page-modification-dates.py')))

@@ -9,6 +9,7 @@ try {
   const source = path.join(tmp, 'public');
   const out = path.join(tmp, 'deploy');
   fs.cpSync('public', source, { recursive: true });
+  fs.rmSync(path.join(source, 'checkout-status.json'), { force: true });
   const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
   assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');
