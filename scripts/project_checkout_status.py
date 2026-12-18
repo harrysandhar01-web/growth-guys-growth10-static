@@ -1,22 +1,171 @@
-"""Project a sanitized date-only checkout attestation, never reuse old money/photos as new evidence."""
+"""Project accepted date-only checkout status; retain commercial evidence as history.
+
+checkout-status.json, bound to its accepted dated archive, is authoritative. A
+confirmation date is never promoted to an invented instant, product or image.
+Source commercial JSON and all original evidence remain immutable; current API
+aliases are changed only in the generated deployment copy.
+"""
 from pathlib import Path
 from html import escape
 from datetime import date
 import json
 import re
+import runpy
+import hashlib
 
 MARKER = re.compile(r'<!-- CHECKOUT_STATUS_START -->[\s\S]*?<!-- CHECKOUT_STATUS_END -->\n?')
 SCHEMA = re.compile(r'<script\b[^>]*id="checkout-status-schema"[^>]*>[\s\S]*?</script>')
+FIELDS = {'code', 'status', 'verification_date', 'timestamp_precision', 'record_reference', 'record_url', 'observation_type'}
+STATUS = 'Verified at Checkout'
+ORIGIN = 'https://growthguysgrowth10.ca'
+LEGACY = runpy.run_path(str(Path(__file__).with_name('project-current-checkout-copy.py')))
+
+
+def accepted_status(public):
+    path = Path(public) / 'checkout-status.json'
+    if not path.exists():
+        return None
+    current = json.loads(path.read_text())
+    if (set(current) != FIELDS or current.get('code') != 'GROWTH10'
+            or current.get('status') != STATUS or current.get('timestamp_precision') != 'date'
+            or current.get('observation_type') != 'checkout'
+            or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', current.get('verification_date', ''))):
+        raise ValueError('invalid_date_only_checkout_status')
+    observed = date.fromisoformat(current['verification_date'])
+    reference = 'growth10-checkout-date-' + observed.strftime('%Y%m%d')
+    if current['record_reference'] != reference or current['record_url'] != '/owner-records/' + reference + '/':
+        raise ValueError('invalid_date_only_checkout_identity')
+    archived = Path(public) / current['record_url'].lstrip('/') / 'record.json'
+    if not archived.is_file() or json.loads(archived.read_text()) != current:
+        raise ValueError('accepted_date_only_archive_mismatch')
+    return current
+
+
+def historical_cards(html):
+    """Relabel only projector-owned commercial cards; keep amounts/images/times."""
+    spans = []
+    for tag, attrs, start, opening_end, closing_start, end in LEGACY['Spans'](html).elements:
+        if tag == 'div' and 'current-projection-card' in attrs.get('class', '').split():
+            block = html[start:end]
+            block = block.replace('Current GROWTH10 verification', 'Historical GROWTH10 checkout observation')
+            block = block.replace('View current record', 'View historical commercial record')
+            block = re.sub(r'<div\b', '<div data-historical-commercial="true"', block, count=1) if 'data-historical-commercial=' not in block else block
+            if 'Earlier commercial observation; not the current verification date.' not in block:
+                at = block.index('>') + 1
+                block = block[:at] + '<p><strong>Earlier commercial observation; not the current verification date.</strong></p>' + block[at:]
+            spans.append((start, end, block))
+    for start, end, block in sorted(spans, reverse=True):
+        html = html[:start] + block + html[end:]
+    return html
+
+
+def current_body(html, current, display):
+    html = historical_cards(html)
+    # The legacy mask preserves real archive articles, galleries and scripts.
+    # Also mask each explicitly historical commercial card before current dates
+    # are updated: never relabel Dec 16 money/photos as Dec 17 evidence.
+    protected = []
+    for tag, attrs, start, opening_end, closing_start, end in LEGACY['Spans'](html).elements:
+        if attrs.get('data-historical-commercial') == 'true':
+            protected.append((start, end))
+    values = {}
+    for index, (start, end) in reversed(list(enumerate(protected))):
+        token = '@@COMMERCIAL_HISTORY_' + str(index) + '@@'
+        values[token] = html[start:end]
+        html = html[:start] + token + html[end:]
+    html, original = LEGACY['mask'](html)
+    def time_element(m):
+        opening = re.sub(r'\b(?:datetime|dateTime)="[^"]*"', 'datetime="' + current['verification_date'] + '"', m[1])
+        return opening + display + m[3]
+    html = re.sub(r'(<time\b[^>]*>)(.*?)(</time>)', time_element, html, flags=re.S)
+    html = re.sub(r'data-(?:owner-)?current-record="[^"]*"', 'data-current-record="' + current['record_reference'] + '"', html)
+    html = re.sub(r'data-observed-at="[^"]*"', 'data-verification-date="' + current['verification_date'] + '"', html)
+    # Published is not a confirmed publication instant. Display the actual
+    # date-only verification source instead of retaining the old current date.
+    html = re.sub(r'(<span class="g10-fact-label">)(Published|Current dated record)(</span><span class="g10-fact-value">)[^<]*(</span>)',
+                  lambda m: m[1] + ('Verification date' if m[2] == 'Published' else m[2]) + m[3] + display + m[4], html)
+    html = re.sub(r'(Last verified checkout result</strong>\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)
+    html = re.sub(r'(Current documented record:\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)
+    # When a current answer cites retained arithmetic, make its historical basis
+    # explicit. Do not silently make that arithmetic part of the new date.
+    html = html.replace('Observed reduction</span>', 'Historical observed reduction</span>')
+    html = html.replace('The latest record shows', 'The historical commercial record shows')
+    html = LEGACY['restore'](html, original)
+    return LEGACY['restore'](html, values)
+
+
+def current_schema(html, current, description, display):
+    def ld(m):
+        data = json.loads(m[2])
+        def visit(item):
+            if isinstance(item, list):
+                for child in item: visit(child)
+            elif isinstance(item, dict):
+                typ = item.get('@type')
+                if typ in {'WebPage', 'Article', 'BlogPosting'}:
+                    item['description'] = description
+                    if 'name' in item:
+                        item['name'] = re.sub(r'(Current record: |Latest )' + LEGACY['DISPLAY_DATE'], lambda x: x[1] + display, item['name'])
+                    properties = item.setdefault('additionalProperty', [])
+                    properties[:] = [x for x in properties if not re.search(r'verification (?:status|date)|latest.*record|current.*record', x.get('name', ''), re.I)]
+                    properties.extend([{'@type': 'PropertyValue', 'name': 'Verification status', 'value': STATUS},
+                                       {'@type': 'PropertyValue', 'name': 'Current GROWTH10 checkout record', 'value': description},
+                                       {'@type': 'PropertyValue', 'name': 'Verification date', 'value': current['verification_date']}])
+                if typ == 'FAQPage':
+                    for q in item.get('mainEntity', []):
+                        if re.search(r'current|still (?:work|active)', q.get('name', ''), re.I):
+                            q.setdefault('acceptedAnswer', {})['text'] = description
+                for child in item.get('@graph', []): visit(child)
+        visit(data)
+        return m[1] + LEGACY['encoded_json'](data) + m[3]
+    return re.sub(r'(<script[^>]*type="application/ld\+json"[^>]*>)(.*?)(</script>)', ld, html, flags=re.S)
+
+
+def date_only_hydration(html, current, description):
+    def hydration(m):
+        raw = m[2]
+        data = json.loads(raw.rstrip(';\n '))
+        ranges = LEGACY['json_ranges'](raw)
+        replacements = []
+        for index, query in enumerate(data.get('json', {}).get('queries', [])):
+            if query.get('queryKey', [None])[0] != ['verification', 'latest']:
+                continue
+            # This is a presentation projection, not a new checkout record.
+            # No old commercial fields or fake midnight instant are carried over.
+            item = {'code': current['code'], 'status': STATUS, 'verificationLabel': STATUS,
+                    'verifiedAt': current['verification_date'], 'observationType': 'checkout',
+                    'recordReference': current['record_reference'], 'recordUrl': current['record_url'],
+                    'projectionVersion': 1, 'publicSummary': description,
+                    'currentRecordAnswer': description, 'currentRecordSummary': description,
+                    'seoDescription': description}
+            meta = query.get('state', {}).get('data', {}).get('pageMetadata')
+            if meta:
+                item['pageMetadata'] = dict(meta, description=description + ' ' + meta['title'])
+            start, end = ranges[('json', 'queries', index, 'state', 'data')]
+            replacements.append((start, end, LEGACY['encoded_json'](item)))
+        for start, end, value in reversed(replacements):
+            raw = raw[:start] + value + raw[end:]
+        return m[1] + raw + m[3]
+    return re.sub(r'(<script[^>]*>window\.__RQ_STATE__\s*=\s*)(.*?)(</script>)', hydration, html, flags=re.S)
+
+
+def date_only_runtime(value):
+    """Date-only labels must not pass through Toronto's midnight instant formatter."""
+    # Keep the accepted source date literal in the provider used by all badges,
+    # summaries and time elements; no timezone-derived day-16 or invented time.
+    value = value.replace('verifiedIso:i?.toISOString()??null', 'verifiedIso:window.__CHECKOUT_STATUS__?.verification_date??i?.toISOString()??null')
+    value = value.replace('verifiedLabel:i?zG(i):null', 'verifiedLabel:window.__CHECKOUT_STATUS__?new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(window.__CHECKOUT_STATUS__.verification_date+"T00:00:00Z")):i?zG(i):null')
+    value = value.replace('publishedIso:s?.toISOString()??null', 'publishedIso:window.__CHECKOUT_STATUS__?null:s?.toISOString()??null')
+    value = value.replace('Current documented cart record — ', 'Current checkout record — ')
+    value = value.replace('text:n.currentRecordAnswer+" Observed "+zG(new Date(n.verifiedAt))+"."', 'text:window.__CHECKOUT_STATUS__?n.currentRecordAnswer:n.currentRecordAnswer+" Observed "+zG(new Date(n.verifiedAt))+"."')
+    return value
 
 
 def project(public, deployment=False):
     public = Path(public)
-    path = public / 'checkout-status.json'
-    if not path.exists():
+    current = accepted_status(public)
+    if current is None:
         return []
-    current = json.loads(path.read_text())
-    if current.get('code') != 'GROWTH10' or current.get('status') != 'Verified at Checkout' or current.get('timestamp_precision') != 'date':
-        raise ValueError('invalid_date_only_checkout_status')
     commercial_path = public / ('api/commercial-record.json' if (public/'api/commercial-record.json').exists() else 'api/current-record.json')
     commercial_source = json.loads(commercial_path.read_text())
     # A newer genuine checkout wins; an older date-only attestation never pins it back.
@@ -24,7 +173,8 @@ def project(public, deployment=False):
         return []
     observed = date.fromisoformat(current['verification_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
-    origin = 'https://growthguysgrowth10.ca'
+    origin = ORIGIN
+    description = f'GROWTH10: Verified at Checkout on {display}. Product, amount and payment details for this date are not provided. Earlier commercial evidence remains separately dated.'
     block = ('<!-- CHECKOUT_STATUS_START --><div id="checkout-status"><p><strong>GROWTH10: Verified at Checkout</strong></p>'
              f'<p><time datetime="{observed.isoformat()}">{display}</time></p>'
              '<p>GROWTH10 is a Growth Guys promo code, discount code and coupon code. Read the <a href="/verification-archive/">dated evidence archive</a>; historical observations are not a guarantee of future eligibility.</p>'
@@ -32,6 +182,24 @@ def project(public, deployment=False):
              f'<a href="{current["record_url"]}" style="min-height:48px;display:inline-flex;align-items:center">View dated checkout record</a>'
              '<p>Earlier commercial records: <a href="/owner-records/growth10-checkout-20261207172800-47987428762/">December 7</a> · <a href="/owner-records/growth10-checkout-20261208131033-48067622177/">December 8</a> · <a href="/owner-records/growth10-checkout-20261209174300-48366610036/">December 9</a>.</p></div><!-- CHECKOUT_STATUS_END -->')
     changed = []
+    runtime_mapping = {}
+    runtime_paths = set()
+    for html_path in public.rglob('*.html'):
+        relative = html_path.relative_to(public)
+        if relative.parts[0] in {'api', 'owner-records', 'observations', 'evidence', 'manus-storage'}:
+            continue
+        source = html_path.read_text()
+        if 'verification:current-record' in source:
+            runtime_paths.update(public / url.lstrip('/') for url in re.findall(r'src="(/assets/index-[^"/]+\.js)"', source))
+    for path in sorted(runtime_paths):
+        value = path.read_text()
+        if 'function g10LatestQueryOptions()' not in value:
+            continue
+        projected = date_only_runtime(value)
+        if projected != value:
+            target = public / ('assets/index-current-' + hashlib.sha256(projected.encode()).hexdigest()[:16] + '.js')
+            target.write_text(projected)
+            runtime_mapping['/' + str(path.relative_to(public))] = '/' + str(target.relative_to(public))
     for path in public.rglob('*.html'):
         relative = path.relative_to(public)
         if relative.parts[0] in {'api', 'owner-records', 'observations', 'evidence', 'manus-storage'} or (relative.parts[0] == 'verification-archive' and str(relative) != 'verification-archive/index.html'):
@@ -41,17 +209,20 @@ def project(public, deployment=False):
             continue
         updated = SCHEMA.sub('', MARKER.sub('', original))
         updated = re.sub(r'<script>window\.__CHECKOUT_STATUS__=.*?</script>', '', updated)
-        canonical = re.search(r"<link\b[^>]*rel=[\"']canonical[\"'][^>]*href=[\"']([^\"']+)", updated)
+        canonical_tag = next((m[0] for m in re.finditer(r'<link\b[^>]*>', updated) if re.search(r'rel=[\"\']canonical[\"\']', m[0])), '')
+        canonical = re.search(r'href=[\"\']([^\"\']+)', canonical_tag)
         if not canonical:
             continue
-        # Keep the original commercial module untouched and distinguish its date explicitly.
+        updated = current_body(updated, current, display)
+        updated = re.sub(r'(<p class="g10-lede">).*?(</p>)', lambda m: m[1] + escape(description) + m[2], updated, flags=re.S)
+        updated = current_schema(updated, current, description, display)
         module = re.search(r'<section\b[^>]*(?:id="current-record"|current-record-refresh|verification-record-summary)[^>]*>', updated)
         if module:
             at = module.end()
             updated = updated[:at] + block + updated[at:]
         elif '</main>' in updated:
             updated = updated.replace('</main>', block + '</main>', 1)
-        description = f'GROWTH10: Verified at Checkout on {display}. Product, amount and payment details for this date are not provided. Earlier commercial evidence remains separately dated.'
+        updated = re.sub(r'(Current record: |Latest )' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, updated)
         updated = re.sub(r'(<meta\b[^>]*(?:name|property)="(?:description|og:description|twitter:description)"[^>]*content=")[^"]*(")', lambda m: m[1] + escape(description + ' ' + re.sub('<[^>]+>', '', re.search(r'<title[^>]*>(.*?)</title>', updated, re.S)[1]), quote=True) + m[2], updated)
         updated = re.sub(r'<meta\b[^>]*name="verification:(?:date|status|record-reference|current-record)"[^>]*>', '', updated)
         tags = (f'<meta name="verification:date" content="{observed.isoformat()}">'
@@ -61,38 +232,36 @@ def project(public, deployment=False):
         schema = {'@context': 'https://schema.org', '@type': 'Claim', '@id': canonical[1] + '#checkout-status',
                   'text': description, 'temporalCoverage': observed.isoformat(), 'citation': origin + current['record_url']}
         updated = updated.replace('</head>', '<script>window.__CHECKOUT_STATUS__=' + json.dumps(current, separators=(',', ':')) + ';</script>' + tags + '<script type="application/ld+json" id="checkout-status-schema">' + json.dumps(schema, separators=(',', ':')) + '</script></head>', 1)
-        def hydration(m):
-            data=json.loads(m[2].rstrip(';\n '))
-            for q in data.get('json',{}).get('queries',[]):
-                if q.get('queryKey',[None])[0]==['verification','latest']:
-                    item=q['state']['data']
-                    meta=item.get('pageMetadata')
-                    if meta: meta['description']=description + ' ' + meta['title']
-            return m[1]+json.dumps(data,separators=(',',':')).replace('<','\\u003c')+';'+m[3]
-        updated=re.sub(r'(<script[^>]*>window\.__RQ_STATE__\s*=\s*)(.*?)(</script>)',hydration,updated,flags=re.S)
+        updated = date_only_hydration(updated, current, description)
+        for old, new in runtime_mapping.items():
+            updated = updated.replace('src="' + old + '"', 'src="' + new + '"')
         if updated != original:
             path.write_text(updated)
             changed.append(str(relative))
     record_dir = public / current['record_url'].lstrip('/')
-    record_dir.mkdir(parents=True, exist_ok=True)
     detail = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
               f'<title>GROWTH10 Checkout Record | {display}</title><meta name="description" content="GROWTH10: Verified at Checkout on {display}; date-only record without new commercial amounts or image.">'
               f'<link rel="canonical" href="{origin + current["record_url"]}"><meta property="og:url" content="{origin + current["record_url"]}"></head>'
               f'<body><h1>GROWTH10 Checkout Record</h1>{block}<p><a href="/verification-archive/">Dated record archive</a></p></body></html>\n')
     (record_dir / 'index.html').write_text(detail)
-    for name in ['sitemap.xml']:
-        target = public / name
-        s = target.read_text()
-        if origin + current['record_url'] not in s:
-            s = s.replace('</urlset>', '<url><loc>' + origin + current['record_url'] + '</loc></url></urlset>')
-            target.write_text(s)
-    route_map=public/'static-route-map.json'
-    data=json.loads(route_map.read_text()); data[current['record_url']]=current['record_url']+'index.html'; data[current['record_url'].rstrip('/')]=current['record_url']+'index.html'; route_map.write_text(json.dumps(data,indent=2)+'\n')
-    manifest=public/'deployment-manifest.json'
-    data=json.loads(manifest.read_text()); count=len(re.findall(r'<loc\b',(public/'sitemap.xml').read_text())); data['canonicalSnapshot'].update(publicRouteCount=count,sitemapUrlCount=count); manifest.write_text(json.dumps(data,indent=2)+'\n')
+    target = public / 'sitemap.xml'
+    s = target.read_text()
+    if origin + current['record_url'] not in s:
+        target.write_text(s.replace('</urlset>', '<url><loc>' + origin + current['record_url'] + '</loc></url></urlset>'))
+    route_map = public / 'static-route-map.json'
+    data = json.loads(route_map.read_text())
+    data[current['record_url']] = current['record_url'] + 'index.html'
+    data[current['record_url'].rstrip('/')] = current['record_url'] + 'index.html'
+    route_map.write_text(json.dumps(data, indent=2) + '\n')
+    manifest = public / 'deployment-manifest.json'
+    data = json.loads(manifest.read_text())
+    count = len(re.findall(r'<loc\b', target.read_text()))
+    data['canonicalSnapshot'].update(publicRouteCount=count, sitemapUrlCount=count)
+    manifest.write_text(json.dumps(data, indent=2) + '\n')
     if deployment:
-        commercial = json.loads((public / 'api/current-record.json').read_text())
-        (public / 'api/commercial-record.json').write_text(json.dumps(commercial, indent=2) + '\n')
+        # Rebuilds never overwrite commercial-record with the date-only alias.
+        if not (public / 'api/commercial-record.json').exists():
+            (public / 'api/commercial-record.json').write_text(json.dumps(commercial_source, indent=2) + '\n')
         for relative in ['api/current-record.json', 'api/current-record/index.html', 'current-record.json', 'owner-records/current.json']:
             target = public / relative
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -110,24 +279,38 @@ def project(public, deployment=False):
                      '_observed_on': observed.isoformat(), 'content_text': description}
             feed['items'] = [entry] + [item for item in feed.get('items', []) if item.get('id') != entry['id']]
             target.write_text(json.dumps(feed, indent=2) + '\n')
-        for relative in ['api/verification-history.json','api/evidence-index.json']:
-            p=public/relative
+        for relative in ['api/verification-history.json', 'api/evidence-index.json']:
+            p = public / relative
             if p.exists():
-                data=json.loads(p.read_text()); data.update(current_record_reference=current['record_reference'],current_observed_on=observed.isoformat()); data.pop('current_observed_at',None)
+                data = json.loads(p.read_text())
+                data.update(current_record_reference=current['record_reference'], current_observed_on=observed.isoformat())
+                data.pop('current_observed_at', None)
                 if 'records' in data:
-                    for row in data['records']:row['current']=False
-                    data['records']=[dict(current,current=True)]+[row for row in data['records'] if row.get('record_reference')!=current['record_reference']];data['record_count']=len(data['records'])
-                p.write_text(json.dumps(data,indent=2)+'\n')
-        llms=public/'llms.txt'
-        if llms.exists():llms.write_text(re.sub(r'\n## Latest checkout status\n[\s\S]*?(?=\n## |\Z)','',llms.read_text()).rstrip()+'\n\n## Latest checkout status\n'+description+'\nRecord: '+origin+current['record_url']+'\n')
-        xml=public/'feed.xml'
+                    for row in data['records']: row['current'] = False
+                    data['records'] = [dict(current, current=True)] + [row for row in data['records'] if row.get('record_reference') != current['record_reference']]
+                    data['record_count'] = len(data['records'])
+                p.write_text(json.dumps(data, indent=2) + '\n')
+        xml = public / 'feed.xml'
         if xml.exists():
-            s=xml.read_text(); entry='<entry><id>'+origin+current['record_url']+'</id><title>GROWTH10: Verified at Checkout</title><link href="'+origin+current['record_url']+'"/><content type="text">'+description+'</content></entry>'
-            s=re.sub(r'<entry><id>'+re.escape(origin+current['record_url'])+r'</id>[\s\S]*?</entry>','',s)
-            if '</feed>' in s:s=s.replace('</feed>',entry+'</feed>')
+            s = xml.read_text()
+            entry = '<entry><id>' + origin + current['record_url'] + '</id><title>GROWTH10: Verified at Checkout</title><link href="' + origin + current['record_url'] + '"/><content type="text">' + description + '</content></entry>'
+            s = re.sub(r'<entry><id>' + re.escape(origin + current['record_url']) + r'</id>[\s\S]*?</entry>', '', s)
+            if '</feed>' in s: s = s.replace('</feed>', entry + '</feed>')
             elif '</channel>' in s:
-                item='<item><guid>'+origin+current['record_url']+'</guid><title>GROWTH10: Verified at Checkout</title><link>'+origin+current['record_url']+'</link><description>'+description+'</description></item>'
-                s=re.sub(r'<item><guid>'+re.escape(origin+current['record_url'])+r'</guid>[\s\S]*?</item>','',s);s=s.replace('</channel>',item+'</channel>')
+                item = '<item><guid>' + origin + current['record_url'] + '</guid><title>GROWTH10: Verified at Checkout</title><link>' + origin + current['record_url'] + '</link><description>' + description + '</description></item>'
+                s = re.sub(r'<item><guid>' + re.escape(origin + current['record_url']) + r'</guid>[\s\S]*?</item>', '', s)
+                s = s.replace('</channel>', item + '</channel>')
             xml.write_text(s)
         (public / 'api/checkout-status.json').write_text(json.dumps(current, indent=2) + '\n')
+    # llms.txt is presentation text, not retained evidence. Eliminate stale
+    # 'Current accepted checkout' and old 'Latest cart' claims on every build.
+    llms = public / 'llms.txt'
+    if llms.exists():
+        s = re.sub(r'\n## (?:Latest checkout status|Current accepted checkout observation|Historical commercial checkout observation|Latest cart observation)\n[\s\S]*?(?=\n## |\Z)', '', llms.read_text())
+        history = ('\n## Historical commercial checkout observation\n'
+                   'Earlier commercial observation; not the current verification date.\n'
+                   'Observed at: ' + commercial_source['observed_at'] + '\n'
+                   'Record: ' + origin + commercial_source['record_url'] + '\n'
+                   'Evidence: ' + origin + commercial_source['evidence_url'] + '\n')
+        llms.write_text(s.rstrip() + '\n\n## Latest checkout status\n' + description + '\nRecord: ' + origin + current['record_url'] + '\n' + history)
     return changed

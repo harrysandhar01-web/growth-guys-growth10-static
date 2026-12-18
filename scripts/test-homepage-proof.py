@@ -55,6 +55,16 @@ if history:
 projected = home
 for _ in range(2):
     projected = Project(source_record).body(projected, 'index.html')
+    status_path = DIR / 'checkout-status.json'
+    if status_path.exists():
+        # The final projector labels retained commercial arithmetic as history.
+        # Reapply that presentation after the legacy commercial-only projector,
+        # rather than requiring the old current-date contradiction to survive.
+        from project_checkout_status import current_body
+        status = json.loads(status_path.read_text())
+        from datetime import date
+        verified = date.fromisoformat(status['verification_date'])
+        projected = current_body(projected, status, f'{verified:%B} {verified.day}, {verified.year}')
     assert section(projected, 'id="current-record"') == proof
     if cart:
         assert section(projected, cart_marker) == cart

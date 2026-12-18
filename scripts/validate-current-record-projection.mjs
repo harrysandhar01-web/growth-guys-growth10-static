@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
 import { formatCurrentRecordDate } from './format-current-record-date.mjs';
+import { validateDateOnlyTree } from './validate-date-only-current.mjs';
 const ownerDir = resolveDir(process.argv[2] ?? "public");
 // Catch broken Python projection code before the next publication job.
 const projector = fileURLToPath(new URL("./project-current-checkout-copy.py", import.meta.url));
@@ -16,6 +17,8 @@ if (hasLatestStatus && (latestStatus.code !== 'GROWTH10' || latestStatus.status 
 // Public output must not depend on shipping the private publication state.
 // Bind the sanitized current record to its independently retained accepted archive.
 const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,commercialFile),"utf8"));
+const dateOnlyCurrent = hasLatestStatus && publicCurrent.observed_at?.slice(0,10) <= latestStatus.verification_date;
+if (dateOnlyCurrent) console.log(JSON.stringify(validateDateOnlyTree(ownerDir)));
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedArchive && existsSync(retainedArchive))) {
@@ -66,10 +69,10 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
       if (!hydration) throw Error("current_hydration_missing:"+file);
       const queries = JSON.parse(hydration[1].replace(/;\s*$/, "")).json.queries;
       const latest = queries.find(q => JSON.stringify(q.queryKey[0]) === '["verification","latest"]')?.state.data;
-      if (!latest || latest.verifiedAt !== record.observed_at || latest.recordReference !== record.record_reference || latest.productName !== record.product_name || latest.cartTotalMinor !== Math.round(Number(record.subtotal_cad)*100) || latest.discountMinor !== Math.round(Number(record.discount_cad)*100) || latest.finalTotalMinor !== Math.round(Number(record.total_cad)*100) || !latest.screenshotUrl.endsWith(record.evidence_url)) throw Error("stale_current_hydration:"+file);
+      if (!dateOnlyCurrent && (!latest || latest.verifiedAt !== record.observed_at || latest.recordReference !== record.record_reference || latest.productName !== record.product_name || latest.cartTotalMinor !== Math.round(Number(record.subtotal_cad)*100) || latest.discountMinor !== Math.round(Number(record.discount_cad)*100) || latest.finalTotalMinor !== Math.round(Number(record.total_cad)*100) || !latest.screenshotUrl.endsWith(record.evidence_url))) throw Error("stale_current_hydration:"+file);
       // Date-bearing live time elements are current projections on these two
       // pages; archive previews are explicitly historical and excluded.
-      if (file === "index.html" || file === "growth10/index.html") {
+      if (!dateOnlyCurrent && (file === "index.html" || file === "growth10/index.html")) {
         const currentHtml = html.replace(/<article\b[^>]*>[\s\S]*?<\/article>/g, "");
         for (const date of currentHtml.matchAll(/<time\b[^>]*dateTime="([^"]+)"/g)) {
           if (date[1] !== record.observed_at) throw Error("stale_secondary_current_time:"+file);
