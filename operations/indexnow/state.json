@@ -1,19 +1,19 @@
 {
   "site": "GROWTH10",
-  "receivedAt": "2026-12-18T07:27:50.091Z",
-  "sourceRevision": "6d41647244461d34ef6042fc7bffdbc8626622ee",
-  "workflowRunId": "50248124067",
+  "receivedAt": "2026-12-18T11:44:20.255Z",
+  "sourceRevision": "0d4c404cec7674bbf35d1ba1e65c93aced1e995f",
+  "workflowRunId": "50288177587",
   "httpStatus": 200,
   "fingerprints": {
-    "https://growthguysgrowth10.ca/": "173c6210d5fdd4bbe301a8169d7d5beeef7e3c8edf3db0678650e2f6d601e3c4",
-    "https://growthguysgrowth10.ca/growth10/": "aaffd1554f67d64b14b5f81431f373d6463644e9d0d566214c6bff9703de253f",
-    "https://growthguysgrowth10.ca/how-we-verify/": "d8d60a0e6154c518a91759f9226362cee82dcfeb260ee5bbf77823068264bcae",
-    "https://growthguysgrowth10.ca/verification-archive/": "9acf6c91eb7a58afd226fa9626ffc68a99f7b9485caeca9a086a7185cb2d4c5d",
-    "https://growthguysgrowth10.ca/about/": "c3f63e1ac5b741af698704b2b7318267440450859f0176aebfde4a214513341a",
-    "https://growthguysgrowth10.ca/guides/": "0cf153d78a56dd5accd78497b5c533673845e662084acbe8d653bf08b5e16bff",
-    "https://growthguysgrowth10.ca/growth10-offer-status-and-checkout-help/": "3e8a7795adb2f3f0ba3588c58696c825301231afeb176fce72635ddd2506d29b",
-    "https://growthguysgrowth10.ca/guides/growth10-cart-observation-public-record/": "b0b8699834317527c4bc5c32d1d6c7fbe7385fea58f900d6cde56155ad2655da",
-    "https://growthguysgrowth10.ca/guides/growth10-observation-time-vs-publication-time/": "7dcd0d99e4a1eace7d3230d3ec5261ee1f40688db94f7de4cc642ba16f1d1b40",
-    "https://growthguysgrowth10.ca/guides/growth10-verified-at-checkout-meaning/": "90bb64d4f3fa29813d97c0e77aa7767c326805280342496d16fb49c93728cb7a"
+    "https://growthguysgrowth10.ca/": "59ebd404ed29c9d6f90ec6a77570c6cc9be3b8288fbb53add1d0407434976021",
+    "https://growthguysgrowth10.ca/growth10/": "77584739cf9eabb32684815eeb145ad5dfa67f80666d0037b21507b40c68b379",
+    "https://growthguysgrowth10.ca/how-we-verify/": "37121ad3140578a889b395ec7deaac96520f99b718bafdfb10219ab9c6f3ee8d",
+    "https://growthguysgrowth10.ca/verification-archive/": "9cbfb3e25c4c9eb352db433c5fe8e357aa410c8cfa7de3ac10b16ac2cc6c9905",
+    "https://growthguysgrowth10.ca/about/": "d608eb2819118596ded96eb335a32118fa5ae74c772fda246694c0770ea2fdfa",
+    "https://growthguysgrowth10.ca/guides/": "32a8be2d3f0563629d1b5dda6e05428873160a5998f1aa5ad53622dd326694f2",
+    "https://growthguysgrowth10.ca/growth10-offer-status-and-checkout-help/": "4c7da8f0bd1f7984a80401fa623aee846d3c1048d61fa52320d593010a06dc2f",
+    "https://growthguysgrowth10.ca/guides/growth10-cart-observation-public-record/": "e6d11bb11ddad538e294e9de022d401f7488c0efda7c79140a558ae72855fbb6",
+    "https://growthguysgrowth10.ca/guides/growth10-observation-time-vs-publication-time/": "1ee9bd49a690df9db400b1c99141ebbfedabf8d02b39f8a340bf15584ade8187",
+    "https://growthguysgrowth10.ca/guides/growth10-verified-at-checkout-meaning/": "f0531faaa22cd60bfe26cb0cd8dabc5b2b4ac8a1255ba3ae79b30d24cb075855"
   }
 }
