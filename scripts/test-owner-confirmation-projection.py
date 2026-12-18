@@ -51,7 +51,8 @@ class OwnerConfirmationTests(unittest.TestCase):
             start, end = Modules(html).modules[0]
             self.assertIn('Verified working at checkout', html[start:end])
             self.assertIn('December 17, 2026', html[start:end])
-            self.assertIn('Latest retained machine checkout record', html[start:end])
+            self.assertIn('Latest retained checkout record', html[start:end])
+            self.assertNotIn('Latest retained machine checkout record', html[start:end])
             self.assertIn('December 16, 2026', html[start:end])
             if CODE == 'GROWTH10':
                 self.assertLess(html.index('id="owner-confirmation"'), html.index('id="root"'))
