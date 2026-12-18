@@ -51,14 +51,11 @@ jobs:
       - name: Project code and date without inventing commercial evidence
         id: projection
         run: |
-          python3 -B scripts/project-existing-current-record.py
-          node scripts/sync-api-aliases.mjs public
-          node scripts/build-public-record-indexes.mjs
-          python3 -B scripts/test-owner-confirmation-projection.py
+          python3 -B -c 'import sys; sys.path.insert(0,"scripts"); from public_status_policy import apply; from project_checkout_status import project; apply("public"); project("public")'
           node scripts/prepare-pages-tree.mjs public .pages-deploy
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy
-          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/verify-owner-attested-publication.mjs .pages-deploy
       - name: Retain sanitized publication source without private owner messages
         run: |
           git config user.name 'Authorized Checkout Publisher'
@@ -80,19 +77,27 @@ jobs:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
           PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
-        run: node scripts/confirm-live-publication.mjs
+        run: node scripts/verify-owner-attested-publication.mjs .pages-deploy --live
       - name: Require acceptance, projection, deployment and live-readback stages
         if: ${{ !cancelled() }}
         env:
           PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.acceptance.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
-        run: node scripts/check-publication-health.mjs
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const stages=JSON.parse(process.env.PUBLICATION_STAGE_OUTCOMES);
+          for(const stage of ['acceptance','projection','deployment','live_readback']) if(stages[stage]!=='success') throw Error('required_stage_'+stage);
+          const receipt=JSON.parse(fs.readFileSync('owner-checkout-readback-receipt.json'));
+          const source=JSON.parse(fs.readFileSync('public/checkout-status.json'));
+          if(receipt.publication_status!=='live_publication_confirmed'||String(receipt.workflow_run_id)!==process.env.GITHUB_RUN_ID||receipt.record_reference!==source.record_reference||receipt.verification_date!==source.verification_date||!receipt.results.length||receipt.results.some(row=>row.status!=='match'))throw Error('current_run_readback_receipt_required');
+          NODE
       - name: Retain non-public deployment diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: growth10-checkout-publication-${{ github.run_id }}
           path: |
-            deployment-readback-receipt.json
+            owner-checkout-readback-receipt.json
             pages-deploy-receipt.json
           retention-days: 90
           if-no-files-found: warn

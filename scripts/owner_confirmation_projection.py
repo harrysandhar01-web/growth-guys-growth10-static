@@ -80,9 +80,7 @@ def main():
     args = parser.parse_args()
     public = args.public_directory.resolve()
     path = public / 'owner-confirmation.json'
-    if not path.exists():
-        return
-    code = json.loads(path.read_text()).get('code')
+    code = json.loads(path.read_text()).get('code') if path.exists() else 'GROWTH10'
     if code not in {'GROWTH10', 'VIP10'}:
         raise ValueError('invalid_owner_confirmation_code')
     confirmation = load_owner_confirmation(public, code)
