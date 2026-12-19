@@ -1,3 +1,4 @@
+import {normalizeSubmission} from './date-intake.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -9,9 +10,10 @@ export function publishOwnerAttestedCheckout(root, inputs, context) {
   if (!inputs || Object.keys(inputs).sort().join(',') !== 'checkout_confirmed,code,verification_date'
       || inputs.code !== 'GROWTH10' || inputs.checkout_confirmed !== true) throw Error('same_code_success_confirmation_required');
   const date = inputs.verification_date;
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
-      || new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date
-      || date > new Date(context.now || Date.now()).toISOString().slice(0, 10)) throw Error('valid_nonfuture_date_required');
+  const submission = normalizeSubmission({code:inputs.code, checkoutConfirmed:true,
+    verificationDate:date, datePrecision:'date', dateConvention:context.dateConvention ?? 'UTC',
+    ownerAuthorizationRef:context.actor}, {receivedAt:new Date(context.now ?? Date.now()).toISOString()});
+  if (submission.disposition !== 'accepted') throw Error('valid_nonfuture_date_required');
   const publicRoot = path.resolve(root, 'public');
   if (fs.readFileSync(path.join(publicRoot, 'CNAME'), 'utf8').trim() !== 'growthguysgrowth10.ca') throw Error('same_site_required');
   const reference = 'growth10-checkout-date-' + date.replaceAll('-', '');
@@ -42,6 +44,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     verification_date: process.env.VERIFICATION_DATE,
     checkout_confirmed: process.env.CHECKOUT_CONFIRMED === 'true'
   }, { actions: process.env.GITHUB_ACTIONS, actor: process.env.GITHUB_ACTOR, ref: process.env.GITHUB_REF,
-    repository: process.env.GITHUB_REPOSITORY });
+    dateConvention:process.env.DATE_CONVENTION, repository: process.env.GITHUB_REPOSITORY });
   console.log(JSON.stringify({ changed: result.changed, record_reference: result.record.record_reference }));
 }

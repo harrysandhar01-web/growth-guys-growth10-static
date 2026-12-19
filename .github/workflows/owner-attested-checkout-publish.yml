@@ -10,6 +10,12 @@ on:
         type: string
         required: true
         description: Actual successful checkout date (YYYY-MM-DD)
+      date_convention:
+        description: Calendar used for the supplied checkout date
+        type: choice
+        required: false
+        default: UTC
+        options: [UTC, America/Toronto, America/Vancouver]
       checkout_confirmed:
         type: boolean
         required: true
@@ -26,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      actions: read
       contents: write
       pages: write
       id-token: write
@@ -40,14 +47,19 @@ jobs:
         with:
           node-version: '22'
       - name: Test authenticated input, duplicate and optional-image policy offline
-        run: node --test scripts/test-owner-attested-checkout.mjs scripts/test-daily-review-guide.mjs
+        run: node --test scripts/test-date-intake.mjs scripts/test-owner-attested-checkout.mjs scripts/test-daily-review-guide.mjs
       - name: Accept authenticated same-code checkout date
         id: acceptance
         env:
           CHECKOUT_CODE: ${{ inputs.code }}
+          GH_TOKEN: ${{ github.token }}
+          DATE_CONVENTION: ${{ inputs.date_convention || 'UTC' }}
           VERIFICATION_DATE: ${{ inputs.verification_date }}
           CHECKOUT_CONFIRMED: ${{ inputs.checkout_confirmed }}
-        run: node scripts/publish-owner-attested-checkout.mjs
+        run: |
+          export RECEIVED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          node scripts/record-date-intake.mjs
+          node scripts/publish-owner-attested-checkout.mjs
       - name: Project code and date without inventing commercial evidence
         id: projection
         run: |
@@ -104,6 +116,7 @@ jobs:
         with:
           name: growth10-checkout-publication-${{ github.run_id }}
           path: |
+            private-date-intake.json
             owner-checkout-readback-receipt.json
             pages-deploy-receipt.json
             deployment-readback-receipt.json
