@@ -1,11 +1,11 @@
 {
-  "latest": "growth10-checkout-20261216052300-49726806857",
+  "latest": "growth10-checkout-20261219040401-50445435719",
   "profile": "growth10",
   "code": "GROWTH10",
-  "observedAt": "2026-12-16T05:23:00.000Z",
-  "submittedAt": "2026-12-16T05:29:25.868Z",
+  "observedAt": "2026-12-19T04:04:01.950Z",
+  "submittedAt": "2026-12-19T04:50:45.451Z",
   "mode": "new",
-  "previousReference": "growth10-owner-20261215090800-49497451840",
-  "evidenceEventKey": "manual-9b06c29132591e4b20c7c749e48266f07b33c775e0bc63461c167e7c2f215051",
+  "previousReference": "growth10-checkout-20261216052300-49726806857",
+  "evidenceEventKey": "manual-2b9c6b4710acde1219550d5f174859bc4f30369250af1a7bffc75c2eda745382",
   "publicationPhase": "published"
 }

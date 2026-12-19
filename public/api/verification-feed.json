@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261219040401-50445435719",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/",
+      "title": "GROWTH10: 10% code discount verified December 19, 2026",
+      "date_published": "2026-12-19T04:04:01.950Z",
+      "date_modified": "2026-12-19T04:50:45.451Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $4.50 off the CAD $45.00 AHK-Cu100mg - Single vial. The merchant displayed a total of CAD $52.40, including CAD $20.00 shipping and a separate CAD $8.10 Bitcoin discount. Checked before payment.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261216052300-49726806857",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/",
       "title": "GROWTH10: 10% code discount verified December 16, 2026",
