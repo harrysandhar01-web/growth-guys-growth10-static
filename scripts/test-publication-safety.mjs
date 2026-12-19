@@ -57,8 +57,16 @@ test('historical and new operational audits are excluded only from deployment', 
   assert.deepEqual(fs.readFileSync(path.join(root, historical)), before);
   assert.deepEqual(fs.readFileSync(path.join(deploy, current.evidence_url.slice(1))), fs.readFileSync(path.join(root, current.evidence_url.slice(1))));
   const deployed = JSON.parse(fs.readFileSync(path.join(deploy, 'api/current-record.json')));
-  assert.equal(deployed.record_reference, current.record_reference);
-  assert.equal(deployed.observed_at, current.observed_at);
+  const status = path.join(root, 'checkout-status.json');
+  if (fs.existsSync(status)) {
+    assert.deepEqual(deployed, JSON.parse(fs.readFileSync(status)));
+    assert.equal(deployed.timestamp_precision, 'date');
+    assert.ok(!Object.hasOwn(deployed, 'observed_at'));
+  } else {
+    assert.equal(deployed.record_reference, current.record_reference);
+    assert.equal(deployed.observed_at, current.observed_at);
+  }
+  assert.deepEqual(fs.readFileSync(path.join(root, 'api/current-record.json')), original);
   assert.equal(fs.existsSync(path.join(deploy, 'owner-publication-state.json')), false);
   assert.equal(fs.existsSync(path.join(root, 'owner-publication-state.json')), true);
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json')));
