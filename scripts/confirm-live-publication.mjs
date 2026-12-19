@@ -275,8 +275,13 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   const html = route => bodies.get(route)?.toString('utf8') || '';
   const json = route => { try { return JSON.parse(bodies.get(route)?.toString('utf8') || 'null'); } catch { return null; } };
   const attestation = fs.existsSync(path.join(publicRoot, 'checkout-status.json')) ? JSON.parse(fs.readFileSync(path.join(publicRoot, 'checkout-status.json'))) : null;
-  const current = attestation ? json('/api/commercial-record.json') : json('/api/current-record.json');
-  if (attestation) { const live = json('/api/current-record.json'); check(stableJson(live) === stableJson(attestation), '/api/current-record.json', 'latest attestation mismatch'); }
+  const dateOnly = attestation?.timestamp_precision === 'date' && !attestation.observed_at;
+  const current = dateOnly ? json('/api/commercial-record.json') : json('/api/current-record.json');
+  if (attestation && !dateOnly) {
+    const live = json('/checkout-status.json');
+    check(stableJson(live) === stableJson({...current,status:'Verified at Checkout'}), '/checkout-status.json', 'commercial checkout status mismatch');
+  }
+  if (dateOnly) { const live = json('/api/current-record.json'); check(stableJson(live) === stableJson(attestation), '/api/current-record.json', 'latest attestation mismatch'); }
   const record = json(`${recordDir}record.json`);
   const feed = json('/verification-feed.json');
   for (const [route, value] of [['/api/current-record.json', current], [`${recordDir}record.json`, record], ['/verification-feed.json', feed]]) {
@@ -290,7 +295,7 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   for (const [route, projection] of [['/api/current-record.json', current], [`${recordDir}record.json`, record]]) {
     if (!projection) continue;
     for (const field of privateFields) check(!Object.hasOwn(projection, field), route, `private projection field exposed: ${field}`);
-    for (const field of ['code', 'record_reference', 'observed_at', 'product_name', 'total_cad', 'evidence_url']) {
+    for (const field of ['code', 'record_reference', 'observed_at', 'observed_timezone', 'verification_date', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'shipping_cad', 'bitcoin_adjustment_cad', 'currency_fee_discount_cad', 'payment_method', 'total_cad', 'evidence_url']) {
       check(projection[field] === expected[field], route, `record field mismatch: ${field}`);
     }
   }

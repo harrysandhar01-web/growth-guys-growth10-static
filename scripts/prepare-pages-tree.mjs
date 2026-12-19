@@ -75,7 +75,7 @@ console.log(execFileSync('python3', ['-B', instrumentationHelper,
   '--public-dir', destination], { encoding: 'utf8' }).trim());
 
 // Keep provenance in the accepted source records, but never ship operational IDs
-// or source fingerprints in public JSON projections.
+// or private source paths and digests in public JSON projections. Safe commercial facts remain.
 const privateProjectionFields = new Set([
   'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
   'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
@@ -84,8 +84,8 @@ const privateProjectionFields = new Set([
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
-  'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
-  'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad',
+  'payment_state', 'paymentState', 'timestamp_uncertainty',
+  'method', 'scope', 'tax_scope',
   'evidenceEventKey', 'previousReference', 'publicationPhase', 'submittedAt',
   'ownerConfirmed', 'ownerConfirmedAt', 'owner_publication_request', 'private_capture_receipt',
   'private_capture_receipt_sha256', 'acceptance_source_revision', 'acceptance_workflow_run_id'

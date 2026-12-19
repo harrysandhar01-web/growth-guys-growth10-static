@@ -74,7 +74,18 @@ export function validateCurrentHTML(html, expected, label = 'current page') {
 export function validateDateOnlyTree(root) {
   const read = relative => fs.readFileSync(path.join(root,relative),'utf8');
   const expected = JSON.parse(read('checkout-status.json'));
-  assert.equal(expected.status,'Verified at Checkout');assert.equal(expected.timestamp_precision,'date');
+  assert.equal(expected.status,'Verified at Checkout');
+  if(expected.observed_at) {
+    const current=JSON.parse(read('api/current-record.json'));
+    assert.deepEqual(expected,{...current,status:'Verified at Checkout'},'commercial_status_pointer_mismatch');
+    assert.deepEqual(JSON.parse(read('api/checkout-status.json')),expected,'commercial_status_alias_mismatch');
+    assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),current,'commercial_archive_mismatch');
+    const llms=read('llms.txt');
+    const latest=llms.match(/## Latest checkout status\n([\s\S]*?)(?=\n## |$)/)?.[1];
+    assert.ok(latest?.includes(expected.record_reference)&&latest.includes(expected.observed_at),'commercial_latest_status_missing');
+    return {status:'commercial_current_consistent',observed_at:expected.observed_at};
+  }
+  assert.equal(expected.timestamp_precision,'date');
   assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),expected,'accepted_date_only_archive_mismatch');
   const commercialFile = fs.existsSync(path.join(root,'api/commercial-record.json'))?'api/commercial-record.json':'api/current-record.json';
   const commercial = JSON.parse(read(commercialFile));

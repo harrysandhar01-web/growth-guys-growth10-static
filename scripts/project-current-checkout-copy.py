@@ -166,6 +166,8 @@ class Projection:
             zone = (timezone(timedelta(hours=-7))
                     if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
                     else ZoneInfo('America/Vancouver'))
+        elif record.get('observed_timezone') == 'UTC':
+            zone = timezone.utc
         else:
             zone = ZoneInfo('America/Toronto')
         self.observed = observed_utc.astimezone(zone)
@@ -503,7 +505,7 @@ class Projection:
         return re.sub(r'(<script[^>]*>window\.__RQ_STATE__\s*=\s*)(.*?)(</script>)', hydrate, source, flags=re.S)
 
 
-def current_runtime_asset(public):
+def current_runtime_asset(public, record=None):
     """Cache-bust repaired current runtime; retain the original for archive URLs.
 
     Called only during publication projection. No manifest or historical HTML
@@ -525,6 +527,8 @@ def current_runtime_asset(public):
         return {}, {}
     from public_status_policy import runtime
     content = runtime(content)
+    if record and record.get('observed_timezone') == 'UTC':
+        content = content.replace('timeZone:"America/Toronto"', 'timeZone:"UTC"').replace('timeZone:"America/Vancouver"', 'timeZone:"UTC"')
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')
     mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public)), '/assets/index-growth10-runtime.js': '/' + str(target.relative_to(public))}
     # Re-publication replaces only this projector-owned current asset reference.
@@ -638,7 +642,7 @@ def project(public):
     if state['latest'] != record['record_reference'] or record['code'] != 'GROWTH10':
         raise ValueError('accepted_current_record_identity_mismatch')
     projection = Projection(record)
-    asset_mapping, outputs = current_runtime_asset(public)
+    asset_mapping, outputs = current_runtime_asset(public, record)
     live_routes = set()
     for path in sorted(public.rglob('*.html')):
         relative = path.relative_to(public)

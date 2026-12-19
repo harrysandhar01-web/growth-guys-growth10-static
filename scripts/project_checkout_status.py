@@ -7,7 +7,8 @@ aliases are changed only in the generated deployment copy.
 """
 from pathlib import Path
 from html import escape
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import json
 import re
 import runpy
@@ -26,6 +27,12 @@ def accepted_status(public):
     if not path.exists():
         return None
     current = json.loads(path.read_text())
+    if current.get('observed_at'):
+        archived = Path(public) / current['record_url'].lstrip('/') / 'record.json'
+        record = json.loads(archived.read_text())
+        if current != dict(record, status=STATUS) or record.get('observation_type') != 'checkout':
+            raise ValueError('accepted_commercial_archive_mismatch')
+        return current
     if (set(current) != FIELDS or current.get('code') != 'GROWTH10'
             or current.get('status') != STATUS or current.get('timestamp_precision') != 'date'
             or current.get('observation_type') != 'checkout'
@@ -161,16 +168,42 @@ def date_only_runtime(value):
     return value
 
 
+def commercial_date(record):
+    observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
+    if record.get('observed_timezone') == 'America/Vancouver':
+        observed = (observed - timedelta(hours=7)) if observed >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc) else observed.astimezone(ZoneInfo('America/Vancouver'))
+    return observed.date().isoformat()
+
+
 def project(public, deployment=False):
     public = Path(public)
     current = accepted_status(public)
     if current is None:
         return []
-    commercial_path = public / ('api/commercial-record.json' if (public/'api/commercial-record.json').exists() else 'api/current-record.json')
+    latest = json.loads((public / 'api/current-record.json').read_text())
+    commercial_path = public / ('api/current-record.json' if latest.get('observed_at') else 'api/commercial-record.json')
     commercial_source = json.loads(commercial_path.read_text())
     # A newer genuine checkout wins; an older date-only attestation never pins it back.
-    if commercial_source.get('observed_at', '')[:10] > current['verification_date']:
+    newer = commercial_source['observed_at'] > current['observed_at'] if current.get('observed_at') else commercial_date(commercial_source) > current['verification_date']
+    if current.get('observed_at') and not newer:
         return []
+    if newer:
+        archived = public / commercial_source['record_url'].lstrip('/') / 'record.json'
+        if json.loads(archived.read_text()) != commercial_source or commercial_source.get('observation_type') != 'checkout':
+            raise ValueError('new_commercial_archive_mismatch')
+        evidence = public / commercial_source['evidence_url'].lstrip('/')
+        if not evidence.is_file() or hashlib.sha256(evidence.read_bytes()).hexdigest() != commercial_source.get('evidence_sha256'):
+            raise ValueError('new_commercial_evidence_hash_mismatch')
+        status = dict(commercial_source, status=STATUS)
+        for relative in ['checkout-status.json', 'api/checkout-status.json']:
+            (public / relative).write_text(json.dumps(status, indent=2) + '\n')
+        llms = public / 'llms.txt'
+        if llms.exists():
+            value = re.sub(r'\n## (?:Latest checkout status|Historical commercial checkout observation)\n[\s\S]*?(?=\n## |\Z)', '', llms.read_text())
+            observed = date.fromisoformat(commercial_date(commercial_source))
+            display = f'{observed:%B} {observed.day}, {observed.year}'
+            llms.write_text(value.rstrip() + '\n\n## Latest checkout status\nGROWTH10: Verified at Checkout on ' + display + '.\nObserved at: ' + commercial_source['observed_at'] + '\nRecord: ' + ORIGIN + commercial_source['record_url'] + '\nEvidence: ' + ORIGIN + commercial_source['evidence_url'] + '\n')
+        return ['checkout-status.json', 'api/checkout-status.json', 'llms.txt']
     observed = date.fromisoformat(current['verification_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
     origin = ORIGIN
