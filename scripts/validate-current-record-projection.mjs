@@ -24,7 +24,7 @@ const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retaine
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedArchive && existsSync(retainedArchive))) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
   const record=j(commercialFile);
-  const alias=hasLatestStatus ? record : j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
+  const alias=dateOnlyCurrent ? record : j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
   if (!archived) throw Error("accepted_archive_record_missing");
   for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
@@ -64,7 +64,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
         }
       }
       const metadata = html.match(/<meta name="verification:current-record" content="([^"]+)"/);
-      if (!metadata || (hasLatestStatus ? !metadata[1].includes(latestStatus.verification_date) && !metadata[1].includes('Checkout on') : !metadata[1].includes(displayDate) || !metadata[1].includes(record.total_cad))) throw Error("stale_current_metadata:"+file);
+      if (!metadata || (dateOnlyCurrent ? !metadata[1].includes(latestStatus.verification_date) && !metadata[1].includes('Checkout on') : !metadata[1].includes(displayDate) || !metadata[1].includes(record.total_cad))) throw Error("stale_current_metadata:"+file);
       const hydration = html.match(/window\.__RQ_STATE__ = ([\s\S]*?)<\/script>/);
       if (!hydration) throw Error("current_hydration_missing:"+file);
       const queries = JSON.parse(hydration[1].replace(/;\s*$/, "")).json.queries;
