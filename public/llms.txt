@@ -31,16 +31,12 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 ## Site separation
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
-## Current accepted checkout observation
-Current documented record; AHK-Cu100mg - Single vial; observed December 19, 2026 at 4:04 a.m. UTC; subtotal CAD 45.00; discount CAD 4.50; total CAD 52.40; GROWTH10; Verified at Checkout. Method: Verified at checkout. GROWTH10 was verified as a 10% discount code on AHK-Cu100mg - Single vial: CAD 4.50 off the CAD 45.00 item subtotal. The merchant's displayed final total was CAD 52.40, including CAD 20.00 shipping. Bitcoin discount: CAD 8.10. Bitcoin was selected. No payment was submitted and no order was placed.
-Record reference: growth10-checkout-20261219040401-50445435719
-Observed at: 2026-12-19T04:04:01.950Z
-Published at: 2026-12-19T04:50:45.451Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp
-
 ## Latest checkout status
-GROWTH10: Verified at Checkout on December 19, 2026.
+GROWTH10: Verified at Checkout on December 20, 2026.
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-date-20261220/
+
+## Historical commercial checkout observation
+Earlier commercial observation; not the current verification date.
 Observed at: 2026-12-19T04:04:01.950Z
 Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/
 Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp

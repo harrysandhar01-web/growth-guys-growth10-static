@@ -2,12 +2,41 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-checkout-20261216052300-49726806857",
-  "current_observed_at": "2026-12-16T05:23:00.000Z",
+  "current_record_reference": "growth10-checkout-20261219040401-50445435719",
+  "current_observed_at": "2026-12-19T04:04:01.950Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 77,
+  "record_count": 81,
   "records": [
+    {
+      "record_reference": "growth10-checkout-20261219040401-50445435719",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/",
+      "observed_at": "2026-12-19T04:04:01.950Z",
+      "published_at": "2026-12-19T04:50:45.451Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-678a0054cbfa07f3f9d39410",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-678a0054cbfa07f3f9d39410/",
+      "observed_at": "2026-12-17T08:29:00.000Z",
+      "published_at": "2026-12-17T08:44:20.474Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "observed_on": "2026-12-17",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-17-growth10-tirzepatide/growth10-cart-original.jpg"
+      ]
+    },
     {
       "record_reference": "growth10-checkout-20261216052300-49726806857",
       "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/",
@@ -15,8 +44,8 @@
       "published_at": "2026-12-16T05:29:25.868Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg"
       ]
@@ -32,19 +61,6 @@
       "current": false,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg"
-      ]
-    },
-    {
-      "record_reference": "growth10-cart-4509499a3773f54a4408394b",
-      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
-      "observed_at": "2026-12-13T09:04:02.856Z",
-      "published_at": "2026-12-13T09:04:02.856Z",
-      "source_status": "Cart observation",
-      "observation_scope": "cart",
-      "record_source": "existing_public_record",
-      "current": false,
-      "evidence_urls": [
-        "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg"
       ]
     },
     {
@@ -69,6 +85,9 @@
       "observation_scope": "cart",
       "record_source": "existing_public_record",
       "current": false,
+      "observed_on": "2026-12-10",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-09-growth10-hcg/growth10-cart.jpg"
       ]
@@ -122,6 +141,9 @@
       "observation_scope": "cart",
       "record_source": "existing_public_record",
       "current": false,
+      "observed_on": "2026-12-06",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-06-growth10-hmg-75iu/23698.jpg"
       ]
@@ -152,19 +174,6 @@
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
         "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
-      ]
-    },
-    {
-      "record_reference": "growth10-cart-4086648c4645ec9b223e84ef",
-      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4086648c4645ec9b223e84ef/",
-      "observed_at": "2026-12-02T13:11:03.670Z",
-      "published_at": "2026-12-02T13:11:03.670Z",
-      "source_status": "Cart observation",
-      "observation_scope": "cart",
-      "record_source": "existing_public_record",
-      "current": false,
-      "evidence_urls": [
-        "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg"
       ]
     },
     {
@@ -947,6 +956,70 @@
       "record_source": "existing_public_verification_feed",
       "current": false,
       "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-cart-3dce498c9096f1e132b86d94",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-3dce498c9096f1e132b86d94/",
+      "observed_at": null,
+      "published_at": "2026-12-20T09:42:16.582Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "observed_on": "2026-12-20",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/manual-cart-20261220-growth10/original.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4086648c4645ec9b223e84ef",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4086648c4645ec9b223e84ef/",
+      "observed_at": null,
+      "published_at": "2026-12-02T13:11:03.670Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "observed_on": "2026-12-02",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4509499a3773f54a4408394b",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
+      "observed_at": null,
+      "published_at": "2026-12-13T09:04:02.856Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "observed_on": "2026-12-13",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-bf475901928cba74a7f8b227",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-bf475901928cba74a7f8b227/",
+      "observed_at": null,
+      "published_at": "2026-12-18T05:33:45.139Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "observed_on": "2026-12-18",
+      "timestamp_precision": "date",
+      "observed_timezone": "America/Toronto",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/manual-cart-20261218-growth10/original.jpg"
+      ]
     }
   ]
 }
