@@ -4,6 +4,8 @@
 import hashlib
 import importlib.util
 import json
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime, format_datetime
 from pathlib import Path
 import re
 import shutil
@@ -34,6 +36,33 @@ TAIL = (b'\r\n<p>GROWTH10 Verified at checkout 2026-12-04 CAD 42.00</p>'
 def hashes(root):
     return {p.relative_to(root).as_posix(): helper.sha256(p.read_bytes())
             for p in root.rglob('*') if p.is_file()}
+
+
+def prepared_hashes(case, root, started, finished):
+    """Normalize only validated build-clock fields; retain all other bytes."""
+    result = hashes(root)
+    raw = (root / 'deployment-manifest.json').read_bytes()
+    manifest = json.loads(raw)
+    built = manifest['generatedAt']
+    case.assertRegex(built, r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}Z$')
+    instant = datetime.fromisoformat(built.replace('Z', '+00:00'))
+    case.assertLessEqual(started, instant)
+    case.assertLessEqual(instant, finished)
+    case.assertEqual(manifest['canonicalSnapshot']['generatedAt'], built)
+
+    def normalize(match):
+        case.assertEqual(match[2].decode(), built)
+        return match[1] + b'"BUILD_TIME"'
+
+    normalized, count = re.subn(rb'("generatedAt"\s*:\s*)"([^"]+)"', normalize, raw)
+    case.assertEqual(count, 2)
+    result['deployment-manifest.json'] = helper.sha256(normalized)
+    feed = (root / 'feed.xml').read_bytes()
+    dates = list(re.finditer(rb'<lastBuildDate>([^<]+)</lastBuildDate>', feed))
+    case.assertEqual(len(dates), 1)
+    case.assertEqual(parsedate_to_datetime(dates[0][1].decode()), instant.replace(microsecond=0))
+    result['feed.xml'] = helper.sha256(feed.replace(dates[0][0], b'<lastBuildDate>BUILD_TIME</lastBuildDate>', 1))
+    return result
 
 
 def fixture(root, block=BLOCK):
@@ -225,7 +254,9 @@ class InstrumentationTests(unittest.TestCase):
             before = hashes(source)
             prepared = root / 'prepared'
             command = ['node', str(REPO / 'scripts/prepare-pages-tree.mjs'), str(source), str(prepared)]
+            started = datetime.now(timezone.utc)
             first = subprocess.run(command, cwd=REPO, capture_output=True, text=True)
+            finished = datetime.now(timezone.utc)
             self.assertEqual(first.returncode, 0, first.stderr)
             self.assertEqual(hashes(source), before)
             for relative in helper.CURRENT_ROUTES:
@@ -233,11 +264,53 @@ class InstrumentationTests(unittest.TestCase):
                 self.assertEqual(helper.strip_instrumentation(raw), (raw, 0))
                 self.assertIn(b'window.__RQ_STATE__', raw)
                 self.assertIn(b'application/ld+json', raw)
-            first_hashes = hashes(prepared)
+            first_hashes = prepared_hashes(self, prepared, started, finished)
+            started = datetime.now(timezone.utc)
             second = subprocess.run(command, cwd=REPO, capture_output=True, text=True)
+            finished = datetime.now(timezone.utc)
             self.assertEqual(second.returncode, 0, second.stderr)
-            self.assertEqual(hashes(prepared), first_hashes)
+            self.assertEqual(prepared_hashes(self, prepared, started, finished), first_hashes)
             self.assertEqual(hashes(source), before)
+
+    def test_build_clock_normalization_never_hides_record_or_feed_drift(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            start = datetime(2000, 1, 1, tzinfo=timezone.utc)
+            end = start.replace(second=2)
+
+            def write(second, observed='1999-12-31', title='original'):
+                instant = start.replace(second=second)
+                built = instant.isoformat(timespec='microseconds').replace('+00:00', 'Z')
+                (root / 'deployment-manifest.json').write_text(json.dumps({
+                    'generatedAt': built, 'canonicalSnapshot': {'generatedAt': built},
+                    'observed_at': observed}))
+                (root / 'feed.xml').write_text('<rss><channel><lastBuildDate>'
+                    + format_datetime(instant, usegmt=True) + '</lastBuildDate><item><title>'
+                    + title + '</title><pubDate>Fri, 31 Dec 1999 00:00:00 GMT</pubDate></item></channel></rss>')
+
+            write(0)
+            before = prepared_hashes(self, root, start, end)
+            write(1)
+            self.assertEqual(prepared_hashes(self, root, start, end), before)
+            write(1, observed='1999-12-30')
+            self.assertNotEqual(prepared_hashes(self, root, start, end), before)
+            write(1, title='changed')
+            self.assertNotEqual(prepared_hashes(self, root, start, end), before)
+            write(3)
+            with self.assertRaises(AssertionError):
+                prepared_hashes(self, root, start, end)
+            write(1)
+            file = root / 'deployment-manifest.json'
+            manifest = json.loads(file.read_text())
+            manifest['canonicalSnapshot']['generatedAt'] = '2000-01-01T00:00:00.000000Z'
+            file.write_text(json.dumps(manifest))
+            with self.assertRaises(AssertionError):
+                prepared_hashes(self, root, start, end)
+            write(1)
+            file = root / 'feed.xml'
+            file.write_text(file.read_text().replace('00:00:01', '00:00:00'))
+            with self.assertRaises(AssertionError):
+                prepared_hashes(self, root, start, end)
 
     def test_preparation_invalid_original_source_refuses_before_destination_writes(self):
         with tempfile.TemporaryDirectory() as directory:
