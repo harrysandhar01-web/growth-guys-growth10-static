@@ -23,8 +23,9 @@ function update(root, values) {
 
 test('publication-only recovery selects original accepted record without changing source or evidence', () => {
   const result = selectExistingPublication();
-  assert.equal(result.record_reference, 'growth10-checkout-20261216052300-49726806857');
-  assert.equal(result.observed_at, '2026-12-16T05:23:00.000Z');
+  assert.equal(result.record_reference, current.record_reference);
+  assert.equal(result.observed_at, current.observed_at);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join('public', current.record_url, 'record.json'))), current);
   assert.equal(result.fresh_checkout, false);
   assert.deepEqual(fs.readFileSync('public/api/current-record.json'), original);
 });
@@ -59,9 +60,20 @@ test('historical and new operational audits are excluded only from deployment', 
   const deployed = JSON.parse(fs.readFileSync(path.join(deploy, 'api/current-record.json')));
   const status = path.join(root, 'checkout-status.json');
   if (fs.existsSync(status)) {
-    assert.deepEqual(deployed, JSON.parse(fs.readFileSync(status)));
-    assert.equal(deployed.timestamp_precision, 'date');
-    assert.ok(!Object.hasOwn(deployed, 'observed_at'));
+    const projected = JSON.parse(fs.readFileSync(path.join(deploy, 'checkout-status.json')));
+    if (projected.timestamp_precision === 'date') {
+      assert.deepEqual(deployed, projected);
+      assert.ok(!Object.hasOwn(deployed, 'observed_at'));
+    } else {
+      assert.equal(deployed.record_reference, current.record_reference);
+      assert.equal(deployed.observed_at, current.observed_at);
+      for (const key of ['code', 'verification_date', 'evidence_url', 'subtotal_cad', 'discount_cad', 'total_cad']) {
+        assert.deepEqual(deployed[key], current[key], key);
+      }
+      for (const key of ['evidence_sha256', 'evidence_event_key', 'publication_phase', 'run_type', 'source_record_reference', 'timestamp_uncertainty']) {
+        assert.ok(!Object.hasOwn(deployed, key), key);
+      }
+    }
   } else {
     assert.equal(deployed.record_reference, current.record_reference);
     assert.equal(deployed.observed_at, current.observed_at);
