@@ -12,6 +12,26 @@ record = json.loads((DIR / ('api/commercial-record.json' if (DIR / 'api/commerci
 source_record = json.loads(Path('public/api/current-record.json').read_text())
 home = (DIR / 'index.html').read_text()
 
+status_path = DIR / 'checkout-status.json'
+status = json.loads(status_path.read_text()) if status_path.exists() else None
+if status and status.get('timestamp_precision') == 'date' and not status.get('observed_at'):
+    from project_checkout_status import accepted_status
+    assert accepted_status(DIR) == status
+    assert status['record_reference'] in home and status['verification_date'] in home
+    assert 'class="current-projection-card"' not in home
+    assert 'Tesamorelin 10 mg' in home and 'GROWTH10: $9.00 CAD off (10%)' in home
+    assert len(re.findall(r'<h1\b', home)) == 1
+    assert (DIR / source_record['record_url'].lstrip('/') / 'record.json').is_file()
+    assert (DIR / source_record['evidence_url'].lstrip('/')).is_file()
+    for route in ('growth-guys-hgh-discount-code-growth10', 'growth-guys-discount-promo-coupon-evidence'):
+        assert (DIR / 'guides' / route / 'index.html').read_text().count('<a href="/">main GROWTH10 promo code page</a>') == 1
+    if len(sys.argv) > 2:
+        deploy = Path(sys.argv[2])
+        assert json.loads((deploy / 'api/current-record.json').read_text()) == status
+        assert (deploy / source_record['evidence_url'].lstrip('/')).read_bytes() == (DIR / source_record['evidence_url'].lstrip('/')).read_bytes()
+    print('GROWTH10 date-only current proof, separate coupon example, original history and guide links passed')
+    sys.exit(0)
+
 
 def section(html, marker):
     match = re.search(r'<section\b[^>]*' + marker + r'[^>]*>.*?</section>', html, re.S)

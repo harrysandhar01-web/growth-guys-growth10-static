@@ -22,7 +22,7 @@ const local = value => {
 };
 const validId = value => typeof value==='string' && value.startsWith(code.toLowerCase()+'-') && /^[a-z0-9_-]+$/i.test(value);
 const timestamp = value => typeof value==='string' && Number.isFinite(Date.parse(value)) ? value : null;
-function add({id,url,observed,published,status,scope,evidence,source,hash,event}){
+function add({id,url,observed,observedOn,precision,timezone,published,status,scope,evidence,source,hash,event}){
   if(!validId(id)) return;
   const route=local(url);
   if(!route || !/^\/(?:owner-records|verification-archive)\//.test(route))return;
@@ -34,13 +34,14 @@ function add({id,url,observed,published,status,scope,evidence,source,hash,event}
   }
   if(hash && /^[a-f0-9]{64}$/.test(hash))row.declared_sha256=hash;
   if(event && typeof event==='string')row.event_key=event;
-  if(old){row.evidence=[...new Set([...old.evidence,...row.evidence])];row.observed_at??=old.observed_at;row.published_at??=old.published_at;row.observation_scope??=old.observation_scope;row.source_status??=old.source_status;}
+  if(old){row.evidence=[...new Set([...old.evidence,...row.evidence])];if(observed===undefined)row.observed_at=old.observed_at;row.published_at??=old.published_at;row.observation_scope??=old.observation_scope;row.source_status??=old.source_status;}
+  if(observedOn){row.observed_on=observedOn;row.timestamp_precision=precision||'date';row.observed_timezone=timezone||'UTC';}
   refs.set(id,row);
 }
 for(const r of feed.records||feed.items||[]){
   if(r.code&&r.code!==code)continue;
   if(feed.records && r.status!=='accepted')continue;
-  add({id:r.recordReference||r.id,url:r.recordUrl||r.url,observed:r.checkedAt||r.date_published,published:r.date_modified,status:r.status||'listed_in_existing_verification_feed',scope:r.recordType,evidence:[r.evidenceUrl,...(r.attachments||[]).map(a=>a.url)],source:'existing_public_verification_feed'});
+  add({id:r.recordReference||r.id,url:r.recordUrl||r.url,observed:Object.hasOwn(r,'_observed_at')?r._observed_at:r.checkedAt||(r._observed_on?null:r.date_published),observedOn:r._observed_on,timezone:r._observed_timezone,published:r.date_modified||r.date_published,status:r.status||'listed_in_existing_verification_feed',scope:r.recordType,evidence:[r.evidenceUrl,...(r.attachments||[]).map(a=>a.url)],source:'existing_public_verification_feed'});
 }
 const ownerDir=path.join(root,'owner-records');
 for(const dir of fs.readdirSync(ownerDir,{withFileTypes:true})){
@@ -48,7 +49,7 @@ for(const dir of fs.readdirSync(ownerDir,{withFileTypes:true})){
   try {
     const r=read('owner-records/'+dir.name+'/record.json');
     if(r.code!==code||r.record_reference!==dir.name||!refs.has(dir.name)&&dir.name!==current.record_reference)continue;
-    add({id:r.record_reference,url:r.record_url||'/owner-records/'+dir.name+'/',observed:r.observed_at,published:r.published_at,status:r.status,scope:r.observation_type||r.scope,evidence:[r.evidence_url,r.source_excerpt_url],source:'existing_public_record',hash:r.evidence_sha256,event:r.evidence_event_key});
+    add({id:r.record_reference,url:r.record_url||'/owner-records/'+dir.name+'/',observed:r.observed_at,observedOn:r.observed_on||r.verification_date,precision:r.timestamp_precision,timezone:r.observed_timezone,published:r.published_at,status:r.status,scope:r.observation_type||r.scope,evidence:[r.evidence_url,r.source_excerpt_url],source:'existing_public_record',hash:r.evidence_sha256,event:r.evidence_event_key});
   }catch(e){console.warn('Existing archive could not be read: '+dir.name);}
 }
 add({id:current.record_reference,url:current.record_url,observed:current.observed_at,published:current.published_at,status:current.status,scope:current.observation_type||current.scope,evidence:[current.evidence_url,current.source_excerpt_url],source:'existing_current_record',hash:current.evidence_sha256,event:current.evidence_event_key});

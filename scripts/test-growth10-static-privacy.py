@@ -89,7 +89,11 @@ def fixtures():
     current = data['json']['queries'][0]['state']['data']
     assert current['lineItems'] == [{'productName': 'fixture', 'quantity': 3}], current['lineItems']
     assert not set(current) & {'method', 'paymentMethodSelected', 'paymentMethodChanged', 'scope', 'unknownSecret'}
-    assert [current[k] for k in ['cartTotalMinor', 'discountMinor', 'shippingMinor', 'currencyFeeDiscountMinor', 'finalTotalMinor']] == [24000, 2400, 2000, 2160, 21440]
+    from decimal import Decimal
+    fields = {'cartTotalMinor':'subtotal_cad', 'discountMinor':'discount_cad', 'shippingMinor':'shipping_cad',
+              'currencyFeeDiscountMinor':'currency_fee_discount_cad', 'finalTotalMinor':'total_cad'}
+    for projected, source_key in fields.items():
+        assert current[projected] == (int(Decimal(str(record[source_key])) * 100) if record.get(source_key) is not None else None), projected
     assert data['json']['queries'][1] == hydration['json']['queries'][1]
     record['line_items'] = [{'name': 'fixture', 'quantity': 3, 'price_cad': '80.00'}]
     priced = projector.Projection(record).hydration(source)

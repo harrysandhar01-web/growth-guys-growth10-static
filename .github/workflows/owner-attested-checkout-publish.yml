@@ -47,7 +47,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test authenticated input, duplicate and optional-image policy offline
-        run: node --test scripts/test-date-intake.mjs scripts/test-owner-attested-checkout.mjs scripts/test-daily-review-guide.mjs
+        run: node --test scripts/test-date-intake.mjs scripts/test-owner-attested-checkout.mjs scripts/test-daily-review-guide.mjs scripts/test-checkout-date-synchronization.mjs
       - name: Accept authenticated same-code checkout date
         id: acceptance
         env:
@@ -63,7 +63,8 @@ jobs:
       - name: Project code and date without inventing commercial evidence
         id: projection
         run: |
-          python3 -B -c 'import sys; sys.path.insert(0,"scripts"); from public_status_policy import apply; from project_checkout_status import project; apply("public"); project("public")'
+          CHECKOUT_PUBLICATION_TIME="$(node -p 'JSON.parse(require("fs").readFileSync("private-date-intake.json")).processedAt')" python3 -B -c 'import sys; sys.path.insert(0,"scripts"); from public_status_policy import apply; from project_checkout_status import project; apply("public"); project("public")'
+          node scripts/build-public-record-indexes.mjs public
           node scripts/prepare-pages-tree.mjs public .pages-deploy
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy

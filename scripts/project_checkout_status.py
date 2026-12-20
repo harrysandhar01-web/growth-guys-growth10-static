@@ -13,6 +13,7 @@ import json
 import re
 import runpy
 import hashlib
+import os
 
 MARKER = re.compile(r'<!-- CHECKOUT_STATUS_START -->[\s\S]*?<!-- CHECKOUT_STATUS_END -->\n?')
 SCHEMA = re.compile(r'<script\b[^>]*id="checkout-status-schema"[^>]*>[\s\S]*?</script>')
@@ -20,6 +21,7 @@ FIELDS = {'code', 'status', 'verification_date', 'timestamp_precision', 'record_
 STATUS = 'Verified at Checkout'
 ORIGIN = 'https://growthguysgrowth10.ca'
 LEGACY = runpy.run_path(str(Path(__file__).with_name('project-current-checkout-copy.py')))
+synchronize = runpy.run_path(str(Path(__file__).with_name('checkout_publication_metadata.py')))['synchronize']
 
 
 def accepted_status(public):
@@ -49,17 +51,11 @@ def accepted_status(public):
 
 
 def historical_cards(html):
-    """Relabel only projector-owned commercial cards; keep amounts/images/times."""
+    """Move commercial cards behind archive links; accepted originals are untouched."""
     spans = []
     for tag, attrs, start, opening_end, closing_start, end in LEGACY['Spans'](html).elements:
         if tag == 'div' and 'current-projection-card' in attrs.get('class', '').split():
-            block = html[start:end]
-            block = block.replace('Current GROWTH10 verification', 'Historical GROWTH10 checkout observation')
-            block = block.replace('View current record', 'View historical commercial record')
-            block = re.sub(r'<div\b', '<div data-historical-commercial="true"', block, count=1) if 'data-historical-commercial=' not in block else block
-            if 'Earlier commercial observation; not the current verification date.' not in block:
-                at = block.index('>') + 1
-                block = block[:at] + '<p><strong>Earlier commercial observation; not the current verification date.</strong></p>' + block[at:]
+            block = '<div class="checkout-history-link"><a href="/verification-archive/">Historical product and coupon records</a></div>'
             spans.append((start, end, block))
     for start, end, block in sorted(spans, reverse=True):
         html = html[:start] + block + html[end:]
@@ -91,11 +87,14 @@ def current_body(html, current, display):
     # date-only verification source instead of retaining the old current date.
     html = re.sub(r'(<span class="g10-fact-label">)(Published|Verification date|Current dated record)(</span><span class="g10-fact-value">)[^<]*(</span>)',
                   lambda m: m[1] + ('Verification date' if m[2] == 'Published' else m[2]) + m[3] + display + m[4], html)
-    html = re.sub(r'(Last verified checkout result</strong>\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)
+    html = re.sub(r'(Last verified checkout result</strong>\s*)[^<]+', lambda m: m[1] + display, html)
     html = re.sub(r'(Current documented record:\s*)' + LEGACY['DISPLAY_DATE'], lambda m: m[1] + display, html)
     # When a current answer cites retained arithmetic, make its historical basis
     # explicit. Do not silently make that arithmetic part of the new date.
-    html = html.replace('Observed reduction</span>', 'Historical observed reduction</span>')
+    html = re.sub(r'<div class="g10-fact"><span class="g10-fact-label">(?:Historical observed reduction|Observed reduction)</span><span class="g10-fact-value">[^<]*</span></div>', '', html)
+    html = html.replace('Documented pre-payment cart check; no purchase was made.', 'GROWTH10 promo code')
+    html = html.replace(' · ✓ 10% item discount recorded before payment · ✓ New dates reflect confirmed checks', ' · 10% promo discount')
+    html = html.replace('Current status and current successful timestamp are published on the current documented record.', 'Current status and verification date are published on the current record.')
     html = html.replace('The latest record shows', 'The historical commercial record shows')
     html = LEGACY['restore'](html, original)
     return LEGACY['restore'](html, values)
@@ -120,7 +119,7 @@ def current_schema(html, current, description, display):
                                        {'@type': 'PropertyValue', 'name': 'Verification date', 'value': current['verification_date']}])
                 if typ == 'FAQPage':
                     for q in item.get('mainEntity', []):
-                        if re.search(r'current|still (?:work|active)', q.get('name', ''), re.I):
+                        if re.search(r'current|still (?:work|active)|what does.*GROWTH10.*do', q.get('name', ''), re.I):
                             q.setdefault('acceptedAnswer', {})['text'] = description
                 for child in item.get('@graph', []): visit(child)
         visit(data)
@@ -165,6 +164,10 @@ def date_only_runtime(value):
     value = value.replace('publishedIso:s?.toISOString()??null', 'publishedIso:window.__CHECKOUT_STATUS__?null:s?.toISOString()??null')
     value = value.replace('Current documented cart record — ', 'Current checkout record — ')
     value = value.replace('text:n.currentRecordAnswer+" Observed "+zG(new Date(n.verifiedAt))+"."', 'text:window.__CHECKOUT_STATUS__?n.currentRecordAnswer:n.currentRecordAnswer+" Observed "+zG(new Date(n.verifiedAt))+"."')
+    value = value.replace('la="Documented pre-payment cart observation; no purchase was made."', 'la="GROWTH10 promo code"')
+    value = value.replace(' · ✓ 10% reduction recorded before payment · ✓ Only qualifying observations replace the current record', ' · 10% promo discount')
+    value = value.replace('Latest documented result: 10% cart reduction before payment', 'GROWTH10: 10% promo discount')
+    value = value.replace('Current status and latest successful timestamp are published on the current documented record.', 'Current status and verification date are published on the current record.')
     return value
 
 
@@ -207,13 +210,22 @@ def project(public, deployment=False):
     observed = date.fromisoformat(current['verification_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
     origin = ORIGIN
-    description = f'GROWTH10: Verified at Checkout on {display}. Product, amount and payment details for this date are not provided. Earlier commercial evidence remains separately dated.'
+    description = f'GROWTH10: Verified at Checkout on {display}.'
+    example_path = public / 'owner-records/growth10-cart-3dce498c9096f1e132b86d94/record.json'
+    example = ''
+    if example_path.exists():
+        cart = json.loads(example_path.read_text())
+        if (cart['code'], cart['observation_type'], cart['product_name'], cart['quantity'], cart['subtotal_cad'], cart['discount_cad']) != ('GROWTH10', 'cart', 'Tesamorelin 10 mg', 1, '90.00', '9.00'):
+            raise ValueError('retained_coupon_example_mismatch')
+        example = ('<div class="coupon-example" data-example-record="' + cart['record_reference'] + '">'
+                   '<p><strong>Tesamorelin 10 mg</strong> · Quantity 1</p>'
+                   '<p>Regular price: $90.00 CAD · <strong>GROWTH10: $9.00 CAD off (10%)</strong></p></div>')
     block = ('<!-- CHECKOUT_STATUS_START --><div id="checkout-status"><p><strong>GROWTH10: Verified at Checkout</strong></p>'
              f'<p><time datetime="{observed.isoformat()}">{display}</time></p>'
              '<p>GROWTH10 is a Growth Guys promo code, discount code and coupon code. Read the <a href="/verification-archive/">dated evidence archive</a>; historical observations are not a guarantee of future eligibility.</p>'
-             '<p>No product, amount or payment details are provided for this date. Earlier commercial amounts and images belong to their separately dated records.</p>'
+             + example +
              f'<a href="{current["record_url"]}" style="min-height:48px;display:inline-flex;align-items:center">View dated checkout record</a>'
-             '<p>Earlier commercial records: <a href="/owner-records/growth10-checkout-20261207172800-47987428762/">December 7</a> · <a href="/owner-records/growth10-checkout-20261208131033-48067622177/">December 8</a> · <a href="/owner-records/growth10-checkout-20261209174300-48366610036/">December 9</a>.</p></div><!-- CHECKOUT_STATUS_END -->')
+             '<p><a href="/verification-archive/">Historical records</a></p></div><!-- CHECKOUT_STATUS_END -->')
     changed = []
     runtime_mapping = {}
     runtime_paths = set()
@@ -273,7 +285,7 @@ def project(public, deployment=False):
             changed.append(str(relative))
     record_dir = public / current['record_url'].lstrip('/')
     detail = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-              f'<title>GROWTH10 Checkout Record | {display}</title><meta name="description" content="GROWTH10: Verified at Checkout on {display}; date-only record without new commercial amounts or image.">'
+              f'<title>GROWTH10 Checkout Record | {display}</title><meta name="description" content="GROWTH10: Verified at Checkout on {display}.">'
               f'<link rel="canonical" href="{origin + current["record_url"]}"><meta property="og:url" content="{origin + current["record_url"]}"></head>'
               f'<body><h1>GROWTH10 Checkout Record</h1>{block}<p><a href="/verification-archive/">Dated record archive</a></p></body></html>\n')
     (record_dir / 'index.html').write_text(detail)
@@ -346,4 +358,5 @@ def project(public, deployment=False):
                    'Record: ' + origin + commercial_source['record_url'] + '\n'
                    'Evidence: ' + origin + commercial_source['evidence_url'] + '\n')
         llms.write_text(s.rstrip() + '\n\n## Latest checkout status\n' + description + '\nRecord: ' + origin + current['record_url'] + '\n' + history)
+    synchronize(public, current, changed, os.environ.get('CHECKOUT_PUBLICATION_TIME'), deployment)
     return changed

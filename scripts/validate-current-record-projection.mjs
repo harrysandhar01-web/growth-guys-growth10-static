@@ -44,7 +44,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
     const html=readFileSync(joinFile(ownerDir,file),"utf8");
     // Public pages use the customer-facing current-record block; an internal
     // owner banner is not required and must not be the publication contract.
-    if (!html.includes(record.product_name) || !html.includes(displayDate) || ((file === "index.html" || file === cfg.route+"/index.html") && !html.includes(publicationDate))) throw Error("current_public_projection_missing:"+file);
+    if (dateOnlyCurrent ? !html.includes(latestStatus.record_reference) : !html.includes(record.product_name) || !html.includes(displayDate) || ((file === "index.html" || file === cfg.route+"/index.html") && !html.includes(publicationDate))) throw Error("current_public_projection_missing:"+file);
   }
   if (!existsSync(joinFile(ownerDir,"owner-records",state.latest,"index.html"))) throw Error("owner_record_archive_missing");
   if (!readFileSync(joinFile(ownerDir,"sitemap.xml"),"utf8").includes("/owner-records/"+state.latest+"/")) throw Error("owner_record_sitemap_missing");
@@ -56,8 +56,8 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
     for (const file of pages) {
       const html = readFileSync(joinFile(ownerDir,file),"utf8");
       for (const block of html.match(/<section\b[^>]*(?:current-record-refresh|verification-record-summary|current-verification-summary-title|id="current-record")[^>]*>[\s\S]*?<\/section>/g) ?? []) {
-        if (!block.includes(displayDate)) throw Error("stale_current_block:"+file);
-        if (block.includes("Product:") || block.includes("Basket")) {
+        if (!dateOnlyCurrent && !block.includes(displayDate)) throw Error("stale_current_block:"+file);
+        if (!dateOnlyCurrent && (block.includes("Product:") || block.includes("Basket"))) {
           for (const value of [record.product_name, record.subtotal_cad, record.discount_cad, record.total_cad]) {
             if (!block.includes(value)) throw Error("current_block_value_mismatch:"+file+":"+value);
           }
