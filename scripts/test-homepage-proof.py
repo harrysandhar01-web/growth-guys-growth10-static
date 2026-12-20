@@ -76,7 +76,7 @@ projected = home
 for _ in range(2):
     projected = Project(source_record).body(projected, 'index.html')
     status_path = DIR / 'checkout-status.json'
-    if status_path.exists():
+    if status_path.exists() and json.loads(status_path.read_text()).get('timestamp_precision') == 'date':
         # The final projector labels retained commercial arithmetic as history.
         # Reapply that presentation after the legacy commercial-only projector,
         # rather than requiring the old current-date contradiction to survive.

@@ -27,8 +27,11 @@ test('source and a fresh isolated deployment agree without requiring a pre-exist
   assert.equal(validateDateOnlyTree(prepared).pages_checked,validateDateOnlyTree(root).pages_checked);
   const retained=JSON.parse(fs.readFileSync(path.join(prepared,'api/commercial-record.json')));
   for(const key of ['observed_at','published_at','product_name','quantity','subtotal_cad','discount_cad','total_cad','evidence_url'])assert.deepEqual(retained[key],commercial[key],key);
-  assert.ok(home.includes('data-historical-commercial="true"'));
-  assert.ok(home.includes(commercial.observed_at));assert.ok(home.includes(commercial.evidence_url));
+  assert.ok(home.includes('class="checkout-history-link"'));
+  assert.ok(!home.includes('class="current-projection-card"'));
+  const history=JSON.parse(fs.readFileSync(path.join(root,commercial.record_url,'record.json')));
+  assert.deepEqual(history,commercial);
+  assert.deepEqual(fs.readFileSync(path.join(prepared,commercial.evidence_url)),fs.readFileSync(path.join(root,commercial.evidence_url)));
  } finally {fs.rmSync(tmp,{recursive:true,force:true});}
 });
 test('every current badge and time rejects a different date while historical evidence stays dated',()=>{

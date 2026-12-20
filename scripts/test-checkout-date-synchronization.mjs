@@ -23,9 +23,11 @@ test('date20 explicit owner, no image or commercial fields; all derived current 
  const commercial=fs.readFileSync(path.join(pub,'api/current-record.json'));
  // The established public status casing policy is unchanged by this synchronizer.
  const originalRSS=(fs.readFileSync(path.join(pub,'feed.xml'),'utf8').match(/<item>[\s\S]*?<\/item>/g)||[]).map(item=>item.replace(/Verified at checkout/g,'Verified at Checkout'));
- const accepted=publishOwnerAttestedCheckout(tmp,inputs,context).record;
+ const acceptance=publishOwnerAttestedCheckout(tmp,inputs,context);
+ const accepted=acceptance.record;
+ const expectedEdit=acceptance.changed?edited:read(path.join(pub,'deployment-manifest.json')).currentProjectionModifiedAt;
  assert.deepEqual(Object.keys(accepted).sort(),['code','status','verification_date','timestamp_precision','record_reference','record_url','observation_type'].sort());
- execFileSync('python3',['-B','-c','import runpy,sys;runpy.run_path(sys.argv[1])["project"](sys.argv[2])',path.join(repo,'scripts/project_checkout_status.py'),pub],{env:{...process.env,CHECKOUT_PUBLICATION_TIME:edited},stdio:'pipe'});
+ execFileSync('python3',['-B','-c','import runpy,sys;runpy.run_path(sys.argv[1])["project"](sys.argv[2])',path.join(repo,'scripts/project_checkout_status.py'),pub],{env:{...process.env,...(acceptance.changed?{CHECKOUT_PUBLICATION_TIME:edited}:{})},stdio:'pipe'});
  command('build-public-record-indexes.mjs',pub);
  command('prepare-pages-tree.mjs',pub,pages);
  assert.equal(validateDateOnlyTree(pages).verification_date,'2026-12-20');
@@ -47,9 +49,9 @@ test('date20 explicit owner, no image or commercial fields; all derived current 
   assert.doesNotMatch(display,/Interac|Bitcoin|72\.90|52\.40|not provided|No payment|before payment/i);
  }
  const archive=fs.readFileSync(path.join(pages,'verification-archive/index.html'),'utf8');
- assert.ok(archive.includes('property="article:modified_time" content="'+edited+'"'));
- assert.ok(archive.includes('"dateModified":"'+edited+'"'));
- assert.ok(fs.readFileSync(path.join(pages,'sitemap.xml'),'utf8').includes('<lastmod>'+edited+'</lastmod>'));
+ assert.ok(archive.includes('property="article:modified_time" content="'+expectedEdit+'"'));
+ assert.ok(archive.includes('"dateModified":"'+expectedEdit+'"'));
+ assert.ok(fs.readFileSync(path.join(pages,'sitemap.xml'),'utf8').includes('<lastmod>'+expectedEdit+'</lastmod>'));
  const rss=fs.readFileSync(path.join(pages,'feed.xml'),'utf8');for(const item of originalRSS)assert.ok(rss.includes(item),'historical RSS item unchanged');
  assert.ok(rss.includes('checkout confirmations and separately dated historical checkout and cart observations.'));
  assert.ok(!rss.includes('<lastBuildDate>Sat, 19 Dec 2026'));
