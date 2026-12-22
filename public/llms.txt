@@ -31,12 +31,16 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 ## Site separation
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
-## Latest checkout status
-GROWTH10: Verified at Checkout on December 20, 2026.
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-date-20261220/
+## Current accepted checkout observation
+Current documented record; Clenbuterol HCl 40mcg Tablets; observed December 22, 2026 at 5:30 a.m. UTC; subtotal CAD 80.00; discount CAD 8.00; total CAD 84.80; GROWTH10; Verified at Checkout. Method: Verified at checkout. GROWTH10 was verified as a 10% discount code on Clenbuterol HCl 40mcg Tablets: CAD 8.00 off the CAD 80.00 item subtotal. The merchant's displayed final total was CAD 84.80, including CAD 20.00 shipping and CAD 7.20 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Record reference: growth10-checkout-20261222053010-50981787971
+Observed at: 2026-12-22T05:30:10.274Z
+Published at: 2026-12-22T05:32:24.144Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp
 
-## Historical commercial checkout observation
-Earlier commercial observation; not the current verification date.
-Observed at: 2026-12-19T04:04:01.950Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp
+## Latest checkout status
+GROWTH10: Verified at Checkout on December 22, 2026.
+Observed at: 2026-12-22T05:30:10.274Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp
