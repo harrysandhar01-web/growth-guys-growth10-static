@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-23-laptop-1798039699940",
+  "observed_at": "2026-12-23T15:28:19.940Z",
+  "evidence_package": "public/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-package.json",
+  "package_sha256": "f1a821e86aacfbde8e9f7fb084a54bca41403bde601101e9531e07708af0fe09",
+  "screenshot_sha256": "4ffd07f27cf85a579025ccbaf3c5d03913d80fea8b88cc1291d28fb16b5e762d",
+  "official_validation_receipt": "public/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/validation-receipt.json",
+  "official_validation_package_sha256": "f1a821e86aacfbde8e9f7fb084a54bca41403bde601101e9531e07708af0fe09",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "51369955266",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "23819e88db55d8e00c00c0e107c33060441a6b8f",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "December 23 automated My Browser checkout observation retained for GROWTH10 publication.",
+  "accepted_at": "2026-12-23T15:32:58.202Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}
