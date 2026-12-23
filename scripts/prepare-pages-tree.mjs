@@ -1,3 +1,4 @@
+import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -412,6 +413,22 @@ console.log(execFileSync('python3', ['-B', '-c', 'import runpy,sys; print(runpy.
 if (fs.existsSync(path.join(destination, 'checkout-status.json'))) {
   execFileSync(process.execPath, [fileURLToPath(new URL('./validate-date-only-current.mjs', import.meta.url)), destination], {encoding:'utf8'});
 }
+
+// Timestamped checkouts can skip the date-only projector. Stamp the
+// generated bundle and RSS channel together without changing any item dates.
+const feedFile = path.join(destination, 'feed.xml');
+if (fs.existsSync(manifestFile) && fs.existsSync(feedFile)) {
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  const built = new Date();
+  if (manifest.canonicalSnapshot) {
+    manifest.generatedAt = manifest.canonicalSnapshot.generatedAt = built.toISOString();
+    fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
+    const feed = fs.readFileSync(feedFile, 'utf8');
+    fs.writeFileSync(feedFile, feed.replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,
+      '<lastBuildDate>' + built.toUTCString() + '</lastBuildDate>'));
+  }
+}
+linkPublishedPages(destination);
 
 const report = {
   status: 'sanitized_pages_tree',
