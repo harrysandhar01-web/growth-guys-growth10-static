@@ -31,7 +31,7 @@ function mockFetch(record = source, changes = new Map()) {
     return new Response(body);
   };
 }
-const check = overrides => checkPublicationHealth({ source, stages, receipt, ...identity, fetchImpl: mockFetch(), now: new Date('2026-12-18T07:15:00Z'), ...overrides });
+const check = overrides => checkPublicationHealth({ source, stages, receipt, ...identity, fetchImpl: mockFetch(), now: new Date(Date.parse(source.observed_at) + 86400000), ...overrides });
 
 test('publication confirms retained older checkout without falsely claiming a fresh daily observation', async () => {
   const result = await check();
@@ -58,7 +58,7 @@ test('daily freshness uses permanent Vancouver UTC−07 and ignores newer cart/o
   assert.equal(vancouverDate('2026-12-18T06:59:59Z'), '2026-12-17');
   assert.equal(vancouverDate('2026-12-18T07:00:00Z'), '2026-12-18');
   await assert.rejects(check({ mode: 'daily', receipt: null }), /daily_checkout_stale/);
-  const fresh = { ...source, observed_at: '2026-12-18T07:05:00Z' };
+  const fresh = { ...source, observed_at: new Date(Date.parse(source.observed_at) + 86400000).toISOString() };
   const result = await check({ mode: 'daily', source: fresh, fetchImpl: mockFetch(fresh), receipt: null });
   assert.equal(result.daily_checkout_acceptance_claimed, true);
 });

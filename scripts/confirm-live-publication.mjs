@@ -1,8 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -17,19 +16,16 @@ const slug = String(code || '').toLowerCase();
 assertConfiguration();
 assert(expected.code === code && expected.record_reference && expected.record_url, 'source identity missing');
 
-// Build an isolated sanitized projection. This avoids exposing private source fields
-// in comparisons and does not modify public/, .pages-deploy, or the working tree.
-const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-live-readback-'));
-const sourceRoot = path.join(temporaryRoot, 'source');
-const projectionRoot = path.join(temporaryRoot, 'pages');
-try {
-  fs.cpSync(publicRoot, sourceRoot, { recursive: true });
-  try {
-    execFileSync(process.execPath, [path.join(repoRoot, 'scripts/build-public-record-indexes.mjs'), sourceRoot], { stdio: 'ignore' });
-  } catch (error) {
-    console.warn(JSON.stringify({ stage: 'optional_index_projection', status: 'unavailable', error: String(error.message).slice(0, 300) }));
-  }
-  execFileSync(process.execPath, [path.join(repoRoot, 'scripts/prepare-pages-tree.mjs'), sourceRoot, projectionRoot], { stdio: 'ignore' });
+// Every publishing workflow uploads this exact sanitized tree. Rebuilding it
+// changes the manifest timestamp and can reintroduce excluded private files.
+const projectionRoot = path.join(repoRoot, '.pages-deploy');
+assert(fs.lstatSync(projectionRoot).isDirectory(), 'prepared deployment tree required');
+const deployed = JSON.parse(fs.readFileSync(path.join(projectionRoot, 'api/current-record.json'), 'utf8'));
+assert(deployed.record_reference === expected.record_reference ||
+  (deployed.timestamp_precision === 'date' && !deployed.observed_at &&
+   JSON.parse(fs.readFileSync(path.join(projectionRoot, 'api/commercial-record.json'), 'utf8')).record_reference === expected.record_reference),
+  'prepared deployment does not match accepted record');
+{
   const recordDir = expected.record_url.endsWith('/') ? expected.record_url : expected.record_url + '/';
   const failures = [];
   const results = [];
@@ -179,8 +175,6 @@ try {
       results.push({ route: job.route, variant: label, type: job.type, cache_busted: job.cacheBusted, status: 'failed', error: detail });
     }
   }
-} finally {
-  fs.rmSync(temporaryRoot, { recursive: true, force: true });
 }
 
 function assertConfiguration() {
