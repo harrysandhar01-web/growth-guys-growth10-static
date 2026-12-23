@@ -45,13 +45,20 @@ class PolicyTests(unittest.TestCase):
                     s=p.read_text();self.assertFalse(FORBIDDEN.search(s),str(p))
                     for m in re.finditer('verified at checkout',s,re.I):self.assertEqual(m[0],STATUS,str(p))
             current=json.loads((out/'api/current-record.json').read_text())
-            self.assertEqual(current['verification_date'],'2026-12-17')
+            source=json.loads((public/'api/current-record.json').read_text())
+            status=json.loads((public/'checkout-status.json').read_text())
             self.assertEqual(current['status'],STATUS)
-            self.assertNotIn('total_cad',current)
-            commercial=json.loads((out/'api/commercial-record.json').read_text())
-            self.assertEqual(commercial['observed_at'],'2026-12-16T05:23:00.000Z')
-            self.assertEqual(commercial['total_cad'],'214.40')
-            self.assertEqual(json.loads((out/'owner-records/growth10-checkout-date-20261217/record.json').read_text()),current)
+            self.assertEqual(current['record_reference'],status['record_reference'])
+            if status.get('verification_date') and not status.get('observed_at'):
+                self.assertEqual(current['verification_date'],status['verification_date'])
+                self.assertNotIn('total_cad',current)
+                commercial=json.loads((out/'api/commercial-record.json').read_text())
+            else:
+                commercial=current
+            for key in ('record_reference','observed_at','total_cad','discount_cad','evidence_url'):
+                self.assertEqual(commercial[key],source[key],key)
+            detail=out/status['record_url'].strip('/')/'record.json'
+            self.assertEqual(json.loads(detail.read_text()),current)
     def test_runtime_never_reintroduces_variations(self):
         self.assertIn('observationType==="checkout"',runtime('function Ia(a){return "Owner Confirmed"}'))
 
