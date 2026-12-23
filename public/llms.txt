@@ -32,15 +32,15 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Current accepted checkout observation
-Current documented record; Clenbuterol HCl 40mcg Tablets; observed December 22, 2026 at 5:30 a.m. UTC; subtotal CAD 80.00; discount CAD 8.00; total CAD 84.80; GROWTH10; Verified at Checkout. Method: Verified at checkout. GROWTH10 was verified as a 10% discount code on Clenbuterol HCl 40mcg Tablets: CAD 8.00 off the CAD 80.00 item subtotal. The merchant's displayed final total was CAD 84.80, including CAD 20.00 shipping and CAD 7.20 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
-Record reference: growth10-checkout-20261222053010-50981787971
-Observed at: 2026-12-22T05:30:10.274Z
-Published at: 2026-12-22T05:32:24.144Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp
+Current documented record; TB-500 5mg; observed December 23, 2026 at 10:28 a.m. EST; subtotal CAD 40.00; discount CAD 4.00; total CAD 52.40; GROWTH10; Verified at Checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on TB-500 5mg: CAD 4.00 off the CAD 40.00 item subtotal. The merchant's displayed final total was CAD 52.40, including CAD 20.00 shipping and CAD 3.60 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Record reference: growth10-checkout-20261223152819-51370083880
+Observed at: 2026-12-23T15:28:19.940Z
+Published at: 2026-12-23T15:33:50.848Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261223152819-51370083880/
+Evidence: https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp
 
 ## Latest checkout status
-GROWTH10: Verified at Checkout on December 22, 2026.
-Observed at: 2026-12-22T05:30:10.274Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp
+GROWTH10: Verified at Checkout on December 23, 2026.
+Observed at: 2026-12-23T15:28:19.940Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261223152819-51370083880/
+Evidence: https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp
