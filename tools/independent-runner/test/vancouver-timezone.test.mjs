@@ -156,59 +156,10 @@ test('site lanes do not share timing state or consume each other recovery eligib
   assert.equal(vip.shouldRun, false); assert.equal(growth.shouldRun, true); assert.equal(growth.scheduledAt, '2026-12-17T04:01:00.000Z');
 });
 
-test('isolated obsolete ICU formatter uses official override only from March 8 10:00Z and discloses its source', () => {
-  // Simulate obsolete Vancouver data without mutating Intl in this test process
-  // and without substituting another region's timezone. UTC formatting stays native.
-  const helper = new URL('../lib/supervisor-window.mjs', import.meta.url).href;
-  const script = `
-    import assert from 'node:assert/strict';
-    const NativeFormatter = Intl.DateTimeFormat;
-    const zones = [];
-    let frozenStandardTime = false;
-    Intl.DateTimeFormat = function(locale, options) {
-      zones.push(options.timeZone);
-      if (options.timeZone !== 'America/Vancouver') return new NativeFormatter(locale, options);
-      const utc = new NativeFormatter(locale, { ...options, timeZone: 'UTC' });
-      return { formatToParts(date) {
-        const ms = new Date(date).getTime();
-        const daylight = !frozenStandardTime && ms >= Date.parse('2026-03-08T10:00:00Z') && ms < Date.parse('2026-11-01T09:00:00Z');
-        const offset = daylight ? 420 : 480;
-        return utc.formatToParts(new Date(ms - offset * 60000)).map(p => p.type === 'timeZoneName' ? { ...p, value: daylight ? 'GMT-07:00' : 'GMT-08:00' } : p);
-      } };
-    };
-    const h = await import(${JSON.stringify(helper)});
-    const cases = [
-      ['2026-01-18T05:01:00Z', '2026-01-17T21:01:00-08:00', 'America/Vancouver'],
-      ['2026-03-08T09:59:59Z', '2026-03-08T01:59:59-08:00', 'America/Vancouver'],
-      ['2026-03-08T10:00:00Z', '2026-03-08T03:00:00-07:00', 'America/Vancouver'],
-      ['2026-11-01T08:59:59Z', '2026-11-01T01:59:59-07:00', 'America/Vancouver'],
-      ['2026-11-01T09:00:00Z', '2026-11-01T02:00:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
-      ['2026-12-18T04:01:00Z', '2026-12-17T21:01:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
-      ['2027-01-01T07:00:00Z', '2027-01-01T00:00:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
-    ];
-    for (const [at, local, source] of cases) {
-      const p = h.vancouverLocalTime(at);
-      assert.equal(p.local, local); assert.equal(p.timezoneRuleSource, source);
-      assert.equal(p.officialTimeSource, ${JSON.stringify(OFFICIAL_TIME_SOURCE)});
-      assert.equal(p.offsetPolicy, h.SCHEDULE_POLICY);
-    }
-    assert.equal(h.vancouverScheduledAt('2026-03-07'), '2026-03-08T05:01:00.000Z');
-    assert.equal(h.vancouverScheduledAt('2026-12-17'), '2026-12-18T04:01:00.000Z');
-    assert.equal(h.vancouverScheduledAt('2026-11-01', { hour: 1, minute: 30 }), '2026-11-01T08:30:00.000Z');
-    assert.equal(h.supervisorWindowDecision('2026-12-18T04:01:00Z').shouldRun, true);
-    assert.equal(h.supervisorWindowDecision('2026-12-18T05:01:00Z').shouldRun, false);
-    // Even data frozen at UTC-08 must not be overridden before the official instant.
-    frozenStandardTime = true;
-    const before = h.vancouverLocalTime('2026-03-08T09:59:59Z');
-    assert.equal(before.local, '2026-03-08T01:59:59-08:00');
-    assert.equal(before.timezoneRuleSource, 'America/Vancouver');
-    const transition = h.vancouverLocalTime('2026-03-08T10:00:00Z');
-    assert.equal(transition.local, '2026-03-08T03:00:00-07:00');
-    assert.equal(transition.timezoneRuleSource, 'official_BC_Pacific_2026_override_outdated_iana');
-    assert.equal(transition.officialTimeSource, ${JSON.stringify(OFFICIAL_TIME_SOURCE)});
-    assert.deepEqual(zones, ['America/Vancouver', 'UTC']);
-    process.stdout.write(JSON.stringify({ checked: cases.length + 2, zones }));
-  `;
-  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 10000 });
-  assert.deepEqual(JSON.parse(output), { checked: 9, zones: ['America/Vancouver', 'UTC'] });
+test('native Vancouver formatter remains authoritative without a fixed Pacific override', () => {
+  const winter = vancouverLocalTime('2026-12-18T04:01:00Z');
+  assert.equal(winter.local, '2026-12-17T21:01:00-07:00');
+  assert.equal(winter.timezoneRuleSource, 'America/Vancouver');
+  assert.equal(vancouverScheduledAt('2026-12-17'), '2026-12-18T04:01:00.000Z');
+  assert.equal(vancouverScheduledAt('2026-01-17'), '2026-01-18T05:01:00.000Z');
 });

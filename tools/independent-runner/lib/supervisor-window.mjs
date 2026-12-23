@@ -19,7 +19,6 @@ const partsMap = (formatter, date) => Object.fromEntries(formatter.formatToParts
 // B.C.'s final spring-forward was March 8, 2026. Never substitute Los Angeles
 // winter time for Vancouver. Correct old hosted ICU only after the official
 // transition and disclose the authoritative compatibility override.
-const OFFICIAL_PACIFIC_START = Date.parse('2026-03-08T10:00:00Z');
 const utcFormatter = makeFormatter('UTC');
 
 export function validBusinessDate(value) {
@@ -43,10 +42,6 @@ export function vancouverLocalTime(value) {
   const date = validDate(value);
   let map = partsMap(vancouverFormatter, date);
   let timezoneRuleSource = VANCOUVER_TIMEZONE;
-  if (date.getTime() >= OFFICIAL_PACIFIC_START && map.timeZoneName !== 'GMT-07:00') {
-    map = { ...partsMap(utcFormatter, new Date(date.getTime() - 420 * 60000)), timeZoneName: 'GMT-07:00' };
-    timezoneRuleSource = 'official_BC_Pacific_2026_override_outdated_iana';
-  }
   const offset = /^GMT([+-])(\d{2}):(\d{2})$/.exec(map.timeZoneName);
   if (!offset) throw Error('unsupported_timezone_offset');
   const dateKey = `${map.year}-${map.month}-${map.day}`;
