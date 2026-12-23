@@ -19,7 +19,24 @@ def load(name, file):
 identity = load('identity', 'growth10-site-identity.py')
 projector = load('projector', 'project-current-checkout-copy.py')
 
+def expected_items(record):
+    from decimal import Decimal
+    items = []
+    for source in record['line_items']:
+        item = {'productName': source['name'], 'quantity': source['quantity']}
+        if source.get('price_cad') is not None:
+            cents = Decimal(str(source['price_cad'])) * 100
+            assert cents == int(cents)
+            item.update(unitPriceMinor=int(cents), lineSubtotalMinor=int(cents) * source['quantity'])
+        items.append(item)
+    return items
+
+
 def measure(tree):
+    source = ROOT / 'public/api/commercial-record.json'
+    if not source.exists():
+        source = ROOT / 'public/api/current-record.json'
+    expected = expected_items(json.loads(source.read_text()))
     counts = Counter({key: 0 for key in ['currentPages', 'brokenGuideHrefs', 'publisherMerchantSameAs',
                      'pageSchemaLabelMismatch', 'truncatedTitles', 'socialTitleMismatch', 'socialDescriptionMismatch',
                      'operationalHydrationKeys', 'inventedItemPrices', 'duplicateCurrentDescriptions']})
@@ -73,8 +90,7 @@ def measure(tree):
                     continue
                 current = query['state']['data']
                 counts['operationalHydrationKeys'] += sum(key in current for key in ['method', 'paymentMethodSelected', 'paymentMethodChanged', 'scope'])
-                for item in current.get('lineItems', []):
-                    counts['inventedItemPrices'] += int('unitPriceMinor' in item or 'lineSubtotalMinor' in item)
+                counts['inventedItemPrices'] += int(current.get('lineItems') != expected)
     counts['duplicateCurrentDescriptions'] = sum(n - 1 for n in Counter(descriptions).values() if n > 1)
     return dict(counts)
 
@@ -96,6 +112,7 @@ def fixtures():
         assert current[projected] == (int(Decimal(str(record[source_key])) * 100) if record.get(source_key) is not None else None), projected
     assert data['json']['queries'][1] == hydration['json']['queries'][1]
     record['line_items'] = [{'name': 'fixture', 'quantity': 3, 'price_cad': '80.00'}]
+    assert expected_items(record) == [dict(productName='fixture', quantity=3, unitPriceMinor=8000, lineSubtotalMinor=24000)]
     priced = projector.Projection(record).hydration(source)
     assert '"unitPriceMinor":8000' in priced and '"lineSubtotalMinor":24000' in priced
     merchant = {'@type': 'Organization', 'name': 'Growth Guys', 'url': 'https://growthguys.com', 'sameAs': ['merchant-social']}
