@@ -411,7 +411,17 @@ class Projection:
             return block[:-10] + '<p data-current-checkout-copy="true">' + escape(self.answer + ' Method: ' + self.method + '.') + '</p></article>'
         text = re.sub(r'<article\b[^>]*>[\s\S]*?</article>', article, text)
         if relative in {'index.html', 'growth10/index.html'}:
-            text = re.sub(r'<time\b([^>]*)>.*?</time>', lambda m: '<time' + re.sub(r'\b(?:dateTime|datetime)="[^"]*"', 'dateTime="' + r['observed_at'] + '"', m[1]) + '>' + self.time + '</time>', text, flags=re.S)
+            # Keep a compact label only when the original explicitly shows the
+            # same date and exact instant. New records retain the full time.
+            compact = f'<time datetime="{r["observed_at"]}">{self.date}</time>'
+            preserve = relative == 'index.html' and compact in source.replace('dateTime=', 'datetime=')
+            full = f'<time datetime="{r["observed_at"]}">{self.time}</time>'
+
+            def current_time(match):
+                attrs = re.sub(r'\b(?:dateTime|datetime)="[^"]*"', 'dateTime="' + r['observed_at'] + '"', match[1])
+                label = self.date if preserve and match[0] == full else self.time
+                return '<time' + attrs + '>' + label + '</time>'
+            text = re.sub(r'<time\b([^>]*)>.*?</time>', current_time, text, flags=re.S)
         if relative == 'guides/growth-guys-growth10-promo-code-savings/index.html':
             text = re.sub(r'(<h2>How to read the current cart arithmetic</h2>)[\s\S]*?(?=<h2>Retained checkout examples:)', lambda m: m[1] + '<p>' + escape(self.answer) + '</p>' + self.summary_inner() + '\n', text)
             text = re.sub(r'(<div class="faq"><strong>How much did GROWTH10 reduce the current cart\?</strong><span>).*?(</span></div>)', lambda m: m[1] + escape(self.answer) + m[2], text, flags=re.S)
