@@ -159,20 +159,27 @@
   "siteOverrides": {
     "config/merchant-access.growth10.json": "224cc301b64c505d3e60faa8c73cc669eb1b766d58f9941a499681cf784d0b20",
     "lib/checkout-actual-stage-adapter.mjs": "9e479a79f33c7d6ab00c400d8a0fa9767bbf0db34b8b3c6db215faea0f7510bf",
-    "lib/github-stage-recovery.mjs": "ae18b3514f42a44507d66ae1afb4a210a42d8d6bebadb36159d1838c6b3a95de",
+    "lib/github-stage-recovery.mjs": "80109bdcb647ccebe9f19125f3d6a94a0667db68f4ff31e2d64526138cf64b63",
     "lib/manual-live-identity.mjs": "f70f9917d9addd52af9fd3cd199b31c1393843ea525dd46dfa4c3158216a4f83",
-    "lib/supervisor-window.mjs": "437bc62a2174adb021147eabd7b278b5a77dd3745827a57f6a5a8e2868e07cae",
+    "lib/supervisor-window.mjs": "254498ce095a42dc0075fdbe34d3ef2fe13502720cf390efdadd7035a0202b73",
     "scripts/diagnose-site-recovery.mjs": "08464de9cd2a05a7faf71ce84725849ad223988c6dffcf8e4642b20ebca458db",
     "scripts/manual-live-identity.mjs": "e688ea856ae636d05bb09adb9d63c382819a823fbd746bb80bf4275096b582d0",
     "scripts/restore-exact-site-runner-state.mjs": "ae291a408f21f667a243bef6ea25ef31c4d580dc909ee4773c8452e9d9ca31d7",
     "test/checkout-actual-stage-adapter.test.mjs": "4e317d1c2af879766a70ec0743a75ba651db9a8d415d04fcc775134c442676da",
     "test/checkout-rehearsal-fixtures.mjs": "5a8c04df70395e46fe4f8f2c792aac2fc1225af8f8c74847943a0176496f0398",
     "test/checkout-site-active-integration.test.mjs": "30dda57dfcebc734a9d39194d181994a51736dd4bfa9024d450a245078d0933b",
-    "test/checkout-site-workflow-wiring.test.mjs": "46f1dbb1060ea53f418f1cd905c49de55f416e7c713bbb58ffc1cd276468585a",
+    "test/checkout-site-workflow-wiring.test.mjs": "9f487fb4fe9e1283f2124e2bfaae9de27de020e1b1d3163572ae5f116fa06a8f",
     "test/github-site-diagnostic.test.mjs": "aeeaf65a83e004723011f04bee571bf708256c216ab2b521c0cecb2814655a09",
     "test/github-watchdog-workflow.test.mjs": "2c29b2d1ab894b4c97d7e6c76922a6daa2ecc5c0b842267d31d058836b2012cd",
     "test/manual-live-identity.test.mjs": "5246cc5a54b842831342df2242e5061f1c0239f332be4a53e3b9d7a893a09983",
     "test/owner-publication-workflow-contract.test.mjs": "4eb579ca740608fca4cf69f282b32d1473ca71136a9bd880998c9269aa29a2a1",
-    "test/vancouver-timezone.test.mjs": "f7d8e21d2b68f9ebc8759339f4cad644b86edc71d85ab4f9236d663d89b68b6b"
+    "test/vancouver-timezone.test.mjs": "c6eec6a4d6df811e221c88d1fbbe0abcc33a33641ec21856e46c6192211cb9e2",
+    "lib/checkout-runner-integrity.mjs": "ec03157a7a416c0e6d2813d29f973f840e5d8b85a2a6700a8883973d3c9e2031",
+    "lib/github-site-recovery.mjs": "e02a7bfe6595a5747674ad333341afd68bd9f83f04f4acb3b25d02c535e46a11",
+    "lib/supervisor-policy.mjs": "ff5d9229a0444dfe664df252c81c1119c343d56ef7496e30819c4c75ec147f64",
+    "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
+    "test/checkout-runner-integrity.test.mjs": "b83c55e8276682b13518f6fd4fda0205ea0c624bffabc6d57fd9ba2743d78b85",
+    "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec",
+    "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec"
   }
 }

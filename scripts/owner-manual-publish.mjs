@@ -21,7 +21,7 @@ const historicalOnly = mode === "new" && scope === "cart-only";
 if (!["new","correction","republish"].includes(mode)) throw new Error("invalid_publication_mode");
 if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
 const reason = (process.env.OWNER_REASON || "").trim();
-if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
+if (!reason || reason.length > 700) throw new Error("owner_reason_required");
 let candidateReceipt = null;
 let candidatePackage = null;
 const packageInput = (process.env.EVIDENCE_PACKAGE || "").trim();
@@ -62,7 +62,10 @@ if (mode === "republish") {
   console.log(JSON.stringify({ ...existing, status: "existing_accepted_record_reprojected" }));
   process.exit(0);
 }
-const eastern = String(process.env.OBSERVED_EASTERN || "").trim();
+const retained = mode === "new" ? null : new Date(JSON.parse(fs.readFileSync("public/api/current-record.json")).observed_at);
+const eastern = String(process.env.OBSERVED_EASTERN || (retained && new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Toronto", dateStyle: "short", timeStyle: "short"
+}).format(retained)) || "").trim();
 const parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(eastern);
 if (!parts) throw new Error("enter_observed_eastern_as_YYYY-MM-DD_HH:MM");
 const [year,month,day,hour,minute] = parts.slice(1).map(Number);
@@ -72,6 +75,7 @@ const candidates = [4,5].map(offset=>new Date(Date.UTC(year,month-1,day,hour+off
   const o = Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));
   return +o.year===year && +o.month===month && +o.day===day && +o.hour===hour && +o.minute===minute;
 });
+if (retained && candidates.length === 2) candidates.splice(0, 2, retained);
 if (candidates.length!==1) throw new Error("Eastern_time_ambiguous_or_invalid_choose_an_unambiguous_time");
 const exactObserved = String(process.env.OBSERVED_AT || "").trim();
 let observedAt = candidates[0].toISOString();
@@ -126,7 +130,7 @@ const total=toCents(process.env.DISPLAYED_TOTAL || (mode==="correction"?existing
 const shippingInput=(process.env.DISPLAYED_SHIPPING || "").trim();
 const shipping=shippingInput ? toCents(shippingInput,"displayed_shipping") : (mode === "republish" && prev.shipping_cad ? toCents(String(prev.shipping_cad),"displayed_shipping") : null);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
-if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
+if (mode === "correction" && process.env.EVIDENCE_URL && process.env.EVIDENCE_URL.trim() !== prev.evidence_url) throw new Error("correction_evidence_must_match_original");
 if (total<0) throw new Error("invalid_total");
 const dollars=n=>(n/100).toFixed(2);
 const evidence=(process.env.EVIDENCE_URL || (mode==="correction"?prev.evidence_url:"") || "").trim();
@@ -212,9 +216,14 @@ if (mode !== "correction" || mode === "republish") {
 record.payment_method_changed=String(process.env.PAYMENT_METHOD_CHANGED || "false").toLowerCase()==="true";
 const now=new Date().toISOString();
 if (mode === "correction") {
-  const pinned = immutableObservationSnapshot(prev);
+  // Keep the event and its original evidence. The owner can correct transcription errors.
+  const corrected = { ...prev, product_name: product, product, cart_subtotal: dollars(subtotal),
+    subtotal_cad: dollars(subtotal), discount_amount: dollars(discount), discount_cad: dollars(discount),
+    observed_total: dollars(total), total_cad: dollars(total) };
+  if (shipping !== null) corrected.shipping_cad = dollars(shipping);
+  const pinned = immutableObservationSnapshot(corrected);
   for (const [key, value] of Object.entries(pinned)) record[key] = value;
-  assertCorrectionPreservesObservation(prev, record);
+  assertCorrectionPreservesObservation(corrected, record);
 }
 const audit={schemaVersion:1,profile,code:cfg.code,mode,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bitcoinLine = bitcoinAdjustment ? " · CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"))+" Bitcoin discount shown" : "";

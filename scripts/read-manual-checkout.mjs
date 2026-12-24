@@ -71,8 +71,10 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
-  const siteDate = instant => publicSafe ? instant.toISOString().slice(0,10) : automated && instant >= new Date('2026-03-08T10:00:00.000Z') ? new Date(instant.getTime() - 7 * 3600000).toISOString().slice(0,10) : (automated ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(instant) : toronto.format(instant));
-  if (!reused && (observed <= new Date(previous.observed_at) || siteDate(observed) === siteDate(new Date(previous.observed_at)))) {
+  const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
+  const day = publicSafe ? observed.toISOString().slice(0, 10) : automated
+    ? request.verification_date : toronto.format(observed);
+  if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 

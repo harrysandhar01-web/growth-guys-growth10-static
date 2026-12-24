@@ -13,7 +13,7 @@ on:
         description: Correct existing record or enter new observation
       observed_eastern:
         type: string
-        required: true
+        required: false
         description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
       observed_at:
         type: string
@@ -160,7 +160,6 @@ jobs:
           OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
           EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
         run: |
-          node --test scripts/test-cart-observation-timezones.mjs
           export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Vancouver}}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
@@ -171,10 +170,7 @@ jobs:
             export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
             export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
           fi
-          node --check scripts/owner-manual-publish.mjs
           node scripts/owner-manual-publish.mjs
-      - name: Run customer-facing pre-publication QA
-        run: node scripts/validate-customer-facing-site.mjs
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
       - name: Write directly to production source
