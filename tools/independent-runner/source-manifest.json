@@ -168,7 +168,7 @@
     "test/checkout-actual-stage-adapter.test.mjs": "4e317d1c2af879766a70ec0743a75ba651db9a8d415d04fcc775134c442676da",
     "test/checkout-rehearsal-fixtures.mjs": "5a8c04df70395e46fe4f8f2c792aac2fc1225af8f8c74847943a0176496f0398",
     "test/checkout-site-active-integration.test.mjs": "30dda57dfcebc734a9d39194d181994a51736dd4bfa9024d450a245078d0933b",
-    "test/checkout-site-workflow-wiring.test.mjs": "9f487fb4fe9e1283f2124e2bfaae9de27de020e1b1d3163572ae5f116fa06a8f",
+    "test/checkout-site-workflow-wiring.test.mjs": "107e76cceebbff53b24b3804d07e612c652786b081962fc30fb6ff0a96753049",
     "test/github-site-diagnostic.test.mjs": "aeeaf65a83e004723011f04bee571bf708256c216ab2b521c0cecb2814655a09",
     "test/github-watchdog-workflow.test.mjs": "2c29b2d1ab894b4c97d7e6c76922a6daa2ecc5c0b842267d31d058836b2012cd",
     "test/manual-live-identity.test.mjs": "5246cc5a54b842831342df2242e5061f1c0239f332be4a53e3b9d7a893a09983",
@@ -182,7 +182,7 @@
     "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec",
     "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec",
     "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d",
-    "README.md": "83c03fc8ba46203014d72e751b8471d40c10a956aae1925352fc306632f8aa36",
+    "README.md": "818ef2b33ab2182eb6ed0c07d16790784da6ba1eb1256c21261cf38477f19773",
     "scripts/github-site-recovery.mjs": "b50c76db6fdb87194c6bea31e1795b1368d24d092cc66290d948c29ef531fe4a"
   }
 }
