@@ -174,13 +174,15 @@
     "test/manual-live-identity.test.mjs": "5246cc5a54b842831342df2242e5061f1c0239f332be4a53e3b9d7a893a09983",
     "test/owner-publication-workflow-contract.test.mjs": "4eb579ca740608fca4cf69f282b32d1473ca71136a9bd880998c9269aa29a2a1",
     "test/vancouver-timezone.test.mjs": "c6eec6a4d6df811e221c88d1fbbe0abcc33a33641ec21856e46c6192211cb9e2",
-    "lib/checkout-runner-integrity.mjs": "ec03157a7a416c0e6d2813d29f973f840e5d8b85a2a6700a8883973d3c9e2031",
+    "lib/checkout-runner-integrity.mjs": "fc3979d30846ffd84145e22e3ef04e9f985ce216171eb8533e276ad3fe28d9bc",
     "lib/github-site-recovery.mjs": "e02a7bfe6595a5747674ad333341afd68bd9f83f04f4acb3b25d02c535e46a11",
     "lib/supervisor-policy.mjs": "ff5d9229a0444dfe664df252c81c1119c343d56ef7496e30819c4c75ec147f64",
     "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
     "test/checkout-runner-integrity.test.mjs": "b83c55e8276682b13518f6fd4fda0205ea0c624bffabc6d57fd9ba2743d78b85",
     "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec",
     "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec",
-    "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d"
+    "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d",
+    "README.md": "83c03fc8ba46203014d72e751b8471d40c10a956aae1925352fc306632f8aa36",
+    "scripts/github-site-recovery.mjs": "b50c76db6fdb87194c6bea31e1795b1368d24d092cc66290d948c29ef531fe4a"
   }
 }
