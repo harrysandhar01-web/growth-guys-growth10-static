@@ -97,6 +97,15 @@ def current_body(html, current, display):
     html = html.replace('Current status and current successful timestamp are published on the current documented record.', 'Current status and verification date are published on the current record.')
     html = html.replace('The latest record shows', 'The historical commercial record shows')
     html = LEGACY['restore'](html, original)
+    # Keep the current date attached to the primary record panel after every
+    # future projection; do not leave it only in the lower fact summary.
+    badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
+             'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
+             'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
+             'Current record · ' + display + '</p>')
+    if 'Current record · ' not in html:
+        html = html.replace('<div class="current-projection-card">',
+                            '<div class="current-projection-card">' + badge, 1)
     return LEGACY['restore'](html, values)
 
 

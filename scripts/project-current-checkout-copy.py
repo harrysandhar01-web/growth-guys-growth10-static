@@ -229,7 +229,11 @@ class Projection:
     def summary_inner(self, heading_id=None):
         r = self.record
         title = '<p' + (f' id="{heading_id}"' if heading_id else '') + '><strong>Current GROWTH10 verification — ' + escape(self.status) + '</strong></p>'
-        return ('<div class="current-projection-card">' + title +
+        badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
+                 'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
+                 'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
+                 'Current record · ' + escape(self.date) + '</p>')
+        return ('<div class="current-projection-card">' + badge + title +
                 f'<p><strong>Observed:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{self.time}</time> · '
                 f'<strong>Product:</strong> {escape(self.product)} · <strong>Subtotal:</strong> CAD {r["subtotal_cad"]} · '
                 f'<strong>Discount:</strong> CAD {r["discount_cad"]} (10% on the item) · '
@@ -256,8 +260,12 @@ class Projection:
             breakdown.append(f'Tax: CAD {r["tax_cad"]}')
         total_label = 'Estimated cart total' if r.get('estimated_total') or not self.checkout else 'Displayed total'
         breakdown.append(f'{total_label}: CAD {r["total_cad"]}')
+        badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
+                 'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
+                 'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
+                 'Current record · ' + escape(self.date) + '</p>')
         return (
-            '<div class="current-projection-card"><p style="margin:0 0 6px"><strong>Growth Editorial Desk</strong></p>'
+            '<div class="current-projection-card">' + badge + '<p style="margin:0 0 6px"><strong>Growth Editorial Desk</strong></p>'
             f'<p style="margin:0 0 8px;font-size:1.25em"><strong>GROWTH10:</strong> {escape(savings)}</p>'
             f'<p style="margin:0 0 8px"><strong>{state}:</strong> '
             f'<time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.time)}</time> · '
