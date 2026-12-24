@@ -178,6 +178,41 @@ def commercial_date(record):
     return observed.date().isoformat()
 
 
+def sync_commercial_claims(public, record):
+    """Refresh only current claims. Archived record pages retain their dates."""
+    day = commercial_date(record)
+    observed = date.fromisoformat(day)
+    label = f'GROWTH10: Verified at Checkout on {observed:%B} {observed.day}, {observed.year}.'
+    def runtime(match):
+        data = json.loads(match[1])
+        data.update(verification_date=day, record_reference=record['record_reference'],
+                    record_url=record['record_url'])
+        return '<script>window.__CHECKOUT_STATUS__=' + json.dumps(data, separators=(',', ':')) + ';</script>'
+
+    def claim(match):
+        opening, body = match[0].split('>', 1)
+        data = json.loads(body.removesuffix('</script>'))
+        data.update(text=label, temporalCoverage=day, citation=ORIGIN + record['record_url'])
+        return opening + '>' + json.dumps(data, separators=(',', ':')) + '</script>'
+
+    changed = []
+    for page in public.rglob('*.html'):
+        rel = page.relative_to(public)
+        if rel.parts[0] in {'owner-records', 'evidence', 'observations', 'manus-storage', 'api'}:
+            continue
+        original = page.read_text()
+        if 'checkout-status-schema' not in original or 'verification:current-record' not in original:
+            continue
+        text = SCHEMA.sub(claim, original)
+        text = re.sub(r'<script>window[.]__CHECKOUT_STATUS__=(.*?);</script>', runtime, text)
+        text = re.sub(r'("name":"Verification date","value":")\d{4}-\d{2}-\d{2}"',
+                      lambda m: m[1] + day + '"', text)
+        if text != original:
+            page.write_text(text)
+            changed.append(str(rel))
+    return changed
+
+
 def project(public, deployment=False):
     public = Path(public)
     current = accepted_status(public)
@@ -189,7 +224,7 @@ def project(public, deployment=False):
     # A newer genuine checkout wins; an older date-only attestation never pins it back.
     newer = commercial_source['observed_at'] > current['observed_at'] if current.get('observed_at') else commercial_date(commercial_source) > current['verification_date']
     if current.get('observed_at') and not newer:
-        return []
+        return sync_commercial_claims(public, current) if deployment else []
     if newer:
         archived = public / commercial_source['record_url'].lstrip('/') / 'record.json'
         if json.loads(archived.read_text()) != commercial_source or commercial_source.get('observation_type') != 'checkout':
@@ -206,7 +241,7 @@ def project(public, deployment=False):
             observed = date.fromisoformat(commercial_date(commercial_source))
             display = f'{observed:%B} {observed.day}, {observed.year}'
             llms.write_text(value.rstrip() + '\n\n## Latest checkout status\nGROWTH10: Verified at Checkout on ' + display + '.\nObserved at: ' + commercial_source['observed_at'] + '\nRecord: ' + ORIGIN + commercial_source['record_url'] + '\nEvidence: ' + ORIGIN + commercial_source['evidence_url'] + '\n')
-        return ['checkout-status.json', 'api/checkout-status.json', 'llms.txt']
+        return ['checkout-status.json', 'api/checkout-status.json', 'llms.txt'] + sync_commercial_claims(public, status)
     observed = date.fromisoformat(current['verification_date'])
     display = f'{observed:%B} {observed.day}, {observed.year}'
     origin = ORIGIN
