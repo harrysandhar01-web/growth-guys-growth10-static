@@ -3,6 +3,7 @@ import path from "node:path";
 import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
 import { publishCartObservation } from "./publish-cart-observation.mjs";
 import { assertCorrectionPreservesObservation, correctionEventKey, immutableObservationSnapshot } from "./correction-integrity.mjs";
+import { validateCheckoutPackage } from "./validate-checkout-evidence.mjs";
 
 const configs = {
   vip10: { code: "VIP10", domain: "growthguysvip10.ca", route: "vip10" },
@@ -21,6 +22,17 @@ if (!["new","correction","republish"].includes(mode)) throw new Error("invalid_p
 if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
+let candidateReceipt = null;
+let candidatePackage = null;
+const packageInput = (process.env.EVIDENCE_PACKAGE || "").trim();
+const publicCandidatePackage = /^public\/evidence\/[A-Za-z0-9_.-]+\/checkout-package\.json$/.test(packageInput);
+if (profile === "growth10" && publicCandidatePackage) {
+  const packageFile = path.resolve(packageInput);
+  candidatePackage = JSON.parse(fs.readFileSync(packageFile, "utf8"));
+  candidateReceipt = validateCheckoutPackage(packageFile, "growth10");
+  if (!["validated_checkout_candidate", "validated_existing_checkout_record"].includes(candidateReceipt.status)) throw new Error("growth10_candidate_validation_receipt_invalid");
+  candidateReceipt = { ...candidateReceipt, product: candidatePackage.product, subtotal: candidatePackage.subtotal, discount: candidatePackage.discount, total: candidatePackage.total, bitcoin: candidatePackage.bitcoin_adjustment };
+}
 if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
@@ -29,11 +41,14 @@ if (historicalOnly) {
 // the legacy free-form cart transcription. Automated packages require their
 // independent acceptance-artifact workflow; never bypass that gate here.
 if (mode === "new") {
-  if (scope !== "checkout-payment-screen" || !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(process.env.EVIDENCE_PACKAGE || "")) {
+  const acceptedCheckoutPackage = /^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(packageInput);
+  if (scope !== "checkout-payment-screen" || (!acceptedCheckoutPackage && !publicCandidatePackage)) {
     throw new Error("new_checkout_requires_retained_manual_package_or_accepted_checkout_workflow");
   }
-  await import("./owner-checkout-publish.mjs");
-  process.exit(0);
+  if (acceptedCheckoutPackage) {
+    await import("./owner-checkout-publish.mjs");
+    process.exit(0);
+  }
 }
 if (mode === "republish") {
   if (scope !== "checkout-payment-screen") throw new Error("cart_only_cannot_republish_as_checkout");
@@ -149,6 +164,26 @@ if (mode === "correction") {
 // A new evidence item must never inherit the previous record's private digest;
 // the retained evidence manifest remains the authoritative private hash.
 if (mode === "new") delete record.evidence_sha256;
+if (candidatePackage) {
+  if (candidateReceipt.observed_at !== observedAt || candidateReceipt.product !== product || candidateReceipt.subtotal !== dollars(subtotal) || candidateReceipt.discount !== dollars(discount) || candidateReceipt.total !== dollars(total) || candidateReceipt.bitcoin !== (process.env.BITCOIN_ADJUSTMENT || "0.00")) throw new Error("owner_values_do_not_match_validated_candidate");
+  record.evidence_event_key = candidatePackage.event_key;
+  record.evidence_sha256 = candidatePackage.original_screenshot.sha256;
+  record.shipping_cad = candidatePackage.shipping;
+  record.currency_fee_discount_cad = candidatePackage.currency_fee_discount;
+  record.payment_method_selected = candidatePackage.payment_method_selected;
+  record.payment_method = candidatePackage.payment_method;
+  record.gateway = candidatePackage.gateway;
+  record.run_type = candidatePackage.run_type;
+  record.browser_route = candidatePackage.browser_route;
+  record.observation_type = "checkout";
+  record.discount_percent = 10;
+  record.tax_cad = candidatePackage.tax;
+  record.tax_scope = candidatePackage.tax_scope;
+  record.payment_details_entered = candidatePackage.scope.payment_details_entered;
+  record.order_submitted = candidatePackage.scope.order_submitted;
+  record.source_excerpt_url = evidence.replace(/\/$/, "").replace(/original-checkout\.webp$/, "source-excerpt.html");
+  record.publication_phase = "owner_accepted";
+}
 // Never inherit product metadata from the previous record. These fields are
 // published only when explicitly supplied for this exact cart event.
 const explicitProductUrl=(process.env.PRODUCT_URL || "").trim();
