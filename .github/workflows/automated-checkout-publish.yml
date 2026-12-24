@@ -130,6 +130,7 @@ jobs:
         if: steps.accepted.outputs.candidate == 'true'
         env:
           RUNNER_PROFILE: growth10
+          EXPECTED_RECORD_PATH: public/api/current-record.json
           RUNNER_OUTPUT: artifacts/automated-publication
         run: |
           node scripts/confirm-live-publication.mjs
