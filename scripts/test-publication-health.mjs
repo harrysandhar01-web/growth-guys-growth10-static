@@ -113,3 +113,18 @@ test('all production publication workflows require the independent stage gate an
     assert.doesNotMatch(fs.readFileSync('.github/workflows/' + name + '.yml', 'utf8'), /check-publication-health\.mjs --daily/);
   }
 });
+test('transient readback reset retries only the failed route and stops after three attempts', async () => {
+  for (const permanent of [false, true]) {
+    const fetchPage = mockFetch();
+    let calls = 0;
+    const fetchImpl = async (url, options) => {
+      if (new URL(url).pathname === '/growth10/' && (++calls === 1 || permanent)) {
+        throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+      }
+      return fetchPage(url, options);
+    };
+    if (permanent) await assert.rejects(check({ fetchImpl }), /fetch failed/);
+    else assert.equal((await check({ fetchImpl })).status, 'publication_health_passed');
+    assert.equal(calls, permanent ? 3 : 2);
+  }
+});

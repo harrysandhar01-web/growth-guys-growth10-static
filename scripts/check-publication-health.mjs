@@ -40,7 +40,19 @@ function sameRecord(actual, source, label) {
   requireThat(actual && typeof actual === 'object', label + '_missing');
   for (const field of fields) requireThat(JSON.stringify(actual[field]) === JSON.stringify(field === 'status' ? 'Verified at Checkout' : source[field]), label + '_mismatch_' + field);
 }
+const transientNetworkErrors = new Set(['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT']);
 async function get(route, fetchImpl, token) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await readOnce(route, fetchImpl, token);
+    } catch (error) {
+      const retryable = transientNetworkErrors.has(error.cause?.code ?? error.code) || error.name === 'TimeoutError';
+      if (!retryable || attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt)));
+    }
+  }
+}
+async function readOnce(route, fetchImpl, token) {
   let url = new URL(route, ORIGIN);
   requireThat(url.origin === ORIGIN && !url.username && !url.password, 'non_site_destination_rejected');
   url.searchParams.set('publication_health', token);

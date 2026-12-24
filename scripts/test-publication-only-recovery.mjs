@@ -16,14 +16,17 @@ function fixture(fn) {
 const env = { ...process.env, SITE_PROFILE: 'growth10', GITHUB_ACTOR: 'harrysandhar01-web', GITHUB_ACTIONS: 'true',
   GITHUB_RUN_ID: '42', OWNER_CONFIRMED: 'true', OWNER_REASON: 'ISOLATED TEST ONLY: recover retained publication without capture' };
 
-test('same original manual checkout repairs stale projections, keeps accepted record/hash/time, then repeats idempotently', () => fixture(root => {
+test('same accepted checkout repairs stale projections, keeps accepted record/hash/time, then repeats idempotently', () => fixture(root => {
   const current = JSON.parse(fs.readFileSync(path.join(root, 'public/api/current-record.json')));
   const immutable = ['api/current-record.json', 'owner-records/current.json', 'owner-publication-state.json', current.record_url.slice(1) + 'record.json', current.evidence_url.slice(1)];
   const before = immutable.map(name => fs.readFileSync(path.join(root, 'public', name)));
   const home = path.join(root, 'public/index.html');
   fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace('content="' + current.record_reference + '"', 'content="stale-projection"'));
+  const acceptance = JSON.parse(fs.readFileSync(path.join(root, 'operations/accepted-checkout.json')));
+  assert.equal(acceptance.event_key, current.evidence_event_key);
+  assert.equal(acceptance.screenshot_sha256, current.evidence_sha256);
   const invoke = () => execFileSync(process.execPath, ['scripts/owner-checkout-publish.mjs'], { cwd: root,
-    env: { ...env, EVIDENCE_PACKAGE: 'operations/manual-checkout/2026-12-16-growth10-hcg/observation.json' }, stdio: 'pipe' });
+    env: { ...env, EVIDENCE_PACKAGE: acceptance.evidence_package }, stdio: 'pipe' });
   assert.match(invoke().toString(), /existing_accepted_record_reused/);
   assert.ok(!fs.readFileSync(home, 'utf8').includes('stale-projection'));
   immutable.forEach((name, index) => assert.deepEqual(fs.readFileSync(path.join(root, 'public', name)), before[index], name));
@@ -46,9 +49,11 @@ test('explicit cart-only republish cannot relabel original cart evidence as chec
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /cart_only_cannot_republish_as_checkout/);
 }));
-test('the operational request is the exact December 18 original cart-only date, not the stale December 10 input', () => {
-  const original = JSON.parse(fs.readFileSync('operations/manual-relay/cart-20261218.json'));
+test('the operational request matches the original dated cart relay', () => {
   const request = JSON.parse(fs.readFileSync('operations/manual-cart-observation.json'));
+  assert.match(request.observed_on_or_minute, /^\d{4}-\d{2}-\d{2}$/);
+  const key = request.observed_on_or_minute.replaceAll('-', '');
+  const original = JSON.parse(fs.readFileSync('operations/manual-relay/cart-' + key + '.json'));
   assert.equal(request.observation_scope, 'cart-only');
   assert.equal(request.observed_on_or_minute, original.customer_date);
   assert.equal(request.observation_timezone, original.observation_timezone);
