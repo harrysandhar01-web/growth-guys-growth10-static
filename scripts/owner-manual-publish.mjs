@@ -160,7 +160,7 @@ const record={
   method:"Verified at checkout evidence",
   payment_method_selected:false,
   ...(process.env.QUANTITY ? {quantity:Number(process.env.QUANTITY)} : {}),
-  scope:"Documented pre-payment checkout record; no order was made."
+  scope:"The discount was verified on the merchant checkout screen."
 };
 if (mode === "correction") {
   if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
