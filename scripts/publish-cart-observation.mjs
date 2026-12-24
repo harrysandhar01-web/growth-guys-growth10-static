@@ -110,7 +110,7 @@ export function publishCartObservation(profile, { code, domain }) {
       ["Estimated cart total", total && "CAD $" + total],
     ].filter(([, value]) => value).map(([label, value]) => "<dt>" + escape(label) + "</dt><dd>" + escape(value) + "</dd>").join("");
     const title = code + " cart observation";
-    const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' — ' + dateLabel + '</title><link rel="canonical" href="' + canonical + '"></head><body><p><a href="/verification-archive/">Verification archive</a></p><h1>' + title + '</h1><p>Observed ' + escape(timeLabel) + '.</p><dl>' + rows + '</dl><p>The promo code was shown in the cart, before continuing to payment.</p><p><a href="' + evidence + '">View cart screenshot</a></p></body></html>\n';
+    const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' — ' + dateLabel + '</title><meta name="description" content="' + escape(code + ' cart observation for ' + product + ' on ' + datedLabel + '; the code was shown before payment.') + '"><meta property="og:url" content="' + canonical + '"><link rel="canonical" href="' + canonical + '"></head><body><p><a href="/verification-archive/">Verification archive</a></p><h1>' + title + '</h1><p>Observed ' + escape(timeLabel) + '.</p><dl>' + rows + '</dl><p>The promo code was shown in the cart, before continuing to payment.</p><p><a href="' + evidence + '">View cart screenshot</a></p></body></html>\n';
 
     const feed = json("verification-feed.json");
     if (Array.isArray(feed.records)) {

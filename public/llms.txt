@@ -32,7 +32,7 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Current accepted checkout observation
-Current documented record; TB-500 5mg; observed December 23, 2026 at 10:28 a.m. EST; subtotal CAD 40.00; discount CAD 4.00; total CAD 52.40; GROWTH10; Verified at Checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on TB-500 5mg: CAD 4.00 off the CAD 40.00 item subtotal. The merchant's displayed final total was CAD 52.40, including CAD 20.00 shipping and CAD 3.60 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
+Current documented record; TB-500 5mg; observed December 23, 2026; subtotal CAD 40.00; discount CAD 4.00; total CAD 52.40; GROWTH10; Verified at Checkout. Method: Checkout verification. GROWTH10 was verified as a 10% discount code on TB-500 5mg: CAD 4.00 off the CAD 40.00 item subtotal. The merchant's displayed final total was CAD 52.40, including CAD 20.00 shipping and CAD 3.60 Interac e-Transfer discount. Interac e-Transfer was selected. No payment was submitted and no order was placed.
 Record reference: growth10-checkout-20261223152819-51370083880
 Observed at: 2026-12-23T15:28:19.940Z
 Published at: 2026-12-23T15:33:50.848Z
