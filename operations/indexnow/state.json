@@ -1,8 +1,8 @@
 {
   "site": "GROWTH10",
-  "receivedAt": "2026-12-24T06:19:44.147Z",
-  "sourceRevision": "3efc8dc108b6ccacc1a69d7cd32d4009436cd40d",
-  "workflowRunId": "51524955677",
+  "receivedAt": "2026-12-24T07:20:25.717Z",
+  "sourceRevision": "e3a5d221d870d74452cb1561d4b85b601a16a101",
+  "workflowRunId": "51534321506",
   "httpStatus": 200,
   "fingerprints": {
     "https://growthguysgrowth10.ca/": "db5e538a328fb44691ea9102129628ed063401ed2f86bf16b33c1e7454006fb3",
@@ -12,7 +12,7 @@
     "https://growthguysgrowth10.ca/about/": "d41c31b4025323baacb498aa912ba0098fe8e362f2cba25b698ee3441024736c",
     "https://growthguysgrowth10.ca/guides/": "976dab893b936a823fe95bf01a62b798c865a1122e479a104a532e480236e13c",
     "https://growthguysgrowth10.ca/growth10-offer-status-and-checkout-help/": "ec7a881ad24cc0b6c02e65296361adc068790863adee98811c3d073095cdc512",
-    "https://growthguysgrowth10.ca/guides/growth10-cart-observation-public-record/": "63ca1bdfab15f6ecf62e80cd820681f6966455e000bca5e7709b7824c77da04c",
+    "https://growthguysgrowth10.ca/guides/growth10-cart-observation-public-record/": "4bcb738fb9371190e52b392e3f67222f5c6b54776e163790355acd16c38b0c42",
     "https://growthguysgrowth10.ca/guides/growth10-observation-time-vs-publication-time/": "27d427e62cacf98c66044de2199f67d6489f4bb3089f8a533fac51ff6eb6a9ca",
     "https://growthguysgrowth10.ca/guides/growth10-verified-at-checkout-meaning/": "5fcbfb87cbae4c63579bf6ac534b67a84eb4e01997398bad6e24a6cf60c0041f"
   }
