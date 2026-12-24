@@ -2,12 +2,73 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-checkout-20261219040401-50445435719",
-  "current_observed_at": "2026-12-19T04:04:01.950Z",
+  "current_record_reference": "growth10-owner-20261224054715-51521746069",
+  "current_observed_at": "2026-12-24T05:47:15.356Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 51,
+  "evidence_count": 56,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "39c7527f71df00742dcec4dad2293800fc155fe38d3df6751e9862037b8971c2",
+      "bytes": 41030,
+      "record_references": [
+        "growth10-owner-20261224054715-51521746069"
+      ],
+      "declared_hashes": [
+        "39c7527f71df00742dcec4dad2293800fc155fe38d3df6751e9862037b8971c2"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "04964b5a6bc96859f81857e2a6a796dbe5cf3ac999b11aa09e7afeb2b8cb2e3f",
+      "bytes": 754,
+      "record_references": [
+        "growth10-owner-20261224054715-51521746069"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "4ffd07f27cf85a579025ccbaf3c5d03913d80fea8b88cc1291d28fb16b5e762d",
+      "bytes": 40880,
+      "record_references": [
+        "growth10-checkout-20261223152819-51370083880"
+      ],
+      "declared_hashes": [
+        "4ffd07f27cf85a579025ccbaf3c5d03913d80fea8b88cc1291d28fb16b5e762d"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "079b1926c3c047b9861b5a589d576a26cf70bc2b79c1342f0ad14e37c857c98c",
+      "bytes": 932,
+      "record_references": [
+        "growth10-checkout-20261223152819-51370083880"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "e595e57f9e81c0b394d596073daad82103669b58823d75018dd06cb043a7ef4d",
+      "bytes": 35624,
+      "record_references": [
+        "growth10-checkout-20261222053010-50981787971"
+      ],
+      "declared_hashes": [
+        "e595e57f9e81c0b394d596073daad82103669b58823d75018dd06cb043a7ef4d"
+      ],
+      "declared_hash_match": true
+    },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp",
       "availability": "file_present_in_snapshot",
