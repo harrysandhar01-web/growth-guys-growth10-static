@@ -22,12 +22,19 @@ test('same accepted checkout repairs stale projections, keeps accepted record/ha
   const before = immutable.map(name => fs.readFileSync(path.join(root, 'public', name)));
   const home = path.join(root, 'public/index.html');
   fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace('content="' + current.record_reference + '"', 'content="stale-projection"'));
-  const acceptance = JSON.parse(fs.readFileSync(path.join(root, 'operations/accepted-checkout.json')));
-  assert.equal(acceptance.event_key, current.evidence_event_key);
-  assert.equal(acceptance.screenshot_sha256, current.evidence_sha256);
-  const invoke = () => execFileSync(process.execPath, ['scripts/owner-checkout-publish.mjs'], { cwd: root,
-    env: { ...env, EVIDENCE_PACKAGE: acceptance.evidence_package }, stdio: 'pipe' });
-  assert.match(invoke().toString(), /existing_accepted_record_reused/);
+  const receipt = path.join(root, 'operations/accepted-checkout.json');
+  if (fs.existsSync(receipt)) {
+    const prior = JSON.parse(fs.readFileSync(receipt));
+    if (Date.parse(prior.observed_at) < Date.parse(current.observed_at)) {
+      const stale = spawnSync(process.execPath, ['scripts/owner-checkout-publish.mjs'], { cwd: root,
+        env: { ...env, EVIDENCE_PACKAGE: prior.evidence_package }, encoding: 'utf8' });
+      assert.notEqual(stale.status, 0);
+      immutable.forEach((name, index) => assert.deepEqual(fs.readFileSync(path.join(root, 'public', name)), before[index], name));
+    }
+  }
+  const invoke = () => execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs'], { cwd: root,
+    env: { ...env, PUBLICATION_MODE: 'republish', OBSERVATION_SCOPE: 'checkout-payment-screen' }, stdio: 'pipe' });
+  assert.match(invoke().toString(), /existing_accepted_record_reprojected/);
   assert.ok(!fs.readFileSync(home, 'utf8').includes('stale-projection'));
   immutable.forEach((name, index) => assert.deepEqual(fs.readFileSync(path.join(root, 'public', name)), before[index], name));
   const first = fs.readFileSync(home);
