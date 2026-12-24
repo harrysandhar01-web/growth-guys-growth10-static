@@ -31,16 +31,16 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 ## Site separation
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
-## Current accepted checkout observation
-Current documented record; GHK-Cu; observed December 24, 2026 at 12:47 a.m. EST; subtotal CAD 55.00; discount CAD 5.50; total CAD 64.55; GROWTH10; Verified at Checkout. Method: Verified at checkout evidence. GROWTH10 was verified as a 10% discount code on GHK-Cu: CAD 5.50 off the CAD 55.00 item subtotal. The merchant's displayed final total was CAD 64.55. No payment was submitted and no order was placed.
-Record reference: growth10-owner-20261224054715-51521746069
-Observed at: 2026-12-24T05:47:15.356Z
-Published at: 2026-12-24T05:54:46.566Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp
-
 ## Latest checkout status
 GROWTH10: Verified at Checkout on December 24, 2026.
 Observed at: 2026-12-24T05:47:15.356Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp
+
+## Current accepted checkout observation
+GROWTH10; Product: GHK-Cu; Discount: CAD 5.50 (10%); Verified: December 24, 2026.
+Record reference: growth10-owner-20261224054715-51521746069
+Observed at: 2026-12-24T05:47:15.356Z
+Published at: 2026-12-24T05:54:46.566Z
 Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/
 Evidence: https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp

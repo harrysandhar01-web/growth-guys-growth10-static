@@ -5,9 +5,8 @@ import re
 
 DOMAIN = 'https://growthguysgrowth10.ca'
 PUBLISHER = 'GROWTH10 Verification Desk'
-PUBLISHER_DESCRIPTION = ('Publisher of dated GROWTH10 checkout observations. GROWTH10, VIP10 and Peptide Index '
-                         'have common ownership; this website may receive affiliate compensation. '
-                         'Not the Growth Guys merchant or an independent third-party endorsement.')
+PUBLISHER_DESCRIPTION = ('Publisher of dated GROWTH10 checkout observations. '
+                         'Not the Growth Guys merchant and not an independent third-party endorsement.')
 HISTORICAL = {'owner-records', 'observations', 'evidence', 'manus-storage'}
 ROLES = {
     '/': ('Growth Guys Promo Code GROWTH10 | Verified at Checkout (Canada)',
@@ -149,10 +148,7 @@ def identity_copy(record_url):
             '<h2 id="growth10-publisher-heading">Who publishes this GROWTH10 record?</h2>'
             '<p>GROWTH10 Verification Desk publishes dated Growth Guys checkout observations for Canadian readers in CAD. '
             'It is not the Growth Guys merchant and does not handle orders or payments.</p>'
-            '<p>GROWTH10, VIP10 and Peptide Index have common ownership. This website may receive affiliate compensation; '
-            'its observations are not independent third-party endorsements.</p>'
-            '<p>The 10% code reduction applies to the eligible merchandise subtotal in the observed basket, not shipping '
-            'or the final order total. Any payment-method savings are separate. Eligibility and future results can change.</p>'
+            '<p>Results show the code, product, discount and any genuine payment-method savings recorded for that dated check.</p>'
             '<p><a href="' + escape(record_url, quote=True) + '">Read the dated checkout record</a> · '
             '<a href="/how-we-verify/">Method and limits</a> · <a href="/about/">Source identity guide</a> · '
             '<a href="/contact/">Corrections</a></p></section>')

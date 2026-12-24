@@ -91,7 +91,7 @@ for _ in range(2):
 next_record = {**source_record, 'observed_at': '2027-01-02T17:45:00Z', 'subtotal_cad': '120.00', 'discount_cad': '12.00'}
 projected = Project(next_record).body(projected, 'index.html')
 assert 'January 2, 2027' in section(projected, 'id="current-record"')
-assert 'Code savings: CAD 12.00' in section(projected, 'id="current-record"')
+assert 'Discount: CAD 12.00 (10%)' in section(projected, 'id="current-record"')
 cart_fixture = {**source_record, 'observation_type': 'cart', 'scope': 'Cart observation only'}
 assert 'Last verified at checkout' not in Project(cart_fixture).home_answer()
 if len(sys.argv) > 2:

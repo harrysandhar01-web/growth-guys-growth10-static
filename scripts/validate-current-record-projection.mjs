@@ -58,13 +58,16 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
       for (const block of html.match(/<section\b[^>]*(?:current-record-refresh|verification-record-summary|current-verification-summary-title|id="current-record")[^>]*>[\s\S]*?<\/section>/g) ?? []) {
         if (!dateOnlyCurrent && !block.includes(displayDate)) throw Error("stale_current_block:"+file);
         if (!dateOnlyCurrent && (block.includes("Product:") || block.includes("Basket"))) {
-          for (const value of [record.product_name, record.subtotal_cad, record.discount_cad, record.total_cad]) {
+          // The customer card intentionally shows only the product and code
+          // discount. Subtotal and total remain validated in the structured
+          // record, API feed, hydration state, and original evidence package.
+          for (const value of [record.product_name, record.discount_cad]) {
             if (!block.includes(value)) throw Error("current_block_value_mismatch:"+file+":"+value);
           }
         }
       }
       const metadata = html.match(/<meta name="verification:current-record" content="([^"]+)"/);
-      if (!metadata || (dateOnlyCurrent ? !metadata[1].includes(latestStatus.verification_date) && !metadata[1].includes('Checkout on') : !metadata[1].includes(displayDate) || !metadata[1].includes(record.total_cad))) throw Error("stale_current_metadata:"+file);
+      if (!metadata || (dateOnlyCurrent ? !metadata[1].includes(latestStatus.verification_date) && !metadata[1].includes('Checkout on') : !metadata[1].includes(displayDate) || !metadata[1].includes(record.discount_cad))) throw Error("stale_current_metadata:"+file);
       const hydration = html.match(/window\.__RQ_STATE__ = ([\s\S]*?)<\/script>/);
       if (!hydration) throw Error("current_hydration_missing:"+file);
       const queries = JSON.parse(hydration[1].replace(/;\s*$/, "")).json.queries;

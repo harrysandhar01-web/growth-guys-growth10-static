@@ -213,33 +213,35 @@ class Projection:
             self.total_message += (', including ' + ' and '.join(amounts) if amounts else '') + '.'
             if float(record.get('bitcoin_adjustment_cad') or 0) > 0:
                 self.total_message += f" Bitcoin discount: CAD {record['bitcoin_adjustment_cad']}."
-            self.payment = (f"{method} was selected. " if method else '') + 'No payment was submitted and no order was placed.'
+            self.payment = (f"Payment method: {method}." if method else '')
         else:
             self.total_message += '. Shipping and other adjustments are separate from the code discount.'
             self.payment = record['scope']
-        self.summary = (f"Current documented record; {self.product}; observed {self.time}; "
-                        f"subtotal CAD {record['subtotal_cad']}; discount CAD {record['discount_cad']}; "
-                        f"total CAD {record['total_cad']}; GROWTH10; {self.status}. "
-                        f"Method: {self.method}. " + self.message + self.total_message + ' ' + self.payment)
-        self.answer = self.message + self.total_message + ' ' + self.payment
+        payment = self.payment
+        self.summary = (f"GROWTH10; Product: {self.product}; Discount: CAD {record['discount_cad']} (10%); "
+                        f"Verified: {self.date}." + (' ' + payment if payment else ''))
+        self.answer = self.summary
 
         self.seo_description = (f"GROWTH10: 10% off the {self.product} item subtotal, verified {self.date}. " +
                                 self.total_message)
 
     def summary_inner(self, heading_id=None):
         r = self.record
-        title = '<p' + (f' id="{heading_id}"' if heading_id else '') + '><strong>Current GROWTH10 verification — ' + escape(self.status) + '</strong></p>'
+        title = '<p' + (f' id="{heading_id}"' if heading_id else '') + '><strong>GROWTH10</strong></p>'
         badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
                  'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
                  'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
                  'Current record · ' + escape(self.date) + '</p>')
+        adjustment = []
+        if float(r.get('currency_fee_discount_cad') or 0) > 0:
+            label = r.get('payment_adjustment_label') or 'Interac e-Transfer adjustment'
+            adjustment.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
+        if float(r.get('bitcoin_adjustment_cad') or 0) > 0:
+            adjustment.append(f'Bitcoin adjustment: CAD {r["bitcoin_adjustment_cad"]}')
+        payment_line = ('<p><strong>Payment savings:</strong> ' + escape(' · '.join(adjustment)) + '</p>') if adjustment else ''
         return ('<div class="current-projection-card">' + badge + title +
-                f'<p><strong>Observed:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{self.time}</time> · '
-                f'<strong>Product:</strong> {escape(self.product)} · <strong>Subtotal:</strong> CAD {r["subtotal_cad"]} · '
-                f'<strong>Discount:</strong> CAD {r["discount_cad"]} (10% on the item) · '
-                f'<strong>Displayed total:</strong> CAD {r["total_cad"]}.</p>' +
-                '<p>Checked before payment.</p>' +
-                '<p>' + escape(self.total_message + ' ' + self.payment) + '</p>' +
+                f'<p><strong>Product:</strong> {escape(self.product)} · <strong>Discount:</strong> CAD {r["discount_cad"]} (10%)</p>' +
+                payment_line +
                 f'<p><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View current record</a> · '
                 f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout evidence</a>.</p></div>')
 
@@ -247,33 +249,25 @@ class Projection:
         r = self.record
         state = 'Verified at Checkout' if self.checkout and not r.get('estimated_total') else ''
         scope = 'checkout' if self.checkout else 'cart'
-        savings = f'CAD {r["discount_cad"]} off the tested CAD {r["subtotal_cad"]} item subtotal.'
-        breakdown = [f'Item subtotal: CAD {r["subtotal_cad"]}', f'Code savings: CAD {r["discount_cad"]}']
-        if r.get('shipping_cad') is not None:
-            breakdown.append(f'Shipping: CAD {r["shipping_cad"]}')
+        savings = f'CAD {r["discount_cad"]} off the product.'
+        breakdown = [f'Product: {self.product}', f'Discount: CAD {r["discount_cad"]} (10%)']
         if float(r.get('currency_fee_discount_cad') or 0) > 0:
             label = 'Interac e-Transfer savings' if r.get('payment_method') == 'Interac e-Transfer' else 'Separate payment adjustment'
             breakdown.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
         if float(r.get('bitcoin_adjustment_cad') or 0) > 0:
-            breakdown.append(f'Separate payment savings: CAD {r["bitcoin_adjustment_cad"]}')
-        if r.get('tax_cad') is not None:
-            breakdown.append(f'Tax: CAD {r["tax_cad"]}')
-        total_label = 'Estimated cart total' if r.get('estimated_total') or not self.checkout else 'Displayed total'
-        breakdown.append(f'{total_label}: CAD {r["total_cad"]}')
+            breakdown.append(f'Bitcoin savings: CAD {r["bitcoin_adjustment_cad"]}')
         badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
                  'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
                  'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
                  'Current record · ' + escape(self.date) + '</p>')
         return (
-            '<div class="current-projection-card">' + badge + '<p style="margin:0 0 6px"><strong>Growth Editorial Desk</strong></p>'
+            '<div class="current-projection-card">' + badge +
             f'<p style="margin:0 0 8px;font-size:1.25em"><strong>GROWTH10:</strong> {escape(savings)}</p>'
-            f'<p style="margin:0 0 8px"><strong>{state}:</strong> '
-            f'<time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.time)}</time> · '
-            f'<strong>Product:</strong> {escape(self.product)}.</p>'
+            f'<p style="margin:0 0 8px"><strong>Product:</strong> {escape(self.product)} · '
+            f'<strong>Verified:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.date)}</time></p>'
             '<p style="margin:0 0 8px">' + escape(' · '.join(breakdown)) + '.</p>'
             f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View the {scope} record</a> · '
-            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">See the original screenshot</a>. '
-            'Observed before payment; savings can vary by cart.</p></div>')
+            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">See evidence</a>.</p></div>')
 
     def field_html(self, text):
         r = self.record
@@ -471,6 +465,14 @@ class Projection:
                 result = re.sub(pattern, lambda _: copy, result)
             else:
                 result = result.replace('</main>', copy + '</main>', 1) if '</main>' in result else result.replace('</body>', copy + '</body>', 1)
+        if relative in {'index.html', 'growth10/index.html'}:
+            result = re.sub(r'<section\b[^>]*id="growth10-evergreen-answer"[^>]*>[\s\S]*?</section>', '', result)
+            result = re.sub(r'<!--\s*GROWTH10_READER_DESK_START\s*-->[\s\S]*?<!--\s*GROWTH10_READER_DESK_END\s*-->', '', result)
+            # The source shell also carries a legacy checkout-status widget. The
+            # authoritative current card above and the public API already expose
+            # the current result; retaining this duplicate creates a stray date
+            # in the middle of the customer-facing page.
+            result = re.sub(r'<!--\s*CHECKOUT_STATUS_START\s*-->[\s\S]*?<!--\s*CHECKOUT_STATUS_END\s*-->', '', result)
         return result
 
     def hydration(self, source):
@@ -630,6 +632,35 @@ def normalize_current_modules(html, relative):
     return html
 
 
+def trim_primary_customer_page(html, relative):
+    """Keep the primary pages focused on the current code result.
+
+    Historical records, evidence, guides, FAQs, and methodology remain on
+    their dedicated routes. The primary pages retain only the current record
+    and the short merchant-boundary disclosure.
+    """
+    if relative not in {'index.html', 'growth10/index.html'}:
+        return html
+    keep = ('current-record-refresh', 'current-record', 'verification-record-summary',
+            'current-verification-summary-title', 'growth10-publisher-identity')
+    tag = re.compile(r'<section\b[^>]*>|</section>', re.I)
+    ranges = []
+    stack = []
+    for match in tag.finditer(html):
+        token = match.group(0)
+        if token.lower().startswith('<section'):
+            stack.append((match.start(), match.end(), token))
+        elif stack:
+            start, _, opening = stack.pop()
+            block = html[start:match.end()]
+            preserve = any(marker in opening for marker in keep) or '<h1' in block.lower()
+            if not stack and not preserve:
+                ranges.append((start, match.end()))
+    for start, end in reversed(ranges):
+        html = html[:start] + html[end:]
+    return html
+
+
 def normalize_current_date_labels(html, relative, observed_label, observed_at=None, display_date=DISPLAY_DATE):
     """Correct explicit current-date labels only; keep dated historical content literal."""
     if relative.startswith(('owner-records/', 'observations/', 'evidence/')) or (
@@ -689,6 +720,7 @@ def project(public):
         html = re.sub(r'((?:src|href)=")(/assets/index-(?:DZ4iYGW2|current-[a-f0-9]+)\.js)(")', runtime_reference, html)
         live_routes.add('/' if str(relative) == 'index.html' else '/' + str(relative.parent) + '/')
         html = normalize_current_modules(html, str(relative))
+        html = trim_primary_customer_page(html, str(relative))
         if html != original:
             outputs[path] = html
     sitemap_path = public / 'sitemap.xml'
