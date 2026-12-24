@@ -267,7 +267,7 @@ class Projection:
             f'<strong>Verified:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.date)}</time></p>'
             '<p style="margin:0 0 8px">' + escape(' · '.join(breakdown)) + '.</p>'
             f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View the {scope} record</a> · '
-            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">See evidence</a>.</p></div>')
+            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout screenshot</a>.</p></div>')
 
     def field_html(self, text):
         r = self.record
@@ -300,7 +300,7 @@ class Projection:
             page_title += ' | Latest ' + self.time
         page_title = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, page_title)
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
-        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified at Checkout (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, dated checkout evidence, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
+        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo & Coupon Code GROWTH10 | 10% Off (Canada)","GROWTH10 promo code and coupon code: see the current 10% discount, eligible product and dated checkout result in Canada."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         seo_roles.update({DOMAIN + '/editorials/': ['GROWTH10 Editorials | Checkout Evidence & Analysis', 'Read dated GROWTH10 checkout evidence reviews, historical promotional analyses and editorial disclosures.'], DOMAIN + '/guides/': ['GROWTH10 Guides | Checkout Evidence, History & Terms', 'Understand GROWTH10 verification dates, displayed checkout totals, shipping information and historical evidence.']})
         role = seo_roles.get((canonical or '').rstrip('/') + '/')
         if role:
@@ -442,7 +442,7 @@ class Projection:
             text = re.sub(r'(>)(?:Earlier verified checkout result|Last verified checkout result)(</strong>)[^<]+', lambda m: m[1] + 'Last verified checkout result' + m[2] + escape(self.time), text)
             text = text.replace('Disposable cart test', 'Checkout test').replace('disposable cart', 'checkout session')
         if relative == 'index.html':
-            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified at Checkout' + m[2], text, count=1, flags=re.S)
+            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo & Coupon Code GROWTH10 — 10% Off' + m[2], text, count=1, flags=re.S)
         # Preserve the satellite as a fallback; route overview links on other pages to the homepage.
         if relative != 'growth10/index.html':
             text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10 Code Page(</a>)',
@@ -473,6 +473,11 @@ class Projection:
             # the current result; retaining this duplicate creates a stray date
             # in the middle of the customer-facing page.
             result = re.sub(r'<!--\s*CHECKOUT_STATUS_START\s*-->[\s\S]*?<!--\s*CHECKOUT_STATUS_END\s*-->', '', result)
+            cards = ('<div class="customer-card-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px auto;padding:0 16px;max-width:1200px">'
+                     '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">How to use the GROWTH10 promo code</h2><p style="margin:0">Add eligible items, enter GROWTH10 at checkout, and confirm the coupon code discount before payment.</p></div>'
+                     '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">What you can see here</h2><p style="margin:0">The current product, discount code savings, verification date and original checkout screenshot in one place.</p></div>'
+                     '</div>')
+            result = result.replace('</main>', cards + '</main>', 1)
         return result
 
     def hydration(self, source):
