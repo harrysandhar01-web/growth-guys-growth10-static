@@ -6,6 +6,24 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261225050740-51729922551",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/",
+      "title": "GROWTH10: 10% code discount verified December 25, 2026",
+      "date_published": "2026-12-25T05:07:40.000Z",
+      "date_modified": "2026-12-25T05:12:06.962Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $4.00 off the CAD $40.00 BPC-157 5mg - Single vial. The merchant displayed CAD $52.40 including CAD $20.00 shipping and a separate CAD $3.60 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "3.60",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": "0.00",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20261224054715-51521746069",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/",
       "title": "GROWTH10 verified checkout record",
