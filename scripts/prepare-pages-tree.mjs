@@ -190,6 +190,7 @@ function sanitizeHtmlTree(directory) {
     else if (entry.isFile() && file.endsWith('.html')) {
       const original = fs.readFileSync(file, 'utf8');
       let cleaned = sanitizeHydration(original)
+        .replaceAll('/manus-storage/gg-logo_bc24754e.webp', '/media/growth10-mark.svg')
         .replace(/data-owner-current-record/gi, 'data-current-record')
         .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
