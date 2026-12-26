@@ -98,6 +98,36 @@ def project(root, check=False):
     return sum(changed.values())
 
 
+def client_links(bundle, root):
+    """Keep router state untouched. Normalize the actual DOM href before hashing."""
+    marker = 'k=i.hrefs(p[0]==="~"?p.slice(1):i.base+p,i);return m&&H.isValidElement(y)?'
+    if bundle.count(marker) != 1 or 'g10DirectHref(' in bundle:
+        return bundle
+    route_file = root / 'static-route-map.json'
+    if not route_file.exists():
+        return bundle
+    routes = sorted(key[:-1] for key, target in json.loads(route_file.read_bytes()).items()
+                    if key.endswith('/') and ROUTE.fullmatch(key[:-1])
+                    and not key.startswith(('/api/', '/owner-records/', '/evidence/', '/observations/'))
+                    and target == key + 'index.html' and (root / target[1:]).is_file())
+    if not routes:
+        return bundle
+    # Native anchors bypass the router. Only rewrite literal links in anchor
+    # declarations, never routing tables, state comparisons, or external URLs.
+    literal = re.compile(r'(c[.]jsxs?[(]"a",[{]"data-loc":"client/src/[^"]+",href:")(/[-a-zA-Z0-9_/]+)"')
+    bundle = literal.sub(lambda m: m[1] + m[2] + '/"' if m[2] in routes else m[0], bundle)
+    helper = """
+const g10DirectPaths = new Set(%s);
+function g10DirectHref(value) {
+  if (typeof value !== 'string' || value[0] !== '/') return value;
+  const path = value.split(/[?#]/, 1)[0];
+  return g10DirectPaths.has(path) ? path + '/' + value.slice(path.length) : value;
+}
+""" % json.dumps(routes, separators=(',', ':'))
+    return helper + bundle.replace(marker, marker.replace('k=i.hrefs(', 'k=g10DirectHref(i.hrefs(')
+                                   .replace(',i);return', ',i));return'))
+
+
 if __name__ == '__main__':
     if '--check' not in sys.argv:
         from checkout_titles import distinguish

@@ -551,7 +551,8 @@ def current_runtime_asset(public, record=None):
     if 'function g10LatestQueryOptions()' not in content:
         return {}, {}
     from public_status_policy import runtime
-    content = runtime(content)
+    from direct_links import client_links
+    content = client_links(runtime(content), public)
     if record and record.get('observed_timezone') == 'UTC':
         content = content.replace('timeZone:"America/Toronto"', 'timeZone:"UTC"').replace('timeZone:"America/Vancouver"', 'timeZone:"UTC"')
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')

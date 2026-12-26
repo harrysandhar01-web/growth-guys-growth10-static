@@ -52,5 +52,18 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn('Entry', self.page.read_text())
 
 
+    def test_hydrated_routes_keep_routing_state(self):
+        from direct_links import client_links
+        (self.root / 'static-route-map.json').write_text('{"/guide/":"/guide/index.html"}')
+        router = 'k=i.hrefs(p[0]==="~"?p.slice(1):i.base+p,i);return m&&H.isValidElement(y)?'
+        native = 'c.jsx("a",{"data-loc":"client/src/Home.tsx:1",href:"/guide"})'
+        source = router + native + 'if(location.pathname==="/guide"){}'
+        projected = client_links(source, self.root)
+        self.assertIn('href:"/guide/"', projected)
+        self.assertIn('location.pathname==="/guide"', projected)
+        self.assertIn('k=g10DirectHref(i.hrefs(', projected)
+        self.assertEqual(client_links(projected, self.root), projected)
+
+
 if __name__ == '__main__':
     unittest.main()
