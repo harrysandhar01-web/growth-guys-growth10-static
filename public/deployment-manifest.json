@@ -8,6 +8,7 @@
   "eventKey": "growth10-checkout-20261226044334-51898700668",
   "staticRoutes": {
     "/": "/index.html",
+    "/boxing-week-2026/": "/boxing-week-2026/index.html",
     "/about/": "/about/index.html",
     "/api/current-record": "/api/current-record",
     "/contact/": "/contact/index.html",

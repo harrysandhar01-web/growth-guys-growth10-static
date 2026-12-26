@@ -438,5 +438,9 @@ const report = {
   removed_unreferenced_evidence_folder_count: removed.length,
   removed_operational_assets: removedOperationalAssets.sort()
 };
+// Resolve only generated HTML after all route and privacy projections.
+const linkHelper = fileURLToPath(new URL('./direct_links.py', import.meta.url));
+report.direct_links = JSON.parse(execFileSync('python3', ['-B', linkHelper, destination], {encoding:'utf8'}));
+execFileSync('python3', ['-B', linkHelper, destination, '--check'], {stdio:'inherit'});
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));
