@@ -17,6 +17,8 @@ const variants = {
   aliases: ["/api/current-record", "/current-record.json", "/api/variants", "/api/variants/"],
   unsupported_static_variants: ["/api/current-record.json/", "/current-record.json/"],
   record_reference: current.record_reference,
+  verification_date: current.verification_date,
+  checkout_confirmation: current.checkout_confirmation,
   observed_at: current.observed_at,
   status: current.status,
   record: current,
