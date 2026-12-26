@@ -504,10 +504,15 @@ class Projection:
                       '</div></section>')
             self.blueprint_visual = visual
             self.blueprint_cards = cards
-            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', '', result)
+            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', lambda _: cards, result)
             result = re.sub(r'<section class="growth10-blueprint"[\s\S]*?</section>\s*<section class="growth10-reading"[\s\S]*?</section>', '', result)
             result = result.replace('<link rel="stylesheet" href="/media/growth10-blueprint.css">', '')
             result = result.replace('</head>', '<link rel="stylesheet" href="/media/growth10-blueprint.css"></head>', 1)
+            # Collapse only identical generated copies on the first recovery pass.
+            first = result.find(cards)
+            if first >= 0:
+                end = first + len(cards)
+                result = result[:end] + result[end:].replace(cards, '')
             result = result.replace(cards, '<!-- GROWTH10_BLUEPRINT_START -->' + visual + cards + '<!-- GROWTH10_BLUEPRINT_END -->', 1)
         return result
 
