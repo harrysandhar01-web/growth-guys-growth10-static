@@ -65,5 +65,41 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(client_links(projected, self.root), projected)
 
 
+    def test_feed_requires_agreement_preserves_existing_and_escapes_html(self):
+        from archive_routes import restore
+        (self.root/'CNAME').write_text('growthguysgrowth10.ca')
+        (self.root/'api').mkdir()
+        link = 'https://growthguysgrowth10.ca/verification-archive/2880001'
+        item = f'<item><link>{link}</link><guid>growth10-history-2880001</guid><title>Record</title><description>&lt;script&gt;</description></item>'
+        feed = self.root/'feed.xml'
+        feed.write_text('<rss><channel>'+item+'</channel></rss>')
+        history = self.root/'api/verification-history.json'
+        row = dict(current=False,record_url=link,record_reference='growth10-history-2880001',observed_at='2026-10-10T06:06:01Z')
+        for rows in ([], [dict(row,current=True)], [row,row], [dict(row,record_reference='other')]):
+            history.write_text(json.dumps(dict(records=rows)))
+            self.assertEqual(restore(self.root),0)
+        history.write_text(json.dumps(dict(records=[row])))
+        before = (feed.read_bytes(),history.read_bytes())
+        self.assertEqual(restore(self.root),1)
+        page = self.root/'verification-archive/2880001/index.html'
+        self.assertIn('&lt;script&gt;',page.read_text())
+        self.assertEqual(before,(feed.read_bytes(),history.read_bytes()))
+        from archive_routes import directory_links
+        directory_links(self.root)
+        self.assertEqual(feed.read_text(),before[0].decode().replace(link,link+'/'))
+        directory_links(self.root)
+        self.assertEqual(feed.read_text(),before[0].decode().replace(link,link+'/'))
+        page.write_text('Existing original')
+        self.assertEqual(restore(self.root),0)
+        self.assertEqual(page.read_text(),'Existing original')
+
+    def test_distinct_records_survive_identical_card_cleanup(self):
+        from direct_links import unique_current
+        card = '<section id="current-record"><div class="current-projection-card">One</div></section>'
+        self.assertEqual(unique_current(card+'<aside>history</aside>'+card),card+'<aside>history</aside>')
+        conflict = card + card.replace('One','Two')
+        self.assertEqual(unique_current(conflict),conflict)
+
+
 if __name__ == '__main__':
     unittest.main()

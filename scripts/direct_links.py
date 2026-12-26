@@ -65,6 +65,19 @@ class Links(HTMLParser):
                                ' aria-disabled="true" title="Original evidence file unavailable"'))
 
 
+def unique_current(html):
+    # Only repeated copies of the very same generated card are redundant.
+    if html.count('id="current-record"') < 2:
+        return html
+    pattern = re.compile(r'<section [^>]*id="current-record"[^>]*>(<div class="current-projection-card">(?:(?!<section).)*?</div>)</section>', re.S)
+    cards = list(pattern.finditer(html))
+    if len(cards) != html.count('id="current-record"') or len({m[1] for m in cards}) != 1:
+        return html
+    for match in reversed(cards[1:]):
+        html = html[:match.start()] + html[match.end():]
+    return html
+
+
 def project(root, check=False):
     cname = root / 'CNAME'
     origin = 'https://' + cname.read_text().strip() if cname.exists() else ''
@@ -85,6 +98,15 @@ def project(root, check=False):
         html = file.read_bytes().decode()
         if not html.lstrip().startswith('<'):
             continue
+        if route in {'/verification-archive/', '/verification-history/', '/discount-codes/',
+                     '/how-we-verify/', '/growth10-offer-status-and-checkout-help/',
+                     '/guides/growth-guys-growth10-promo-code-savings/'}:
+            normalized = unique_current(html)
+            if normalized != html:
+                if check:
+                    raise ValueError('Duplicate current card on ' + route)
+                file.write_bytes(normalized.encode())
+                html = normalized
         edits = Links(html, routes, files, missing, origin).edits
         if edits:
             changed[route] = len(edits)
@@ -129,6 +151,10 @@ function g10DirectHref(value) {
 
 
 if __name__ == '__main__':
+    if '--check' not in sys.argv:
+        from archive_routes import restore, directory_links
+        restore(Path(sys.argv[1]))
+        directory_links(Path(sys.argv[1]))
     if '--check' not in sys.argv:
         from checkout_titles import distinguish
         distinguish(Path(sys.argv[1]))
