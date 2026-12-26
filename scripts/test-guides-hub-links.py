@@ -236,7 +236,7 @@ class HubLinkRegression(unittest.TestCase):
         protected = {r: h for r, h in self.source_before.items() if r != HUB}
         self.assertEqual(protected, {r: h for r, h in self.source_after.items() if r != HUB})
 
-    def test_04_prepared_graph_four_current_orphans_to_zero(self):
+    def test_04_prepared_graph_four_direct_links_and_zero_current_orphans(self):
         baseline = Path(self.temp.name) / 'prepared'
         prepared = subprocess.run(['node', str(SITE / 'scripts/prepare-pages-tree.mjs'),
                                    str(SITE / 'public'), str(baseline)],
@@ -254,18 +254,23 @@ class HubLinkRegression(unittest.TestCase):
         # Bound only verified archive classes; every public guide and the
         # actual current record must still have a root-reachable anchor path.
         self.assertGreaterEqual(before['canonical_page_count'], 220)
-        retained_before = assert_orphan_coverage(self, baseline, before, TARGETS)
+        # Some guides also have independent inbound links. Count only the
+        # routes that actually require the hub to become reachable.
+        missing = {r for r in TARGETS if not before['target_paths_from_root'][r]}
+        retained_before = assert_orphan_coverage(self, baseline, before, missing)
         retained_after = assert_orphan_coverage(self, baseline, after, ())
         self.assertEqual(retained_before, retained_after)
-        self.assertEqual(set(before['indexable_current_orphans']), set(TARGETS))
+        self.assertEqual(set(before['indexable_current_orphans']), missing)
         self.assertEqual(set(after['nodes']), set(before['nodes']))
-        self.assertEqual(after['reachable_count'], before['reachable_count'] + len(TARGETS))
-        self.assertEqual(after['unreachable_count'], before['unreachable_count'] - len(TARGETS))
+        self.assertEqual(after['reachable_count'], before['reachable_count'] + len(missing))
+        self.assertEqual(after['unreachable_count'], before['unreachable_count'] - len(missing))
         self.assertEqual(after['other_nonindexable_orphans'], before['other_nonindexable_orphans'])
         self.assertEqual(after['indexable_current_orphan_count'], 0)
         self.assertEqual(before['historical_orphans'], after['historical_orphans'])
         for target in TARGETS:
-            self.assertEqual(after['target_paths_from_root'][target], ['/', '/guides/', target])
+            self.assertIn(target, after['edges']['/guides/'])
+            self.assertIn('/guides/', after['edges']['/'])
+            self.assertLessEqual(len(after['target_paths_from_root'][target]), 3)
         removed_edges = {r: sorted(set(before['edges'][r]) - set(after['edges'][r])) for r in before['edges']}
         self.assertFalse(any(removed_edges.values()))
         self.assertEqual(set(before_hashes), set(after_hashes))
