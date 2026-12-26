@@ -504,11 +504,21 @@ class Projection:
                       '</div></section>')
             self.blueprint_visual = visual
             self.blueprint_cards = cards
-            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', '', result)
+            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', lambda _: cards, result)
             result = re.sub(r'<section class="growth10-blueprint"[\s\S]*?</section>\s*<section class="growth10-reading"[\s\S]*?</section>', '', result)
-            result = result.replace('<link rel="stylesheet" href="/media/growth10-blueprint.css">', '')
-            result = result.replace('</head>', '<link rel="stylesheet" href="/media/growth10-blueprint.css"></head>', 1)
-            result = result.replace(cards, '<!-- GROWTH10_BLUEPRINT_START -->' + visual + cards + '<!-- GROWTH10_BLUEPRINT_END -->', 1)
+            # Preserve the first link position across metadata reprojection.
+            sheet = '<link rel="stylesheet" href="/media/growth10-blueprint.css">'
+            if sheet not in result:
+                result = result.replace('</head>', sheet + '</head>', 1)
+            elif result.count(sheet) > 1:
+                first, rest = result.split(sheet, 1)
+                result = first + sheet + rest.replace(sheet, '')
+            # Retain the insertion point on every projection and fold exact
+            # duplicate copies of the generated card group into one.
+            if cards in result:
+                prefix, tail = result.split(cards, 1)
+                result = (prefix + '<!-- GROWTH10_BLUEPRINT_START -->' + visual + cards
+                          + '<!-- GROWTH10_BLUEPRINT_END -->' + tail.replace(cards, ''))
         return result
 
     def hydration(self, source):

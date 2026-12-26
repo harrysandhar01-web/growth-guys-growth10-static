@@ -139,15 +139,18 @@ const n={data:record,isLoading:false},sr={verification:{latest:{useQuery:()=>n}}
 eval(between('function FG(', 'function Br('));context=FG({children:null}).props.value;
 assert.equal(context.methodLabel,record.verificationLabel);assert.equal(context.verifiedIso,'2026-11-26T06:46:23.509Z');assert.equal(context.publishedIso,record.publishedAt);
 assert.equal(context.currentRecord.currencyFeeDiscountMinor,124);assert.equal(context.currentRecord.chargeUsdMinor,4801);
-const rendered=g10CurrentCheckoutCopy();for(const term of ['55.00','5.50','20.00','1.24','68.26']) assert(rendered.props.children.includes(term),term);
+const rendered=g10CurrentCheckoutCopy();
+assert.equal(rendered.props.children,record.currentRecordAnswer);
+for(const term of ['GROWTH10','Accepted checkout test fixture','5.50','10%']) assert(rendered.props.children.includes(term),term);
+assert.deepEqual(['cartTotalMinor','discountMinor','shippingMinor','currencyFeeDiscountMinor','finalTotalMinor'].map(k=>context.currentRecord[k]),[5500,550,2000,124,6826]);
 function doc(canonical){const nodes=[];function element(tag){return{tag,attrs:{},setAttribute(k,v){this.attrs[k]=v},remove(){const at=nodes.indexOf(this);if(at>=0)nodes.splice(at,1)}}}const can=element('link');can.rel='canonical';can.href=canonical;nodes.push(can);return{nodes,head:{appendChild:e=>nodes.push(e)},createElement:element,querySelector(sel){if(sel==='link[rel="canonical"]')return nodes.find(e=>e.rel==='canonical');let m=sel.match(/^(?:meta)\[(name|property)="([^"]+)"\]$/);return m?nodes.find(e=>e[m[1]]===m[2]||e.attrs[m[1]]===m[2]):null},querySelectorAll(){return nodes.filter(e=>e.tag==='script'&&(e.attrs['data-seo']==='true'||e.attrs['data-ssr-seo']==='true'))}}}
 let document=doc(Ue+'/growth10/');const schema={'@graph':[{'@type':'WebPage',url:Ue+'/wrong',description:'subtotal minus coupon equals final total',dateModified:'1999-01-01'},{'@type':'FAQPage',mainEntity:[{name:'What discount does GROWTH10 give?',acceptedAnswer:{text:'10% reduction to order total'}}]}]};
 da({title:'Current record',description:'old generic copy',canonical:Ue+'/growth10',jsonLd:schema,pageModifiedDate:'1999-01-01'});effects.pop()();
 assert.equal(document.querySelector('link[rel="canonical"]').href,Ue+'/growth10/');assert.equal(document.querySelector('meta[name="description"]').content,g10PageMetadata('Current record','old generic copy',Ue+'/growth10',record).description);assert.equal(document.querySelector('meta[property="article:modified_time"]').content,record.publishedAt);
 const schemas=document.nodes.filter(e=>e.tag==='script').map(e=>JSON.parse(e.textContent));
 for(const page of schemas.filter(e=>e['@type']==='WebPage')){assert.equal(page.url,Ue+'/growth10/');assert.equal(page.dateModified,record.publishedAt);assert(page.description.includes('dated GROWTH10'))}
-const graph=schemas.find(e=>e['@graph'])['@graph'];assert.equal(graph[0].url,Ue+'/growth10/');assert.equal(graph[0].dateModified,record.publishedAt);assert(graph[1].mainEntity[0].acceptedAnswer.text.includes('1.24'));
-const publisher=schemas.find(e=>e['@type']==='Organization');assert.equal(publisher['@id'],Ue+'/#publisher');assert(!publisher.sameAs);assert(publisher.description.includes('common ownership'));assert(!schemas.some(e=>e['@type']==='Offer'));assert.equal(document.title,'GROWTH10 Current Checkout Evidence | Dated Record');
+const graph=schemas.find(e=>e['@graph'])['@graph'];assert.equal(graph[0].url,Ue+'/growth10/');assert.equal(graph[0].dateModified,record.publishedAt);assert.equal(graph[1].mainEntity[0].acceptedAnswer.text,record.currentRecordAnswer+' Observed '+zG(new Date(record.verifiedAt))+'.');
+const publisher=schemas.find(e=>e['@type']==='Organization');assert.equal(publisher['@id'],Ue+'/#publisher');assert(!publisher.sameAs);assert.equal(publisher.description,fixture.publisherDescription);assert(!schemas.some(e=>e['@type']==='Offer'));assert.equal(document.title,'GROWTH10 Current Checkout Evidence | Dated Record');
 assert.equal(schema['@graph'][0].description,'subtotal minus coupon equals final total','input schemas not mutated');
 // SPA navigation must not inherit the previous route canonical.
 document=doc(Ue+'/growth10/');da({title:'Guide',description:'guide copy',canonical:Ue+'/guides/fixture'});effects.pop()();assert.equal(document.querySelector('link[rel="canonical"]').href,Ue+'/guides/fixture');
@@ -221,11 +224,13 @@ def test():
         module.project(public)
         assert (public / 'growth10/index.html').read_text() != current and historical.read_text() == html
         fixture = Path(temp) / 'fixture.json'
-        fixture.write_text(json.dumps({'record': latest, 'hydration': after}))
+        fixture.write_text(json.dumps({'record': latest, 'hydration': after, 'publisherDescription': identity.PUBLISHER_DESCRIPTION}))
         subprocess.run(['node', '--input-type=commonjs', '-', str(runtime_path), str(fixture)], input=NODE_TEST, text=True, check=True)
         # Exercise the real current-page selection in a disposable HTML-only
         # mirror; never run projection against the accepted production tree.
         mirror = Path(temp) / 'all-pages'
+        mirror.mkdir()
+        (mirror / 'verification-feed.json').write_bytes((ROOT / 'public/verification-feed.json').read_bytes())
         (mirror / 'api').mkdir(parents=True)
         (mirror / 'assets').mkdir()
         (mirror / 'api/current-record.json').write_text(json.dumps(record))
