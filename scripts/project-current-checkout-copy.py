@@ -764,14 +764,14 @@ def growth10_calendar_html(public):
                 evidence_link = ('<a href="' + escape(evidence, quote=True) + '">Screenshot</a>' if evidence else '')
                 cells.append('<article class="growth10-calendar-day growth10-calendar-accepted"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><strong>' + escape(product_text) + '</strong><span>Accepted record</span><p><a href="' + escape(record_url, quote=True) + '">View record</a> ' + evidence_link + '</p></article>')
             else:
-                cells.append('<div class="growth10-calendar-day growth10-calendar-empty"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><span>No accepted record</span></div>')
+                cells.append('<div class="growth10-calendar-day growth10-calendar-empty"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><span>Website maintenance</span></div>')
         while len(cells) % 7:
             cells.append('<div class="growth10-calendar-day growth10-calendar-empty"></div>')
         weeks = []
         for i in range(0, len(cells), 7):
             weeks.append('<div class="growth10-calendar-week">' + ''.join(cells[i:i + 7]) + '</div>')
         months.append('<section class="growth10-calendar-month"><h3>' + first.strftime('%B 2026') + '</h3><div class="growth10-calendar-week growth10-calendar-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' + ''.join(weeks) + '</section>')
-    return '<section id="growth10-calendar" class="growth10-calendar" aria-labelledby="growth10-calendar-title"><div class="growth10-calendar-heading"><div><p class="growth10-blueprint-kicker">GROWTH10 dated log</p><h2 id="growth10-calendar-title">Verification calendar</h2><p>Each accepted date links to its record. Screenshot links appear only when an original evidence asset is retained.</p></div><div class="growth10-calendar-legend"><span><i class="growth10-calendar-dot growth10-calendar-dot-accepted"></i>Accepted record</span><span><i class="growth10-calendar-dot growth10-calendar-dot-empty"></i>No accepted record</span></div></div><div class="growth10-calendar-months">' + ''.join(months) + '</div></section>'
+    return '<section id="growth10-calendar" class="growth10-calendar" aria-labelledby="growth10-calendar-title"><div class="growth10-calendar-heading"><div><p class="growth10-blueprint-kicker">GROWTH10 dated log</p><h2 id="growth10-calendar-title">Verification calendar</h2><p>Each accepted date links to its record. Screenshot links appear only when an original evidence asset is retained.</p></div><div class="growth10-calendar-legend"><span><i class="growth10-calendar-dot growth10-calendar-dot-accepted"></i>Accepted record</span><span><i class="growth10-calendar-dot growth10-calendar-dot-empty"></i>Website maintenance</span></div></div><div class="growth10-calendar-months">' + ''.join(months) + '</div></section>'
 
 
 def project(public):
