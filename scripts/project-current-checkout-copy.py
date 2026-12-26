@@ -477,7 +477,38 @@ class Projection:
                      '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">How to use the GROWTH10 promo code</h2><p style="margin:0">Add eligible items, enter GROWTH10 at checkout, and confirm the coupon code discount before payment.</p></div>'
                      '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">What you can see here</h2><p style="margin:0">The current product, discount code savings, verification date and original checkout screenshot in one place.</p></div>'
                      '</div>')
-            result = result.replace('</main>', cards + '</main>', 1)
+            r = self.record
+            payment_facts = []
+            if float(r.get('currency_fee_discount_cad') or 0) > 0:
+                payment_facts.append(f'<div><span>Payment adjustment</span><strong>CAD {escape(str(r["currency_fee_discount_cad"]))}</strong></div>')
+            elif float(r.get('bitcoin_adjustment_cad') or 0) > 0:
+                payment_facts.append(f'<div><span>Bitcoin adjustment</span><strong>CAD {escape(str(r["bitcoin_adjustment_cad"]))}</strong></div>')
+            else:
+                payment_facts.append('<div><span>Cart reading</span><strong>See the full record</strong></div>')
+            visual = ('<section class="growth10-blueprint" aria-labelledby="growth10-blueprint-title">'
+                      '<div class="growth10-blueprint-inner"><div class="growth10-blueprint-copy">'
+                      '<p class="growth10-blueprint-kicker">GROWTH10 checkout notebook</p>'
+                      '<h2 id="growth10-blueprint-title">How to use a promo code at checkout — and read the result clearly.</h2>'
+                      '<p class="growth10-blueprint-lede">Start with the product and item subtotal, then confirm the GROWTH10 coupon-code line. Any payment-method adjustment is shown separately so the cart arithmetic stays easy to follow.</p>'
+                      '<div class="growth10-blueprint-facts">'
+                      f'<div><span>Latest date</span><strong>{escape(self.date)}</strong></div>'
+                      f'<div><span>Product</span><strong>{escape(self.product)}</strong></div>'
+                      f'<div><span>Code discount</span><strong>CAD {escape(str(r["discount_cad"]))}</strong></div>'
+                      + ''.join(payment_facts) + '</div>'
+                      '<div class="growth10-blueprint-links"><a href="/guides/growth10-promo-code-shopping-checklist/">Read the checkout checklist →</a><a href="/growth10/">Open the dated record</a></div>'
+                      '</div><figure class="growth10-blueprint-art"><img src="/media/growth10-editorial-hero.png" alt="Abstract illustrated checkout ledger with a green coupon tag and receipt shapes" loading="lazy"/><figcaption>Editorial artwork: a visual guide to reading a checkout equation. It is not a merchant screenshot.</figcaption></figure></div></section>'
+                      '<section class="growth10-reading" aria-labelledby="growth10-reading-title"><p class="growth10-blueprint-kicker" id="growth10-reading-title">More from the checkout notebook</p><div class="growth10-reading-grid">'
+                      '<a class="growth10-reading-card" href="/guides/growth10-cart-arithmetic-evidence/"><span>01 · Cart arithmetic</span><strong>Which lines belong in a discount-code result?</strong><small>Separate product subtotal, code reduction, shipping and payment adjustments.</small><b>Read the guide →</b></a>'
+                      '<a class="growth10-reading-card" href="/guides/growth10-verification-timestamp-matters/"><span>02 · Dated records</span><strong>Why the verification date matters</strong><small>Use a dated result as a snapshot of the cart conditions that were visible then.</small><b>Read the guide →</b></a>'
+                      '<a class="growth10-reading-card" href="/guides/growth10-cart-observation-public-record/"><span>03 · Cart context</span><strong>Why quantity changes the math</strong><small>Product, pack size and quantity can change the subtotal before the code is applied.</small><b>Read the guide →</b></a>'
+                      '</div></section>')
+            self.blueprint_visual = visual
+            self.blueprint_cards = cards
+            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', '', result)
+            result = re.sub(r'<section class="growth10-blueprint"[\s\S]*?</section>\s*<section class="growth10-reading"[\s\S]*?</section>', '', result)
+            result = result.replace('<link rel="stylesheet" href="/media/growth10-blueprint.css">', '')
+            result = result.replace('</head>', '<link rel="stylesheet" href="/media/growth10-blueprint.css"></head>', 1)
+            result = result.replace(cards, '<!-- GROWTH10_BLUEPRINT_START -->' + visual + cards + '<!-- GROWTH10_BLUEPRINT_END -->', 1)
         return result
 
     def hydration(self, source):
@@ -727,6 +758,10 @@ def project(public):
         live_routes.add('/' if str(relative) == 'index.html' else '/' + str(relative.parent) + '/')
         html = normalize_current_modules(html, str(relative))
         html = trim_primary_customer_page(html, str(relative))
+        if str(relative) == 'index.html' and hasattr(projection, 'blueprint_visual'):
+            marker = r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->'
+            replacement = '<!-- GROWTH10_BLUEPRINT_START -->' + projection.blueprint_visual + projection.blueprint_cards + '<!-- GROWTH10_BLUEPRINT_END -->'
+            html = re.sub(marker, replacement, html, count=1)
         if html != original:
             outputs[path] = html
     sitemap_path = public / 'sitemap.xml'

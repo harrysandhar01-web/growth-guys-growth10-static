@@ -8,6 +8,7 @@ This private GitHub repository is the route-parity staging target for the **publ
 - **No custom domain, CNAME, DNS, redirects, or live traffic changes**
 - **No validation, owner, evidence, database, or scheduling workflow runs from this repository**
 - Snapshot files are a controlled recovery/parity artifact, not a production replacement
+- **Visual direction:** GROWTH10 uses a bright cream, forest-green and red blueprint/ledger system for checkout arithmetic and practical reader guides; VIP10 remains a separate dark premium field-notes publication.
 
 ## Local refresh and validation
 
