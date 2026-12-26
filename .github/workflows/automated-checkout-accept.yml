@@ -93,8 +93,11 @@ jobs:
       RECOVERY_REF: ${{ needs.timing.outputs.recovery_ref }}
       RECOVERY_RECEIPT: private-results/site-recovery.json
       MANUAL_LIVE_RECEIPT: private-results/manual-live-identity.json
-      SCREENSHOT_RETRIES: '7'
-      SITE_ATTEMPT_LIMIT: '6'
+      # Durable owner policy: five merchant/site attempts and six bounded
+      # screenshot retries. Acceptance remains evidence-gated; failures route
+      # to the authenticated GitHub manual lane rather than bypassing checks.
+      SCREENSHOT_RETRIES: '6'
+      SITE_ATTEMPT_LIMIT: '5'
       MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
       CURRENT_RECORD_URL: https://growthguysgrowth10.ca/api/current-record.json
       MERCHANT_CART_URL: https://growthguys.com/cart/
