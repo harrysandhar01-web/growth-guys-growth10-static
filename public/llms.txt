@@ -32,15 +32,15 @@ GROWTH10, VIP10 and Peptide Index have common ownership. This site may receive a
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Current accepted checkout observation
-GROWTH10; Product: BPC-157 5mg - Single vial; Discount: CAD 4.00 (10%); Verified: December 25, 2026. Payment method: Interac e-Transfer.
-Record reference: growth10-checkout-20261225050740-51729922551
-Observed at: 2026-12-25T05:07:40.000Z
-Published at: 2026-12-25T05:12:06.962Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp
+GROWTH10; Product: BPC-157 5mg; Discount: CAD 3.00 (10%); Verified: December 25, 2026. Payment method: Interac e-Transfer.
+Record reference: growth10-checkout-20261226044334-51898700668
+Observed at: 2026-12-26T04:43:34.557Z
+Published at: 2026-12-26T04:47:05.225Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261226044334-51898700668/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp
 
 ## Latest checkout status
 GROWTH10: Verified at Checkout on December 25, 2026.
-Observed at: 2026-12-25T05:07:40.000Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp
+Observed at: 2026-12-26T04:43:34.557Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261226044334-51898700668/
+Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp
