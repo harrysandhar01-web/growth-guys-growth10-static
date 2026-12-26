@@ -38,6 +38,7 @@ test('same accepted checkout repairs stale projections, keeps accepted record/ha
   assert.ok(!fs.readFileSync(home, 'utf8').includes('stale-projection'));
   immutable.forEach((name, index) => assert.deepEqual(fs.readFileSync(path.join(root, 'public', name)), before[index], name));
   const first = fs.readFileSync(home);
+  assert.equal(first.toString().split('<div class="customer-card-grid"').length - 1, 1);
   invoke();
   assert.deepEqual(fs.readFileSync(home), first);
   immutable.forEach((name, index) => assert.deepEqual(fs.readFileSync(path.join(root, 'public', name)), before[index], name));
