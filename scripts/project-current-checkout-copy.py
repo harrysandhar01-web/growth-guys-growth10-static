@@ -432,7 +432,7 @@ class Projection:
         text = text.replace('GROWTH10 reduces a disposable cart total by 10%', 'GROWTH10 reduces the item subtotal by 10%')
         text = text.replace('Independent editorial analysis', 'Publisher editorial analysis')
         text = text.replace('commitment to editorial independence', 'publisher disclosures and evidence limits')
-        text = text.replace('For independent Canadian peptide-vendor research and comparison information, see', 'For Canadian peptide-vendor research from the commonly owned Peptide Index publication, see')
+        text = text.replace('For independent Canadian peptide-vendor research and comparison information, see', '')
         text = text.replace('order total showed the documented 10% reduction', 'item subtotal showed the documented 10% reduction')
         text = text.replace('cart total is checked for the observed 10% reduction', 'item subtotal is checked for the observed 10% code reduction')
         text = text.replace('Latest verified checkout record: 10% cart reduction', 'Latest verified checkout record: 10% item discount')
