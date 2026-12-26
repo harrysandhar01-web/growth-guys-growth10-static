@@ -722,6 +722,48 @@ def normalize_current_date_labels(html, relative, observed_label, observed_at=No
     return html
 
 
+def growth10_calendar_html(public):
+    feed = json.loads((public / 'verification-feed.json').read_text())
+    records = {}
+    date_pattern = re.compile(r'(?:verified|observed) ([A-Z][a-z]+ \d{1,2}, 2026)')
+    for item in feed.get('items', []):
+        title = item.get('title', '')
+        match = date_pattern.search(title)
+        if match:
+            observed = datetime.strptime(match.group(1), '%B %d, %Y').date()
+        else:
+            observed = datetime.fromisoformat(item['date_published'].replace('Z', '+00:00')).date()
+        if observed.year == 2026 and datetime(2026, 10, 1).date() <= observed <= datetime(2026, 12, 31).date():
+            records.setdefault(observed, item)
+
+    months = []
+    for month in (10, 11, 12):
+        first = datetime(2026, month, 1).date()
+        next_month = datetime(2027, 1, 1).date() if month == 12 else datetime(2026, month + 1, 1).date()
+        days = (next_month - first).days
+        cells = ['<div class="growth10-calendar-day growth10-calendar-empty"></div>'] * first.weekday()
+        for offset in range(days):
+            day = first + timedelta(days=offset)
+            item = records.get(day)
+            if item:
+                record_url = item.get('url', '').replace(DOMAIN, '') or '/verification-history/'
+                evidence = (item.get('attachments') or [{}])[0].get('url', '')
+                evidence = evidence.replace(DOMAIN, '')
+                product = re.search(r' on (.*?)(?:\.|:)', item.get('content_text', ''))
+                product_text = product.group(1) if product else 'Accepted GROWTH10 record'
+                evidence_link = ('<a href="' + escape(evidence, quote=True) + '">Screenshot</a>' if evidence else '')
+                cells.append('<article class="growth10-calendar-day growth10-calendar-accepted"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><strong>' + escape(product_text) + '</strong><span>Accepted record</span><p><a href="' + escape(record_url, quote=True) + '">View record</a> ' + evidence_link + '</p></article>')
+            else:
+                cells.append('<div class="growth10-calendar-day growth10-calendar-empty"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><span>No accepted record</span></div>')
+        while len(cells) % 7:
+            cells.append('<div class="growth10-calendar-day growth10-calendar-empty"></div>')
+        weeks = []
+        for i in range(0, len(cells), 7):
+            weeks.append('<div class="growth10-calendar-week">' + ''.join(cells[i:i + 7]) + '</div>')
+        months.append('<section class="growth10-calendar-month"><h3>' + first.strftime('%B 2026') + '</h3><div class="growth10-calendar-week growth10-calendar-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' + ''.join(weeks) + '</section>')
+    return '<section id="growth10-calendar" class="growth10-calendar" aria-labelledby="growth10-calendar-title"><div class="growth10-calendar-heading"><div><p class="growth10-blueprint-kicker">GROWTH10 dated log</p><h2 id="growth10-calendar-title">Verification calendar</h2><p>Each accepted date links to its record. Screenshot links appear only when an original evidence asset is retained.</p></div><div class="growth10-calendar-legend"><span><i class="growth10-calendar-dot growth10-calendar-dot-accepted"></i>Accepted record</span><span><i class="growth10-calendar-dot growth10-calendar-dot-empty"></i>No accepted record</span></div></div><div class="growth10-calendar-months">' + ''.join(months) + '</div></section>'
+
+
 def project(public):
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
@@ -762,6 +804,8 @@ def project(public):
             marker = r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->'
             replacement = '<!-- GROWTH10_BLUEPRINT_START -->' + projection.blueprint_visual + projection.blueprint_cards + '<!-- GROWTH10_BLUEPRINT_END -->'
             html = re.sub(marker, replacement, html, count=1)
+            html = re.sub(r'<!--\s*GROWTH10_CALENDAR_START\s*-->[\s\S]*?<!--\s*GROWTH10_CALENDAR_END\s*-->', '', html)
+            html = html.replace('</main>', '<!-- GROWTH10_CALENDAR_START -->' + growth10_calendar_html(public) + '<!-- GROWTH10_CALENDAR_END --></main>', 1)
         if html != original:
             outputs[path] = html
     sitemap_path = public / 'sitemap.xml'
