@@ -193,3 +193,66 @@ for (const site of ['growth10','vip10']) {
     ]) assert.equal(await verify({...original,[part]:{...original[part],...patch}}),false,part+JSON.stringify(patch));
   });
 }
+
+import os from 'node:os';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
+
+for (const site of ['growth10','vip10']) {
+  test(site+' reads isolated verifier outputs and rejects altered files',t=>{
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),'pair-test-'));
+    t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+    const roots={growth10:path.join(root,'growth10'),vip10:path.join(root,'vip10')};
+    for(const dir of Object.values(roots)) fs.mkdirSync(dir);
+    assert.throws(()=>ownerEvidenceReader({...roots,vip10:roots.growth10}));
+    const read=ownerEvidenceReader(roots);
+    const reservation={site,dateKey:'2026-12-27',ownerRevision:'a'.repeat(40)};
+    const load=()=>read(site,reservation);
+    assert.throws(load);
+    const write=(file,data)=>{
+      const target=path.join(roots[site],file);
+      fs.mkdirSync(path.dirname(target),{recursive:true});
+      const bytes=typeof data==='string'?data:JSON.stringify(data);
+      fs.writeFileSync(target,bytes);
+      return createHash('sha256').update(bytes).digest('hex');
+    };
+    const observedAt='2026-12-28T04:01:25.000Z';
+    const eventKey=site+'-2026-12-27-github-42-1-'+Date.parse(observedAt);
+    const repository='harrysandhar01-web/growth-guys-'+site+'-static';
+    const common={profile:site,code:site.toUpperCase(),event_key:eventKey,observed_at:observedAt};
+    const dir='public/evidence/'+eventKey+'/';
+    const image=dir+'image.png',excerpt=dir+'excerpt.html';
+    const screenshot_sha256=write(image,'isolated byte fixture');
+    const capture='operations/automated-checkout/'+eventKey+'/private-capture/runner-receipt.json';
+    const pkg={...common,private_capture_receipt:{path:'runner-receipt.json',sha256:write(capture,'private fixture')},
+      schemaVersion:2,run_type:'automated',status:'successful_merchant_observation',
+      evidence_date:reservation.dateKey,original_screenshot:{path:'image.png',sha256:screenshot_sha256,transformed:false},
+      source_excerpt:{path:'excerpt.html',sha256:write(excerpt,'test only')},
+      provenance:{repository,workflow:policy.workflowPath,sourceRevision:reservation.ownerRevision,runId:42,runAttempt:1}};
+    const evidence_package=dir+'checkout-package.json';
+    const official_validation_receipt='operations/automated-checkout/'+eventKey+'/official-validator-receipt.json';
+    const package_sha256=write(evidence_package,pkg);
+    const official={...common,status:'validated_checkout_candidate',package_sha256,screenshot_sha256};
+    const receipt={...common,evidence_package,official_validation_receipt,package_sha256,screenshot_sha256};
+    const source={profile:site,repository,status:'authenticated_automated_source_verified',eventKey,observedAt,
+      sourceRunId:'42',sourceRevision:reservation.ownerRevision,sourceWorkflowPath:policy.workflowPath,packageSha256:package_sha256};
+    write('operations/accepted-checkout.json',receipt);
+    write('operations/automated-source.json',source);
+    write(official_validation_receipt,official);
+    assert.deepEqual(load(),{source,receipt});
+    assert.throws(()=>read(site,{...reservation,ownerRevision:'b'.repeat(40)}));
+    assert.throws(()=>read(site,{...reservation,dateKey:'2026-12-26'}));
+    for(const [name,value] of [[capture,'private fixture'],[image,'isolated byte fixture'],[excerpt,'test only'],[evidence_package,pkg],
+      [official_validation_receipt,official],['operations/accepted-checkout.json',receipt],['operations/automated-source.json',source]]) {
+      write(name,{...value,profile:'wrong'});
+      assert.throws(load);
+      write(name,value);
+    }
+    assert.deepEqual(load(),{source,receipt});
+    const target=path.join(roots[site],image);
+    fs.renameSync(target,target+'.original');
+    fs.symlinkSync(target+'.original',target);
+    assert.throws(load);
+  });
+}

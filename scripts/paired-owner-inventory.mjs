@@ -1,3 +1,4 @@
+import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
@@ -52,7 +53,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, readVerifiedEvidence}) {
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
