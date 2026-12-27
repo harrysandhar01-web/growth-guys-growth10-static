@@ -1,10 +1,12 @@
-import { validBusinessDate, vancouverDateKey } from './supervisor-window.mjs';
+import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
+import { validBusinessDate, vancouverDateKey, vancouverScheduledAt } from './supervisor-window.mjs';
+import { merchantBlocked } from './checkout-runner-integrity.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
   timezone: 'America/Vancouver',
   start: '21:01',
   deadline: '21:15',
-  sites: Object.freeze(['vip10', 'growth10']),
+  sites: SUPERVISOR_POLICY.verificationWindow.pairedSites,
   captureAttempts: 7,
   escalationAfterMs: 5 * 60 * 1000,
   manualRoute: 'github-root-authenticated-owner',
@@ -25,30 +27,69 @@ export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } 
   return dateKey;
 }
 
-export async function executePairedLanes({ dateKey, scheduledAt, now = new Date(), executeLane, sites = orderedLanes() }) {
-  const resolvedDateKey = resolvePairedDateKey({ dateKey, scheduledAt, now });
-  if (typeof executeLane !== 'function') throw new Error('paired_lane_executor_required');
-  if (JSON.stringify(sites) !== JSON.stringify(orderedLanes())) throw new Error('paired_lane_scope_required');
-  const results = [];
-  for (const site of sites) {
-    const startedAt = new Date().toISOString();
-    const sequence = results.length + 1;
-    try {
-      const result = await executeLane(site, { dateKey: resolvedDateKey, timezone: PAIRED_COORDINATOR_POLICY.timezone, sequence });
-      results.push({ site, sequence, startedAt, completedAt: new Date().toISOString(), status: 'completed', result });
-    } catch (error) {
-      results.push({ site, sequence, startedAt, completedAt: new Date().toISOString(), status: 'failed', error: String(error?.message || error) });
-    }
-  }
-  return { dateKey: resolvedDateKey, timezone: PAIRED_COORDINATOR_POLICY.timezone, scheduledAt: scheduledAt ?? null, sites: results, complete: results.every(item => item.status === 'completed') };
+function denied(value) {
+  return value?.accessDenied === true || merchantBlocked(Number(value?.statusCode ?? value?.status ?? value?.response?.status),
+    [value?.message, value?.reason, value?.code, typeof value === 'string' ? value : ''].join(' ')) ||
+    /security_or_access_challenge|http[_ :]+(?:401|403|429)|forbidden|access_denied/i.test(
+      [value?.code, value?.reason, value?.message, value?.status, typeof value === 'string' ? value : ''].join(' '));
 }
 
-export function recoveryRoute({ blockedAt, now = Date.now(), manualRouteFailed = false }) {
+// The caller owns the atomic reservation and the existing per-site runner.
+// Never interpret a resolved callback or a green job as checkout acceptance.
+export async function executePairedLanes({ dateKey: requestedDate, scheduledAt, now, executeLane, checkLane, sites = orderedLanes() }) {
+  const dateKey = resolvePairedDateKey({dateKey: requestedDate, scheduledAt, now});
+  const timezone = PAIRED_COORDINATOR_POLICY.timezone;
+  const order = orderedLanes();
+  if (!Array.isArray(sites) || !sites.length || sites.length !== new Set(sites).size ||
+      sites.some(site => !order.includes(site))) throw Error('invalid_checkout_lanes');
+  if (sites.length !== order.length) throw Error('paired_lane_scope_required');
+  if (typeof executeLane !== 'function' || typeof checkLane !== 'function') throw Error('paired_lane_callbacks_required');
+  const results = [];
+  // Inventory both sites before starting either. Recheck VIP after GROWTH10
+  // because a scheduled or manual job may have claimed it in the meantime.
+  const checks = await Promise.allSettled(order.map(async site => checkLane(site, dateKey)));
+  let stopped = checks.some(check => denied(check.status === 'fulfilled' ? check.value : check.reason));
+  function eligible(state, site) {
+    return state?.site === site && state.dateKey === dateKey && state.pending === false &&
+      state.accepted === false && state.accessReady === true && state.hostVerified === true;
+  }
+  for (const [index, site] of order.entries()) {
+    const lane = { site, sequence: index + 1 };
+    results.push(lane);
+    try {
+      if (stopped) { lane.status = 'merchant_stop'; continue; }
+      if (!eligible(checks[index].value, site)) { lane.status = 'skipped'; continue; }
+      if (index > 0) {
+        const fresh = await checkLane(site, dateKey);
+        if (denied(fresh)) { stopped = true; lane.status = 'merchant_stop'; continue; }
+        if (!eligible(fresh, site)) { lane.status = 'skipped'; continue; }
+      }
+      lane.startedAt = new Date().toISOString();
+      const result = await executeLane(site, { dateKey, timezone, sequence: lane.sequence });
+      stopped = denied(result);
+      if (stopped) { lane.status = 'merchant_stop'; continue; }
+      lane.result = result;
+      lane.status = result?.accepted === true ? 'completed' : 'unconfirmed';
+      if (result?.accepted !== true && result?.rejected === true && result.evidenceSufficient === true) {
+        lane.status = 'manual_publication_required';
+        lane.workflow = 'owner-manual-publish.yml';
+      }
+    } catch (error) {
+      stopped = denied(error);
+      lane.status = stopped ? 'merchant_stop' : 'failed';
+    } finally {
+      if (lane.startedAt) lane.completedAt = new Date().toISOString();
+    }
+  }
+  return { dateKey, timezone, scheduledAt: scheduledAt ?? null, sites: results, complete: results.every(item => item.status === 'completed') };
+}
+
+export function recoveryRoute({ blockedAt, now = Date.now(), manualRouteFailed = false, rejected = false, evidenceSufficient = false }) {
   const blocked = new Date(blockedAt).getTime();
   const current = new Date(now).getTime();
   if (!Number.isFinite(blocked) || !Number.isFinite(current) || current < blocked) throw new Error('invalid_blockage_timestamps');
   if (manualRouteFailed) return { route: PAIRED_COORDINATOR_POLICY.fallbackRoute, elapsedMs: current - blocked };
-  if (current - blocked >= PAIRED_COORDINATOR_POLICY.escalationAfterMs) {
+  if ((rejected === true && evidenceSufficient === true) || current - blocked >= PAIRED_COORDINATOR_POLICY.escalationAfterMs) {
     return { route: PAIRED_COORDINATOR_POLICY.manualRoute, elapsedMs: current - blocked };
   }
   return { route: 'automated-recovery', elapsedMs: current - blocked };
@@ -60,4 +101,41 @@ export function captureAttemptAllowed(attempt) {
 
 export function publicationDuplicateAllowed({ publishedDateKey, observationDateKey }) {
   return publishedDateKey !== observationDateKey;
+}
+
+// A scheduled driver must bind both lanes to one nominal window. The site
+// adapter owns durable reservations, host checks and exact-stage recovery.
+export async function runNightlyPair({ scheduledAt, clock = () => new Date(), checkLane,
+  reserveLane, executeReserved, verifyAcceptance }) {
+  const dateKey = vancouverDateKey(scheduledAt);
+  if (vancouverScheduledAt(dateKey) !== new Date(scheduledAt).toISOString())
+    throw Error('paired_2101_schedule_required');
+  const start = Date.parse(scheduledAt);
+  const end = Date.parse(vancouverScheduledAt(dateKey, {hour:21, minute:15}));
+  const inWindow = () => {
+    const time = new Date(clock()).getTime();
+    return time >= start && time < end;
+  };
+  if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
+    throw Error('paired_site_adapters_required');
+  return executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
+    if (!inWindow()) return {reason:'outside_start_window'};
+    const reservation = await reserveLane(site, context);
+    if (denied(reservation)) return {accessDenied:true};
+    if (reservation?.allowed !== true || reservation.site !== site || reservation.dateKey !== dateKey ||
+        typeof reservation.ref !== 'string' || !reservation.ref.trim()) return {reason:'reservation_unconfirmed'};
+    if (!inWindow()) return {reason:'reservation_outside_window'};
+    const result = await executeReserved(site, {...context, reservation, scheduledAt,
+      maxCaptureAttempts: PAIRED_COORDINATOR_POLICY.captureAttempts});
+    if (denied(result)) return {accessDenied:true};
+    if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
+      return {reason:'wrong_site_or_cycle'};
+    if (result.rejected === true) return {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+    if (result.accepted !== true || !result.observedAt || !/^[a-f0-9]{64}$/.test(result.packageSha256 || ''))
+      return {reason:'acceptance_unconfirmed'};
+    const observed = Date.parse(result.observedAt);
+    if (!(observed >= start && observed < end && observed <= new Date(clock()).getTime()) ||
+        vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
+    return {accepted:await verifyAcceptance(site, reservation, result) === true};
+  }});
 }
