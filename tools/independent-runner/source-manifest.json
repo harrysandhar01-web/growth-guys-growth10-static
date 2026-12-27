@@ -174,7 +174,7 @@
     "test/manual-live-identity.test.mjs": "5246cc5a54b842831342df2242e5061f1c0239f332be4a53e3b9d7a893a09983",
     "test/owner-publication-workflow-contract.test.mjs": "4eb579ca740608fca4cf69f282b32d1473ca71136a9bd880998c9269aa29a2a1",
     "test/vancouver-timezone.test.mjs": "c6eec6a4d6df811e221c88d1fbbe0abcc33a33641ec21856e46c6192211cb9e2",
-    "lib/checkout-runner-integrity.mjs": "fc3979d30846ffd84145e22e3ef04e9f985ce216171eb8533e276ad3fe28d9bc",
+    "lib/checkout-runner-integrity.mjs": "b3edc975704bb221635cf51b7595d8f904f8c71097501005fa04724a65055ba3",
     "lib/github-site-recovery.mjs": "9b69ce459f4d6d4659279dc4de97bb24998e38a9b03aa32bc7d512a5a3ad7374",
     "lib/supervisor-policy.mjs": "ff5d9229a0444dfe664df252c81c1119c343d56ef7496e30819c4c75ec147f64",
     "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
@@ -183,6 +183,8 @@
     "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec",
     "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d",
     "README.md": "818ef2b33ab2182eb6ed0c07d16790784da6ba1eb1256c21261cf38477f19773",
-    "scripts/github-site-recovery.mjs": "329d7f1f923954f4ff4174d77ed3d2ac20c85de3711dd47237ada79f3a89b778"
+    "scripts/github-site-recovery.mjs": "329d7f1f923954f4ff4174d77ed3d2ac20c85de3711dd47237ada79f3a89b778",
+    "lib/checkout-browser-health.mjs": "d664162e2b9041a78225d610d07dde3f24901fe9edcc9c79b3e3962cad9a5070",
+    "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00"
   }
 }
