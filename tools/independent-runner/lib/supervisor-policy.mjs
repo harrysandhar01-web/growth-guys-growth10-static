@@ -7,6 +7,9 @@ export const SUPERVISOR_POLICY = Object.freeze({
     pairedSites: Object.freeze(["vip10", "growth10"]),
     sequentialPerSite: true,
     noDuplicateMerchantObservation: true,
+    escalationAfterMs: 300000,
+    manualRoute: "github-root-authenticated-owner",
+    laptopFallbackRoute: "vip-build-task-my-browser",
   }),
   imageCapture: Object.freeze({
     maxAttemptsPerObservation: 7,
