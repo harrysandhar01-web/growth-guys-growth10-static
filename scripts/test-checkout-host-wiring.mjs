@@ -44,7 +44,7 @@ for (const [scenario, success, expected] of [
   const capture = workflow.split('\n  capture-and-accept:\n')[1];
   const maxAttempts = Number(capture.match(/^      SCREENSHOT_RETRIES: '(\d+)'$/m)?.[1]);
   assert.equal(maxAttempts, 7);
-  assert.match(capture, /^      SITE_ATTEMPT_LIMIT: '5'$/m);
+  assert.match(capture, /^      SITE_ATTEMPT_LIMIT: '6'$/m);
   const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-capture-'));
   t.after(() => fs.rmSync(outputRoot, { recursive: true, force: true }));
   let calls = 0;

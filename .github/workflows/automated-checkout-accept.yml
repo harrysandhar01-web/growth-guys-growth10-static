@@ -1,11 +1,9 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # Owner-required 21:01 Vancouver seasonal UTC−08/UTC−07 policy.
-    # Keep only the two seasonal UTC candidates; the timing helper rejects the inactive tick.
-    # GitHub ticks are best effort; nominal time does not imply wall-clock execution.
+    # One durable 21:01 Vancouver coordinator tick. The timing helper retains
+    # seasonal candidate recognition for historical receipts and rejects duplicates.
     - cron: '1 4 * * *'
-    - cron: '1 5 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -93,10 +91,15 @@ jobs:
       RECOVERY_REF: ${{ needs.timing.outputs.recovery_ref }}
       RECOVERY_RECEIPT: private-results/site-recovery.json
       MANUAL_LIVE_RECEIPT: private-results/manual-live-identity.json
-      # The runner counts the initial screenshot as attempt one. Retry only
-      # on the same page and stop as soon as usable evidence is retained.
+      # Durable owner policy: six bounded site attempts and seven screenshot captures.
+      # A validator/publication blockage older than five minutes escalates to the
+      # authenticated GitHub-root manual route; laptop recovery follows only if
+      # that route cannot complete.
       SCREENSHOT_RETRIES: '7'
-      SITE_ATTEMPT_LIMIT: '5'
+      SITE_ATTEMPT_LIMIT: '6'
+      MANUAL_ESCALATION_AFTER_SECONDS: '300'
+      MANUAL_ESCALATION_ROUTE: github-root-authenticated-owner
+      LAPTOP_FALLBACK_ROUTE: vip-build-task-my-browser
       MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
       CURRENT_RECORD_URL: https://growthguysgrowth10.ca/api/current-record.json
       MERCHANT_CART_URL: https://growthguys.com/cart/
