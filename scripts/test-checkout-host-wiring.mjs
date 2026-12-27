@@ -210,6 +210,26 @@ for (const site of ['growth10','vip10']) {
     const reservation={site,dateKey:'2026-12-27',ownerRevision:'a'.repeat(40)};
     const load=()=>read(site,reservation);
     assert.throws(load);
+    const {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official} =
+      writePairFixture(roots,site,reservation);
+    assert.deepEqual(load(),{source,receipt});
+    assert.throws(()=>read(site,{...reservation,ownerRevision:'b'.repeat(40)}));
+    assert.throws(()=>read(site,{...reservation,dateKey:'2026-12-26'}));
+    for(const [name,value] of [[capture,'private fixture'],[image,'isolated byte fixture'],[excerpt,'test only'],[evidence_package,pkg],
+      [official_validation_receipt,official],['operations/accepted-checkout.json',receipt],['operations/automated-source.json',source]]) {
+      write(name,{...value,profile:'wrong'});
+      assert.throws(load);
+      write(name,value);
+    }
+    assert.deepEqual(load(),{source,receipt});
+    const target=path.join(roots[site],image);
+    fs.renameSync(target,target+'.original');
+    fs.symlinkSync(target+'.original',target);
+    assert.throws(load);
+  });
+}
+
+function writePairFixture(roots,site,reservation) {
     const write=(file,data)=>{
       const target=path.join(roots[site],file);
       fs.mkdirSync(path.dirname(target),{recursive:true});
@@ -234,25 +254,89 @@ for (const site of ['growth10','vip10']) {
     const official_validation_receipt='operations/automated-checkout/'+eventKey+'/official-validator-receipt.json';
     const package_sha256=write(evidence_package,pkg);
     const official={...common,status:'validated_checkout_candidate',package_sha256,screenshot_sha256};
-    const receipt={...common,evidence_package,official_validation_receipt,package_sha256,screenshot_sha256};
-    const source={profile:site,repository,status:'authenticated_automated_source_verified',eventKey,observedAt,
+    const receipt={...common,schemaVersion:2,status:'authoritative_acceptance',site:common.code,
+      owner:'harrysandhar01-web',publication_authorized:false,acceptance_source_revision:reservation.ownerRevision,
+      acceptance_workflow_run_id:42,acceptance_workflow_name:policy.workflowName,acceptance_artifact_name:policy.artifactName,
+      official_validation_package_sha256:package_sha256,owner_reason:'isolated test',accepted_at:'2026-12-28T04:02:00.000Z',evidence_package,official_validation_receipt,package_sha256,screenshot_sha256};
+    const source={schemaVersion:2,owner:receipt.owner,code:common.code,publicationAuthorized:false,
+      verifiedAt:'2026-12-28T04:02:01.000Z',artifactId:7,artifactSha256:'c'.repeat(64),profile:site,repository,status:'authenticated_automated_source_verified',eventKey,observedAt,
       sourceRunId:'42',sourceRevision:reservation.ownerRevision,sourceWorkflowPath:policy.workflowPath,packageSha256:package_sha256};
     write('operations/accepted-checkout.json',receipt);
     write('operations/automated-source.json',source);
     write(official_validation_receipt,official);
-    assert.deepEqual(load(),{source,receipt});
-    assert.throws(()=>read(site,{...reservation,ownerRevision:'b'.repeat(40)}));
-    assert.throws(()=>read(site,{...reservation,dateKey:'2026-12-26'}));
-    for(const [name,value] of [[capture,'private fixture'],[image,'isolated byte fixture'],[excerpt,'test only'],[evidence_package,pkg],
-      [official_validation_receipt,official],['operations/accepted-checkout.json',receipt],['operations/automated-source.json',source]]) {
-      write(name,{...value,profile:'wrong'});
-      assert.throws(load);
-      write(name,value);
+    return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
+}
+
+for (const mode of ['intact','growth altered','VIP rejected','wrapped denial','transient timeout']) {
+  test('offline paired handoff: '+mode,async t=>{
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const sites=['growth10','vip10'], owner='harrysandhar01-web';
+    const ownerWorkspaces={}, claims=new Map(), calls=[];
+    for (const site of sites) {
+      ownerWorkspaces[site]=path.join(dir,site);
+      fs.mkdirSync(ownerWorkspaces[site]);
     }
-    assert.deepEqual(load(),{source,receipt});
-    const target=path.join(roots[site],image);
-    fs.renameSync(target,target+'.original');
-    fs.symlinkSync(target+'.original',target);
-    assert.throws(load);
+    const sha=site=>(site==='growth10'?'a':'b').repeat(40);
+    const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
+    const old=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
+      observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
+    const scheduledAt='2026-12-28T04:01:00.000Z';
+    const report=await runReservedOwnerPair({
+      ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
+      tokenFor:site=>site,
+      checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
+      fetchPublic:async url=>({url,status:200,json:async()=>old(url.includes('vip10')?'vip10':'growth10')}),
+      apiFor:site=>async(endpoint,options)=>{
+        const repository=owner+'/growth-guys-'+site+'-static';
+        const prefix='repos/'+repository+'/';
+        assert.ok(endpoint.startsWith(prefix));
+        const route=endpoint.slice(prefix.length);
+        const object={type:'commit',sha:sha(site)};
+        if (options) {
+          assert.equal(route,'git/refs');
+          assert.equal(claims.has(site),false);
+          claims.set(site,{ref:options.body.ref,object});
+          return claims.get(site);
+        }
+        if (route.startsWith('actions/runs?')) return {total_count:0,workflow_runs:[]};
+        if (route.startsWith('contents/public/')) return file(old(site));
+        if (route.startsWith('contents/operations/')) return file({...old(site),profile:site,status:'authoritative_acceptance'});
+        if (route==='git/ref/heads/main') return {ref:'refs/heads/main',object};
+        if (route.startsWith('git/ref/heads/automation-recovery/')) {
+          if (!claims.has(site)) throw Object.assign(Error('absent'),{status:404});
+          return claims.get(site);
+        }
+        if (route==='actions/runs/42') return {id:42,head_sha:sha(site),event:'schedule',created_at:scheduledAt,
+          head_branch:'main',status:'completed',conclusion:'success',repository:{full_name:repository},
+          head_repository:{full_name:repository},actor:{login:owner},triggering_actor:{login:owner},
+          path:policy.workflowPath,name:policy.workflowName};
+        assert.equal(route,'actions/runs/42/artifacts?per_page=100');
+        return {total_count:1,artifacts:[{id:7,name:policy.artifactName,digest:'sha256:'+'c'.repeat(64),
+          expired:false,size_in_bytes:2048,workflow_run:{id:42,head_sha:sha(site),head_branch:'main'}}]};
+      },
+      executeReserved(site,{reservation,dateKey}) {
+        calls.push(site);
+        if (site==='growth10' && mode==='wrapped denial')
+          throw Error('timeout',{cause:{response:{status:403}}});
+        if (site==='growth10' && mode==='transient timeout') throw Error('timeout after 403 ms');
+        const identity={profileId:site,code:site.toUpperCase(),dateKey};
+        if (site==='vip10' && mode==='VIP rejected') return {...identity,rejected:true,evidenceSufficient:true};
+        const {source,receipt,image,write}=writePairFixture(ownerWorkspaces,site,reservation);
+        if (site==='growth10' && mode==='growth altered') write(image,'altered');
+        return {...identity,accepted:true,sourceRunId:source.sourceRunId,eventKey:source.eventKey,
+          observedAt:source.observedAt,packageSha256:source.packageSha256,screenshotSha256:receipt.screenshot_sha256};
+      }
+    });
+    const expected={
+      intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
+      'VIP rejected':['completed','manual_publication_required'],'wrapped denial':['merchant_stop','merchant_stop'],
+      'transient timeout':['failed','completed']
+    };
+    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]);
+    assert.equal(report.complete,mode==='intact');
+    assert.deepEqual(calls,mode==='wrapped denial'?['growth10']:sites);
+    assert.deepEqual([...claims.keys()],calls);
+    if(mode==='VIP rejected') assert.equal(report.sites[1].workflow,'owner-manual-publish.yml');
   });
 }
