@@ -37,3 +37,9 @@ node --test systems/v3/test/supervisor-window.test.mjs \
 The broader suite remains available through `npm test` in `systems/v3`. Its browser-backed and owner-site integration tests have separate environment requirements.
 
 The paired helper checks GROWTH10 then VIP10. Its caller must read current per-site job and acceptance state, verify merchant permission and runtime identity, and reserve work atomically inside the existing executor. A manual route result requires an authenticated owner publication using retained evidence. The helper does not dispatch workflows, verify delivery or establish that the scheduled workflows are connected.
+
+## Nightly pair
+
+Keep laptop/My Browser primary pending operational proof and explicit replacement approval. Run `node tools/independent-runner/scripts/rehearse-nightly-pair.mjs` from a private workspace with the pinned browser installed. This launches both localhost checkouts in sequence, uses a simulated 21:01 clock and saves isolated fixture receipts. Never submit these for publication.
+
+The scheduled entry point `runNightlyPair` requires a trusted caller providing the actual nominal timestamp, fresh site inventories, atomic site reservations, a host-authorized executor using the existing recovery ledger, and independent acceptance verification. A caller must not dispatch in parallel with existing schedules or pending laptop work. Access denial stops both lanes. The 21:15 cutoff applies to new starts. Preserve and reconcile retained evidence after the deadline. No live caller is enabled until merchant authorization and host provisioning are established.

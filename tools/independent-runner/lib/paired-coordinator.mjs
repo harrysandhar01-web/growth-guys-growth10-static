@@ -1,5 +1,5 @@
 import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
-import { validBusinessDate, vancouverDateKey } from './supervisor-window.mjs';
+import { validBusinessDate, vancouverDateKey, vancouverScheduledAt } from './supervisor-window.mjs';
 import { merchantBlocked } from './checkout-runner-integrity.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
@@ -101,4 +101,41 @@ export function captureAttemptAllowed(attempt) {
 
 export function publicationDuplicateAllowed({ publishedDateKey, observationDateKey }) {
   return publishedDateKey !== observationDateKey;
+}
+
+// A scheduled driver must bind both lanes to one nominal window. The site
+// adapter owns durable reservations, host checks and exact-stage recovery.
+export async function runNightlyPair({ scheduledAt, clock = () => new Date(), checkLane,
+  reserveLane, executeReserved, verifyAcceptance }) {
+  const dateKey = vancouverDateKey(scheduledAt);
+  if (vancouverScheduledAt(dateKey) !== new Date(scheduledAt).toISOString())
+    throw Error('paired_2101_schedule_required');
+  const start = Date.parse(scheduledAt);
+  const end = Date.parse(vancouverScheduledAt(dateKey, {hour:21, minute:15}));
+  const inWindow = () => {
+    const time = new Date(clock()).getTime();
+    return time >= start && time < end;
+  };
+  if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
+    throw Error('paired_site_adapters_required');
+  return executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
+    if (!inWindow()) return {reason:'outside_start_window'};
+    const reservation = await reserveLane(site, context);
+    if (denied(reservation)) return {accessDenied:true};
+    if (reservation?.allowed !== true || reservation.site !== site || reservation.dateKey !== dateKey ||
+        typeof reservation.ref !== 'string' || !reservation.ref.trim()) return {reason:'reservation_unconfirmed'};
+    if (!inWindow()) return {reason:'reservation_outside_window'};
+    const result = await executeReserved(site, {...context, reservation, scheduledAt,
+      maxCaptureAttempts: PAIRED_COORDINATOR_POLICY.captureAttempts});
+    if (denied(result)) return {accessDenied:true};
+    if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
+      return {reason:'wrong_site_or_cycle'};
+    if (result.rejected === true) return {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+    if (result.accepted !== true || !result.observedAt || !/^[a-f0-9]{64}$/.test(result.packageSha256 || ''))
+      return {reason:'acceptance_unconfirmed'};
+    const observed = Date.parse(result.observedAt);
+    if (!(observed >= start && observed < end && observed <= new Date(clock()).getTime()) ||
+        vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
+    return {accepted:await verifyAcceptance(site, reservation, result) === true};
+  }});
 }

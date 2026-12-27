@@ -113,3 +113,33 @@ test('known VIP denial stops both sites before first merchant action', async () 
   });
   assert.deepEqual(report.sites.map(s=>s.status),['merchant_stop','merchant_stop']);
 });
+
+import { runNightlyPair } from '../lib/paired-coordinator.mjs';
+const adapters = {
+  scheduledAt, clock:()=> '2026-12-28T04:04:00Z', checkLane,
+  reserveLane:site=>({site,dateKey,allowed:true,ref:'refs/heads/'+site}),
+  executeReserved:site=>({accepted:true,profileId:site,code:site.toUpperCase(),dateKey,
+    observedAt:'2026-12-28T04:03:00Z',packageSha256:'a'.repeat(64)}),
+  verifyAcceptance:()=>true
+};
+test('nightly pair requires a single 21:01 tick, exact reservations and independently checked evidence',async()=>{
+  await assert.rejects(runNightlyPair({...adapters,scheduledAt:'2026-12-28T05:01:00Z'}),/2101/);
+  assert.equal((await runNightlyPair(adapters)).complete,true);
+  for(const override of [
+    {reserveLane:()=>adapters.reserveLane('vip10')},
+    {executeReserved:()=>({accepted:true})},
+    {executeReserved:site=>({...adapters.executeReserved(site),observedAt:'2026-12-28T04:00:00Z'})},
+    {verifyAcceptance:()=>false},
+  ]) assert.equal((await runNightlyPair({...adapters,...override})).complete,false);
+});
+test('check actual time before both reservation and execution and stop on denial',async()=>{
+  for(const time of ['2026-12-28T04:00:59Z','2026-12-28T04:15:00Z']){
+    const calls=[];
+    await runNightlyPair({...adapters,clock:()=>time,reserveLane:site=>calls.push(site)});
+    assert.deepEqual(calls,[]);
+  }
+  const seen=[];
+  const result=await runNightlyPair({...adapters, reserveLane:site=>{seen.push(site);return {statusCode:403};}});
+  assert.deepEqual(seen,['growth10']);
+  assert.deepEqual(result.sites.map(l=>l.status),['merchant_stop','merchant_stop']);
+});
