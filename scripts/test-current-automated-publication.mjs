@@ -14,10 +14,14 @@ const relative='operations/manual-checkout/growth10-20261219-0404/observation.js
 const request=JSON.parse(fs.readFileSync(relative));
 const evidence=fs.readFileSync(path.join(path.dirname(relative),request.image));
 const now=new Date('2026-12-19T04:05:00.000Z');
+// The repository's live current record advances over time. This reader test
+// intentionally models the historical Dec 18 prior state so its Dec 19
+// candidate remains deterministic and does not depend on the current site.
+const priorForCandidate={...previous,observed_at:'2026-12-18T23:59:59.999Z',verification_date:'2026-12-18'};
 assert.equal(request.public_safe_provenance,true);
 assert.equal(request.source_image_sha256,expectedHash);
 assert.equal(createHash('sha256').update(evidence).digest('hex'),expectedHash);
-const candidate=readManualCheckout(relative,'GROWTH10',previous,now);
+const candidate=readManualCheckout(relative,'GROWTH10',priorForCandidate,now);
 assert.equal(candidate.observed_at,'2026-12-19T04:04:01.950Z');
 assert.equal(candidate.verification_date,'2026-12-19');
 assert.equal(candidate.public_verification_date,'2026-12-19');
@@ -40,7 +44,7 @@ try {
   const fixture='operations/manual-checkout/public-safe-regression/observation.json';
   fs.mkdirSync(path.dirname(fixture),{recursive:true});
   fs.writeFileSync(path.join(path.dirname(fixture),request.image),evidence);
-  const read=(value,prior=previous,at=now)=>{
+  const read=(value,prior=priorForCandidate,at=now)=>{
     fs.writeFileSync(fixture,JSON.stringify(value));
     return readManualCheckout(fixture,'GROWTH10',prior,at);
   };
@@ -75,7 +79,7 @@ try {
     for(const value of ['',null,false]) reject({...request,[key]:value},/invalid_public_safe_checkout_provenance/);
   }
   reject(request,/invalid_manual_notification_minute/,previous,new Date('2026-12-19T04:04:01.949Z'));
-  reject(request,/must_advance_the_site_date/,{...previous,observed_at:'2026-12-19T00:00:00.000Z'});
+  reject(request,/must_advance_the_site_date/,{...previous,verification_date:'2026-12-19',observed_at:null});
   // The public branch advances UTC days, not an inferred personal local day.
   assert.equal(read(request,{...previous,observed_at:'2026-12-18T23:59:59.999Z'}).verification_date,'2026-12-19');
   const changed=Buffer.from(evidence);changed[changed.length-1]^=1;

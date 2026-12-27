@@ -1,3 +1,5 @@
+import { validBusinessDate, vancouverDateKey } from './supervisor-window.mjs';
+
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
   timezone: 'America/Vancouver',
   start: '21:01',
@@ -14,20 +16,31 @@ export function orderedLanes() {
   return [...PAIRED_COORDINATOR_POLICY.sites];
 }
 
-export async function executePairedLanes({ dateKey, executeLane, sites = orderedLanes() }) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey))) throw new Error('paired_date_key_required');
+export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } = {}) {
+  const timestamp = scheduledAt ?? now;
+  const derived = vancouverDateKey(timestamp);
+  if (dateKey === undefined) return derived;
+  validBusinessDate(dateKey);
+  if (dateKey !== derived) throw new Error('paired_vancouver_date_mismatch');
+  return dateKey;
+}
+
+export async function executePairedLanes({ dateKey, scheduledAt, now = new Date(), executeLane, sites = orderedLanes() }) {
+  const resolvedDateKey = resolvePairedDateKey({ dateKey, scheduledAt, now });
   if (typeof executeLane !== 'function') throw new Error('paired_lane_executor_required');
+  if (JSON.stringify(sites) !== JSON.stringify(orderedLanes())) throw new Error('paired_lane_scope_required');
   const results = [];
   for (const site of sites) {
     const startedAt = new Date().toISOString();
+    const sequence = results.length + 1;
     try {
-      const result = await executeLane(site, { dateKey, sequence: results.length + 1 });
-      results.push({ site, sequence: results.length + 1, startedAt, status: 'completed', result });
+      const result = await executeLane(site, { dateKey: resolvedDateKey, timezone: PAIRED_COORDINATOR_POLICY.timezone, sequence });
+      results.push({ site, sequence, startedAt, completedAt: new Date().toISOString(), status: 'completed', result });
     } catch (error) {
-      results.push({ site, sequence: results.length + 1, startedAt, status: 'failed', error: String(error?.message || error) });
+      results.push({ site, sequence, startedAt, completedAt: new Date().toISOString(), status: 'failed', error: String(error?.message || error) });
     }
   }
-  return { dateKey, sites: results, complete: results.every(item => item.status === 'completed') };
+  return { dateKey: resolvedDateKey, timezone: PAIRED_COORDINATOR_POLICY.timezone, scheduledAt: scheduledAt ?? null, sites: results, complete: results.every(item => item.status === 'completed') };
 }
 
 export function recoveryRoute({ blockedAt, now = Date.now(), manualRouteFailed = false }) {
