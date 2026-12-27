@@ -1,10 +1,11 @@
+import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
 // retain authority over access, host, evidence, reservations and acceptance.
 import { runNightlyPair } from '../tools/independent-runner/lib/paired-coordinator.mjs';
-import { checkoutReplayBlocker } from '../tools/independent-runner/lib/github-site-recovery.mjs';
+import { checkoutReplayBlocker, reserveSiteRecovery } from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import { githubApi } from '../tools/independent-runner/lib/github-watchdog-storage.mjs';
 import { SITES } from '../tools/independent-runner/lib/github-watchdog.mjs';
-import { vancouverDateKey } from '../tools/independent-runner/lib/supervisor-window.mjs';
+import { vancouverDateKey, vancouverScheduledAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
 
 export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, apiFor = githubApi}) {
   if (typeof checkLane !== 'function' || typeof tokenFor !== 'function')
@@ -44,4 +45,50 @@ export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, ap
 export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapters}) {
   const checkLane = withOwnerInventory({checkLane:adapters.checkLane, tokenFor, fetchPublic, apiFor});
   return runNightlyPair({...adapters, checkLane});
+}
+
+// Opt-in only. No timer or dispatch. Trusted checkLane must independently
+// verify the actual host and grant for this exact owner main revision.
+// Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
+export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, verifyAcceptance}) {
+  const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
+  async function reserveLane(site, {dateKey}) {
+    const state = await checkLane(site, dateKey);
+    if (state?.accessDenied === true || [state, state?.reason, state?.code].some(value =>
+      classifyBrowserFailure(value)?.code === 'merchant_security_or_access_challenge')) return {accessDenied:true};
+    const sha = state?.ownerRevision;
+    if (state?.site !== site || state.dateKey !== dateKey || state.pending !== false ||
+        state.accepted !== false || state.accessReady !== true || state.hostVerified !== true ||
+        typeof sha !== 'string' || !/^[a-f0-9]{40}$/.test(sha)) return {allowed:false};
+    const root = 'repos/' + SITES[site].repository + '/git/';
+    const name = 'heads/automation-recovery/' + site + '/' + dateKey + '/missed-run-0';
+    const main = root + 'ref/heads/main';
+    const read = root + 'ref/' + name;
+    const exact = (value, ref) => value?.ref === 'refs/' + ref &&
+      value.object?.type === 'commit' && value.object.sha === sha;
+    const start = Date.parse(scheduledAt);
+    const end = Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15}));
+    try {
+      const api = apiFor(await tokenFor(site));
+      const scoped = async (endpoint, options) => {
+        if (endpoint === read && !options) return api(read);
+        if (endpoint !== root + 'refs' || options?.method !== 'POST' ||
+            options.body?.ref !== 'refs/' + name || options.body.sha !== sha)
+          throw Error('unexpected_owner_reservation');
+        if (!exact(await api(main), 'heads/main')) throw Error('owner_revision_changed');
+        const time = new Date(clock()).getTime();
+        if (!(time >= start && time < end)) throw Error('reservation_window_closed');
+        return api(endpoint, options);
+      };
+      const claim = await reserveSiteRecovery({api:scoped,profile:site,dateKey,kind:'missed-run',sourceRunId:'0',sha});
+      if (!claim.allowed || !exact(await api(read),name) || !exact(await api(main),'heads/main'))
+        return {allowed:false};
+      return {site,dateKey,ref:claim.ref,ownerRevision:sha,allowed:true};
+    } catch {
+      // Do not retry an uncertain write, release a ref or expose API details.
+      return {allowed:false};
+    }
+  }
+  return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance});
 }
