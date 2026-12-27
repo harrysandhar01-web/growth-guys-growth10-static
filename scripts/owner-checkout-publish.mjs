@@ -1,3 +1,4 @@
+import { retainedAssets, retainedPackage } from './retained-checkout-assets.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -48,7 +49,8 @@ const now = new Date().toISOString();
 const runId = preview ? '0' : process.env.GITHUB_RUN_ID;
 const id = `${profile}-checkout-${candidate.observed_at.replace(/[-:TZ.]/g, '').slice(0,14)}-${runId}`;
 const recordUrl = `/owner-records/${id}/`;
-const candidateFolder = manual ? 'evidence/' + id : path.relative(path.resolve('public'), path.dirname(path.resolve(packageInput)));
+const retained = profile === 'growth10' && !automatedSource && retainedPackage.test(packageInput);
+const candidateFolder = retained ? path.dirname(packageInput) : manual ? 'evidence/' + id : path.relative(path.resolve('public'), path.dirname(path.resolve(packageInput)));
 if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^evidence\/[a-zA-Z0-9_.\/-]+$/.test(candidateFolder)) throw new Error('candidate_must_be_same_site_evidence');
 const evidenceUrl = '/' + candidateFolder + '/' + candidate.original_screenshot.path;
 const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.source_excerpt.path;
@@ -108,6 +110,9 @@ const audit = { schemaVersion: 2, profile, code: cfg.code, mode: 'new', observat
 if (automatedSource) { audit.automatedSource = automatedSource; audit.owner = automatedSource.owner; audit.reason = 'Exact authenticated owner acceptance source and artifact independently verified.'; }
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
+if (retained) {
+  for (const [file, bytes] of retainedAssets(packageInput, candidate, validation)) put(file, bytes);
+}
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);
 else put(`owner-records/${id}/audit.json`, audit); put(`owner-records/${id}/index.html`, summary);
 put('owner-publication-state.json', state);
