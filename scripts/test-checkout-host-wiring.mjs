@@ -124,7 +124,7 @@ for (const scenario of ['clear','claimed','race','lost reply','ref changed','mai
         return growth && scenario==='ref changed'?ref(site,name,'c'.repeat(40)):refs.get(site);
       },
       executeReserved(site,{reservation}){started.push([site,reservation.ownerRevision]);return {accepted:false};},
-      verifyAcceptance:()=>false
+      readVerifiedEvidence:async()=>assert.fail("unaccepted result")
     });
     const neither=['expired','denied'].includes(scenario);
     const both=['growth10','vip10'];
@@ -137,5 +137,59 @@ for (const scenario of ['clear','claimed','race','lost reply','ref changed','mai
     })));
     assert.equal(report.complete,false);
     assert.ok(!JSON.stringify(report).includes('private timeout'));
+  });
+}
+
+import {pairedAcceptanceVerifier} from './paired-owner-inventory.mjs';
+import {AUTOMATED_ACCEPTANCE as policy} from './verify-automated-source.mjs';
+
+for (const site of ['growth10','vip10']) {
+  test(site+' exact automated acceptance requires independent evidence and artifact binding',async()=>{
+    const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
+    const dateKey='2026-12-27', code=site.toUpperCase(), eventKey=site+'-fixture';
+    const observedAt='2026-12-28T04:02:00.000Z', verifiedAt='2026-12-28T04:04:00.000Z';
+    const ownerRevision='e'.repeat(40), packageSha256='a'.repeat(64), screenshotSha256='b'.repeat(64);
+    const reservation={site,dateKey,ownerRevision,allowed:true,ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0'};
+    const result={profileId:site,code,dateKey,eventKey,observedAt,accepted:true,packageSha256,screenshotSha256,sourceRunId:'42'};
+    const receipt={schemaVersion:2,status:'authoritative_acceptance',profile:site,site:code,code,owner,
+      publication_authorized:false,acceptance_source_revision:ownerRevision,acceptance_workflow_run_id:42,
+      acceptance_workflow_name:policy.workflowName,acceptance_artifact_name:policy.artifactName,
+      owner_reason:'fixture',event_key:eventKey,package_sha256:packageSha256,official_validation_package_sha256:packageSha256,
+      screenshot_sha256:screenshotSha256,observed_at:observedAt,accepted_at:'2026-12-28T04:03:00.000Z'};
+    const source={schemaVersion:2,status:'authenticated_automated_source_verified',profile:site,code,repository,owner,
+      publicationAuthorized:false,sourceWorkflowPath:policy.workflowPath,sourceRevision:ownerRevision,sourceRunId:'42',
+      eventKey,packageSha256,artifactId:7,artifactSha256:'c'.repeat(64),observedAt,verifiedAt};
+    const run={id:42,event:'schedule',head_sha:ownerRevision,status:'completed',conclusion:'success',
+      created_at:'2026-12-28T04:01:00Z',repository:{full_name:repository},head_repository:{full_name:repository},
+      actor:{login:owner},triggering_actor:{login:owner},head_branch:'main',path:policy.workflowPath,name:policy.workflowName};
+    const artifact={id:7,digest:'sha256:'+source.artifactSha256,expired:false,name:policy.artifactName,size_in_bytes:1234,
+      workflow_run:{id:42,head_sha:ownerRevision,head_branch:'main'}};
+    const original={reservation,result,receipt,source,run,artifact};
+    const verify=async data=>pairedAcceptanceVerifier({
+      clock:()=>verifiedAt,tokenFor:key=>key,
+      readVerifiedEvidence:async(key,claim)=>{
+        assert.equal(key,site);
+        assert.deepEqual(claim,reservation);
+        return data.evidence ?? {receipt:data.receipt,source:data.source};
+      },
+      apiFor:key=>async(endpoint,options)=>{
+        assert.equal(key,site);
+        assert.equal(options,undefined);
+        const path='repos/'+repository+'/actions/runs/42';
+        if(endpoint===path)return data.run;
+        assert.equal(endpoint,path+'/artifacts?per_page=100');
+        return {total_count:1,artifacts:[data.artifact]};
+      }
+    })(site,data.reservation,data.result);
+    assert.equal(await verify(original),true);
+    assert.equal(await verify({...original,evidence:true}),false);
+    for(const [part,patch] of [
+      ['result',{packageSha256:'d'.repeat(64)}],['result',{screenshotSha256:null}],
+      ['result',{eventKey:'other'}],['result',{sourceRunId:43}],['result',{observedAt:verifiedAt}],
+      ['receipt',{official_validation_package_sha256:null}],['receipt',{accepted_at:run.created_at}],
+      ['receipt',{publication_authorized:true}],['source',{profile:'wrong'}],['source',{artifactId:6}],
+      ['run',{event:'workflow_dispatch'}],['run',{head_sha:'f'.repeat(40)}],['run',{conclusion:'failure'}],
+      ['artifact',{digest:'sha256:'+'a'.repeat(64)}],['artifact',{expired:true}]
+    ]) assert.equal(await verify({...original,[part]:{...original[part],...patch}}),false,part+JSON.stringify(patch));
   });
 }

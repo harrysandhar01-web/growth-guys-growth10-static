@@ -1,3 +1,4 @@
+import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
 // retain authority over access, host, evidence, reservations and acceptance.
@@ -51,7 +52,9 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, verifyAcceptance}) {
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, readVerifiedEvidence}) {
+  if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
+  const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
   async function reserveLane(site, {dateKey}) {
     const state = await checkLane(site, dateKey);
@@ -91,4 +94,55 @@ export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
     }
   }
   return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance});
+}
+
+// The trusted reader returns the two independent outputs of the existing
+// owner verifier for this reservation. Never obtain them from executeReserved.
+export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor = githubApi, clock = () => new Date()}) {
+  return async (site, reservation, result) => {
+    try {
+      const {repository,code} = SITES[site];
+      const {ownerRevision, dateKey, ref} = reservation;
+      if (reservation.site !== site || reservation.allowed !== true ||
+          ref !== 'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0' ||
+          result.profileId !== site || result.code !== code || result.dateKey !== dateKey ||
+          result.accepted !== true || result.rejected === true) return false;
+      const {receipt, source} = await readVerifiedEvidence(site, {...reservation});
+      const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+      if (source.schemaVersion !== 2 || source.status !== 'authenticated_automated_source_verified' ||
+          source.owner !== 'harrysandhar01-web' || source.repository !== repository ||
+          source.code !== code || source.profile !== site || source.publicationAuthorized !== false ||
+          source.sourceWorkflowPath !== AUTOMATED_ACCEPTANCE.workflowPath ||
+          source.sourceRevision !== ownerRevision || receipt.acceptance_source_revision !== ownerRevision ||
+          typeof source.sourceRunId !== 'string' || !/^[1-9][0-9]*$/.test(source.sourceRunId) ||
+          source.sourceRunId !== String(receipt.acceptance_workflow_run_id) ||
+          source.sourceRunId !== String(result.sourceRunId) ||
+          typeof source.eventKey !== 'string' || !source.eventKey.startsWith(site+'-') ||
+          source.eventKey !== receipt.event_key || source.eventKey !== result.eventKey ||
+          !digest(source.packageSha256) || source.packageSha256 !== result.packageSha256 ||
+          source.packageSha256 !== receipt.package_sha256 ||
+          source.packageSha256 !== receipt.official_validation_package_sha256 ||
+          !digest(receipt.screenshot_sha256) || receipt.screenshot_sha256 !== result.screenshotSha256 ||
+          !digest(source.artifactSha256) || source.observedAt !== result.observedAt ||
+          source.observedAt !== receipt.observed_at) return false;
+      const observed = Date.parse(source.observedAt);
+      const accepted = Date.parse(receipt.accepted_at);
+      const verified = Date.parse(source.verifiedAt);
+      if (new Date(observed).toISOString() !== source.observedAt ||
+          new Date(accepted).toISOString() !== receipt.accepted_at ||
+          new Date(verified).toISOString() !== source.verifiedAt ||
+          !(observed >= Date.parse(vancouverScheduledAt(dateKey)) &&
+            observed < Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15})) &&
+            observed <= accepted && accepted <= verified && verified <= new Date(clock()).getTime())) return false;
+      const api = apiFor(await tokenFor(site));
+      const endpoint = 'repos/'+repository+'/actions/runs/'+source.sourceRunId;
+      const run = await api(endpoint);
+      if (run.event !== 'schedule' || !(Date.parse(run.created_at) <= observed)) return false;
+      const artifacts = await api(endpoint+'/artifacts?per_page=100');
+      const artifact = checkAutomatedSourceMetadata({run,artifacts,receipt,profile:site,repository,currentRevision:ownerRevision});
+      return artifact.id === source.artifactId && artifact.digest === 'sha256:'+source.artifactSha256;
+    } catch {
+      return false;
+    }
+  };
 }
