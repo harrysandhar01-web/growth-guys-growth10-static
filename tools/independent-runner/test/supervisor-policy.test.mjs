@@ -3,7 +3,7 @@ import test from "node:test";
 import { SUPERVISOR_POLICY, captureAttemptAllowed, siteAttemptAllowed } from "../lib/supervisor-policy.mjs";
 
 test("supervisor verification window is paired and bounded", () => {
-  assert.deepEqual(SUPERVISOR_POLICY.verificationWindow.pairedSites, ["vip10", "growth10"]);
+  assert.deepEqual(SUPERVISOR_POLICY.verificationWindow.pairedSites, ["growth10", "vip10"]);
   assert.equal(SUPERVISOR_POLICY.verificationWindow.start, "21:01");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.deadline, "21:15");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.maxSiteAttempts, 6);

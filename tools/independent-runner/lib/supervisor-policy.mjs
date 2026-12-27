@@ -4,7 +4,7 @@ export const SUPERVISOR_POLICY = Object.freeze({
     start: "21:01",
     deadline: "21:15",
     maxSiteAttempts: 6,
-    pairedSites: Object.freeze(["vip10", "growth10"]),
+    pairedSites: Object.freeze(["growth10", "vip10"]),
     sequentialPerSite: true,
     noDuplicateMerchantObservation: true,
     escalationAfterMs: 300000,
