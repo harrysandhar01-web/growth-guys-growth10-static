@@ -184,8 +184,8 @@ function assertConfiguration() {
 async function fetchSameOrigin(pathOrUrl, cacheBusted, token) {
   let current = new URL(pathOrUrl, origin);
   if (current.origin !== origin) throw new Error('unexpected destination origin');
-  if (cacheBusted) current.searchParams.set('readback', token);
   for (let redirects = 0; redirects <= 8; redirects++) {
+    if (cacheBusted) current.searchParams.set('readback', token);
     const response = await fetch(current, {
       redirect: 'manual',
       headers: cacheBusted ? { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' } : {},

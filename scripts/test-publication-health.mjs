@@ -12,6 +12,12 @@ const receipt = { site: 'GROWTH10', canonical_origin: ORIGIN, publication_status
   workflow_run_id: '42', workflow_run_attempt: '1', source_commit: identity.sourceCommit,
   primary_surface_checklist: [{ status: 'match' }], exhaustive_readback: { results: [{ status: 'match' }] },
   evidence_readback: { status: 'match', url: ORIGIN + source.evidence_url } };
+function variants(record) {
+  const current = { ...record, status: 'Verified at Checkout' };
+  return { canonical: '/api/current-record.json', site: 'GROWTH10', code: 'GROWTH10',
+    aliases: ['/api/current-record', '/api/current-record/', '/current-record.json', '/api/variants', '/api/variants/'],
+    record_reference: current.record_reference, observed_at: current.observed_at, status: current.status, record: current };
+}
 function mockFetch(record = source, changes = new Map()) {
   const page = route => '<html><head><link rel="canonical" href="' + ORIGIN + route + '"><meta name="verification:record-reference" content="' + record.record_reference + '"></head><body>' + [record.record_reference, record.product_name, record.total_cad, record.record_url].join(' ') + '</body></html>';
   return async (url, options) => {
@@ -24,7 +30,8 @@ function mockFetch(record = source, changes = new Map()) {
       if (value instanceof Response) return value;
       return new Response(value);
     }
-    const body = route === record.evidence_url ? evidence : route === '/' || route === '/growth10/' ? page(route) :
+    const body = ['/api/variants', '/api/variants/'].includes(route) ? JSON.stringify(variants(record)) :
+      route === record.evidence_url ? evidence : route === '/' || route === '/growth10/' ? page(route) :
       route === '/verification-archive/' ? record.record_reference :
       route === '/verification-feed.json' ? JSON.stringify({ items: [{ id: record.record_reference, date_published: record.observed_at }] }) :
       route === '/sitemap.xml' ? '<urlset><url><loc>' + ORIGIN + record.record_url + '</loc></url></urlset>' : JSON.stringify({ ...record, status: 'Verified at Checkout' });
@@ -127,4 +134,31 @@ test('transient readback reset retries only the failed route and stops after thr
     else assert.equal((await check({ fetchImpl })).status, 'publication_health_passed');
     assert.equal(calls, permanent ? 3 : 2);
   }
+});
+
+test('current aliases and both variants must agree with the canonical record and dates', async () => {
+  const manifest = variants(source);
+  for (const [route, body] of [
+    ['/api/current-record', { ...manifest.record, verification_date: '2000-01-01' }],
+    ['/api/variants', { ...manifest, observed_at: null }],
+    ['/api/variants/', { ...manifest, canonical: '/another.json' }],
+    ['/api/variants/', { ...manifest, aliases: ['/api/current-record'] }],
+    ['/api/variants', { ...manifest, record: { ...manifest.record, observed_timezone: 'UTC' } }],
+  ]) await assert.rejects(check({ fetchImpl: mockFetch(source, new Map([[route, JSON.stringify(body)]])) }), /alias_mismatch/);
+});
+
+test('same-origin slash redirect preserves the health token even when Location replaces the query', async () => {
+  const page = mockFetch();
+  let token, redirected;
+  await check({ fetchImpl: async (url, init) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname === '/api/current-record') {
+      token = searchParams.get('publication_health');
+      return new Response(null, { status: 301, headers: { Location: '/api/current-record/?slash=1' } });
+    }
+    if (searchParams.has('slash')) redirected = searchParams.get('publication_health');
+    return page(url, init);
+  } });
+  assert.ok(token);
+  assert.equal(redirected, token);
 });

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -55,8 +56,8 @@ async function get(route, fetchImpl, token) {
 async function readOnce(route, fetchImpl, token) {
   let url = new URL(route, ORIGIN);
   requireThat(url.origin === ORIGIN && !url.username && !url.password, 'non_site_destination_rejected');
-  url.searchParams.set('publication_health', token);
   for (let redirects = 0; redirects <= 8; redirects++) {
+    url.searchParams.set('publication_health', token);
     const response = await fetchImpl(url.href, { redirect: 'manual', headers: { 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' }, signal: AbortSignal.timeout(15000) });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
@@ -86,16 +87,30 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
   }
   if (mode === 'daily') requireThat(vancouverDate(source.observed_at) === vancouverDate(now), 'daily_checkout_stale:' + vancouverDate(source.observed_at) + ':expected_' + vancouverDate(now));
   const token = `${runId || 'independent'}-${crypto.randomUUID()}`;
-  const routes = ['/api/current-record.json', '/api/current-record', '/api/current-record/', '/current-record.json', '/owner-records/current.json',
-    source.record_url + 'record.json', '/', '/growth10/', '/verification-archive/', '/verification-feed.json', '/sitemap.xml', source.evidence_url];
+  const aliases = ['/api/current-record', '/api/current-record/', '/current-record.json'];
+  const variants = ['/api/variants', '/api/variants/'];
+  const records = ['/api/current-record.json', ...aliases, '/owner-records/current.json', source.record_url + 'record.json'];
+  const routes = [...records, ...variants, '/', '/growth10/', '/verification-archive/', '/verification-feed.json', '/sitemap.xml', source.evidence_url];
   const readbacks = new Map(await Promise.all(routes.map(async route => [route, await get(route, fetchImpl, token)])));
-  for (const route of routes.slice(0, 6)) {
-    let record;
-    try { record = JSON.parse(readbacks.get(route).toString()); } catch { fail('invalid_live_JSON:' + route); }
+  function readJson(route) {
+    try { return JSON.parse(readbacks.get(route).toString()); } catch { fail('invalid_live_JSON:' + route); }
+  }
+  const current = readJson('/api/current-record.json');
+  for (const route of records) {
+    const record = readJson(route);
     if (record.timestamp_precision === 'date' && record.status === 'Verified at Checkout') {
       const latest = receipt?.latest_checkout_status;
       requireThat(latest && JSON.stringify(record) === JSON.stringify(latest), 'latest_attestation_receipt_mismatch');
     } else sameRecord(record, source, route);
+    if (aliases.includes(route)) requireThat(isDeepStrictEqual(record, current), 'alias_mismatch:' + route);
+  }
+  for (const route of variants) {
+    const manifest = readJson(route);
+    requireThat(manifest?.canonical === '/api/current-record.json' && manifest.site === source.code &&
+      manifest.code === source.code && Array.isArray(manifest.aliases) &&
+      [...aliases, ...variants].every(alias => manifest.aliases.includes(alias)) &&
+      ['record_reference', 'observed_at', 'status'].every(field => manifest[field] === current[field]) &&
+      isDeepStrictEqual(manifest.record, current), 'alias_mismatch:' + route);
   }
   for (const route of ['/', '/growth10/']) {
     const html = readbacks.get(route).toString();
