@@ -20,3 +20,11 @@ assert.doesNotMatch(home, /href="\/verification-archive\/\d+"/);
 const captures = [...home.matchAll(/href="([^"]+)">View record screenshot</g)];
 assert.equal(captures.length, 5);
 for (const [, image] of captures) assert.ok(fs.statSync(root + image).isFile());
+
+for (const hub of ["/guides/", "/editorials/"]) {
+  const html = read(hub + 'index.html');
+  for (const [, href] of html.matchAll(/<a\b[^>]*\shref="(\/[a-z0-9_/-]+)"/gi)) {
+    assert.ok(href.endsWith('/'), hub + ' → ' + href);
+    assert.ok((read(href + 'index.html').match(/<link[^>]*canonical[^>]*>/g) || []).some(tag => tag.includes('href="' + origin + href + '"')), href);
+  }
+}

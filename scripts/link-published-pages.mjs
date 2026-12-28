@@ -19,11 +19,21 @@ export function linkPublishedPages(root) {
     if (updated !== html) fs.writeFileSync(target, updated);
   }
 
-  // Only link to an existing directory with the same site’s canonical sitemap URL.
+  // Resolve legacy redirects directly. Operational pages keep their sitemap policy.
+  const aliases = {
+    "/guides/growth10-owner-at-checkout-meaning/": "/guides/growth10-verified-at-checkout-meaning/",
+    "/guides/growth10-cart-record-public-record/": "/guides/growth10-cart-observation-public-record/",
+    "/guides/growth10-record-time-vs-publication-time/": "/guides/growth10-observation-time-vs-publication-time/"
+  };
+  const operational = new Set([]);
   for (const hub of ['/guides/', '/editorials/']) {
     edit(hub, html => html.replace(/<a\b[^>]*>/gi, tag =>
-      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) =>
-        routes.has(href + '/') && exists(href + '/') ? prefix + href + '/"' : attr)));
+      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) => {
+        const dir = href.endsWith('/') ? href : href + '/';
+        const target = aliases[dir] || dir;
+        return (routes.has(target) || operational.has(target)) && exists(target)
+          ? prefix + target + '"' : attr;
+      })));
   }
   // Keep the screenshot already paired with each missing numeric record.
   const home = file('index.html');
