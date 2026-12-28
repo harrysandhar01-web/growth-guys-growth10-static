@@ -13,10 +13,11 @@ import { vancouverDateKey, vancouverScheduledAt } from '../tools/independent-run
 
 // Use the existing endpoint, redaction and retry policies. Only paired callers
 // need concurrent CLI reads while the other site's handoff is outstanding.
-export function pairedGithubApi(token, launch = execFile) {
+export function pairedGithubApi(token, launch = execFile, signal) {
   return githubApi(token, {execute(command, args, {input, encoding, env, timeout, maxBuffer}) {
     return new Promise((resolve, reject) => {
-      const child = launch(command, args, {encoding:encoding ?? 'buffer', env, timeout, maxBuffer},
+      signal?.throwIfAborted();
+      const child = launch(command, args, {signal, encoding:encoding ?? 'buffer', env, timeout, maxBuffer},
         (error, stdout, stderr) => {
           if (error) reject(Object.assign(error, {stderr}));
           else resolve(stdout);
@@ -37,17 +38,24 @@ export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, ap
     if (state?.site !== site || state.dateKey !== dateKey || state.pending !== false ||
         state.accepted !== false || state.accessDenied === true) return state;
     const blocked = reason => ({...state, pending:true, inventoryReason:reason});
-    try {
+    // Bound the whole read-only inventory, including token lookup and retries.
+    // Never race a merchant decision, reservation or publication write.
+    const controller = new AbortController();
+    const {signal} = controller;
+    const inspect = async () => {
       const {origin, repository, code} = SITES[site];
-      const api = apiFor(await tokenFor(site));
+      const token = await tokenFor(site);
+      signal.throwIfAborted();
+      const api = apiFor === pairedGithubApi ? pairedGithubApi(token, execFile, signal) : apiFor(token);
       const read = endpoint => {
+        signal.throwIfAborted();
         if (!endpoint.startsWith('repos/' + repository + '/')) throw Error('foreign_owner');
         return api(endpoint);
       };
       const url = new URL('/api/current-record.json', origin);
       url.searchParams.set('inventory', String(Date.now()));
       const response = await fetchPublic(url.href, {redirect:'error', cache:'no-store',
-        signal:AbortSignal.timeout(10000)});
+        signal:AbortSignal.any([signal, AbortSignal.timeout(10000)])});
       if (response.status !== 200 || response.url !== url.href) return blocked('public_record_unconfirmed');
       const record = await response.json();
       if (record?.code !== code || typeof record.observed_at !== 'string' ||
@@ -56,8 +64,20 @@ export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, ap
       // This caller is not a scheduled owner checkpoint. Never exclude a run.
       const reason = await checkoutReplayBlocker(read, site, record, null, dateKey);
       return reason ? blocked(reason) : state;
+    };
+    let timer;
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(() => {
+        resolve(blocked('owner_inventory_timeout'));
+        controller.abort();
+      }, 12000);
+    });
+    try {
+      return await Promise.race([inspect(), timeout]);
     } catch {
       return blocked('owner_inventory_unconfirmed');
+    } finally {
+      clearTimeout(timer);
     }
   };
 }

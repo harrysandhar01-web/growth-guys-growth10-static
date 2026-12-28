@@ -414,3 +414,64 @@ test('paired GitHub calls overlap, preserve raw bytes and never replay an uncert
   await assert.rejects(write,error=>error.message==='github_API_503_POST');
   assert.equal(calls.length,2);
 });
+
+test('a stalled GROWTH inventory blocks only GROWTH, even when its response arrives late',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const calls=[], reserved=[];
+  let release, signal;
+  const slow=new Promise(resolve=>{release=resolve;});
+  const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
+  const record=site=>({code:site.toUpperCase(),status:'accepted',record_reference:site+'-old',
+    observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
+  const pending=runInventoryCheckedPair({
+    scheduledAt:'2026-12-28T04:01:00Z',clock:()=> '2026-12-28T04:01:13Z',
+    checkLane:(site,dateKey)=>({site,dateKey,pending:false,accepted:false,accessReady:true,hostVerified:true}),
+    tokenFor:site=>site,
+    fetchPublic:async(url,options)=>{
+      const site=url.includes('vip10')?'vip10':'growth10';
+      if(site==='growth10') signal=options.signal;
+      return {url,status:200,json:async()=>record(site)};
+    },
+    apiFor:site=>async endpoint=>{
+      if(site==='growth10') {calls.push(endpoint);await slow;}
+      if(endpoint.includes('/actions/runs?')) return {total_count:0,workflow_runs:[]};
+      if(endpoint.includes('/contents/public/')) return file(record(site));
+      return file({...record(site),status:'authoritative_acceptance',profile:site});
+    },
+    reserveLane(site,{dateKey}) {
+      reserved.push(site);
+      return {site,dateKey,allowed:true,ref:'fixture-'+site};
+    },
+    executeReserved:()=>({accepted:false}),verifyAcceptance:()=>false
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(12000);
+  await new Promise(resolve=>setImmediate(resolve));
+  const beforeRelease=[...reserved];
+  release();
+  const report=await pending;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(beforeRelease,['vip10']);
+  assert.deepEqual(reserved,['vip10']);
+  assert.equal(signal.aborted,true);
+  assert.equal(report.sites[0].status,'skipped');
+  assert.equal(calls.length,5);
+});
+
+test('expired paired inventory cancels a CLI read and prevents a delayed retry',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const controller=new AbortController();
+  let launches=0;
+  const api=pairedGithubApi('fixture',(_cmd,_args,{signal},done)=>{
+    launches++;
+    assert.equal(signal,controller.signal);
+    signal.addEventListener('abort',()=>done(Error('aborted'),null,'HTTP 503'),{once:true});
+    return {stdin:new PassThrough()};
+  },controller.signal);
+  const pending=api('repos/harrysandhar01-web/growth-guys-growth10-static/actions/runs');
+  controller.abort();
+  await new Promise(resolve=>setImmediate(resolve));
+  t.mock.timers.tick(1000);
+  await assert.rejects(pending,/github_API_unavailable_GET/);
+  assert.equal(launches,1);
+});
