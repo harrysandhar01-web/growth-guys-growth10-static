@@ -133,6 +133,7 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
   // Start the owner-only handoff immediately, but do not hold the next
   // checkout behind GitHub I/O. Merchant work and denial checks stay serial.
   const handoffs = [];
+  const verifications = new Map();
   const report = await executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
     if (!inWindow()) return {reason:'outside_start_window'};
     const reservation = await reserveLane(site, context);
@@ -145,8 +146,9 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     if (denied(result)) return {accessDenied:true};
     if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
       return {reason:'wrong_site_or_cycle'};
+    if (result.pending === true) return {reason:'checkout_pending'};
     if (result.rejected === true) {
-      if (result.accepted === true || result.pending === true) return {reason:'conflicting_checkout_state'};
+      if (result.accepted === true) return {reason:'conflicting_checkout_state'};
       const response = {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
       if (response.evidenceSufficient && typeof publishManual === 'function') {
         handoffs.push((async () => {
@@ -164,8 +166,26 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     const observed = Date.parse(result.observedAt);
     if (!(observed >= start && observed < end && observed <= new Date(clock()).getTime()) ||
         vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
-    return {accepted:await verifyAcceptance(site, reservation, result) === true};
+    // Merchant access checks are complete. The independent verifier reads
+    // only this site's retained evidence and GitHub metadata. Keep the claim
+    // unconfirmed until its own verification finishes, even if VIP finishes first.
+    verifications.set(site, (async () => {
+      try {
+        return await verifyAcceptance(site, {...reservation}, {...result}) === true;
+      } catch {
+        return false;
+      }
+    })());
+    return {accepted:false};
   }});
+  for (const lane of report.sites) {
+    if (lane.status !== 'unconfirmed' || !verifications.has(lane.site)) continue;
+    if (await verifications.get(lane.site)) {
+      lane.result.accepted = true;
+      lane.status = 'completed';
+    }
+  }
   await Promise.all(handoffs);
+  report.complete = report.sites.every(lane => lane.status === 'completed');
   return report;
 }

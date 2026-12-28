@@ -169,3 +169,49 @@ test('VIP proceeds while GROWTH manual publication is pending, then the pair col
   assert.equal(report.complete,false);
   assert.ok(!JSON.stringify(report).includes('private API failure'));
 });
+
+test('slow GROWTH evidence verification cannot consume the VIP checkout window', async()=>{
+  let release;
+  const waiting=new Promise(resolve=>{ release=resolve; });
+  const events=[];
+  let settled=false;
+  const pair=runNightlyPair({...adapters,
+    executeReserved(site) {
+      events.push('checkout '+site);
+      return adapters.executeReserved(site);
+    },
+    async verifyAcceptance(site) {
+      events.push('verify '+site);
+      if (site==='growth10') return waiting;
+      return true;
+    }
+  }).then(report=>{settled=true;return report;});
+  await new Promise(resolve=>setImmediate(resolve));
+  const beforeRelease=[...events];
+  const early=settled;
+  release(false);
+  const report=await pair;
+  assert.deepEqual(beforeRelease,['checkout growth10','verify growth10','checkout vip10','verify vip10']);
+  assert.equal(early,false);
+  assert.deepEqual(report.sites.map(row=>row.status),['unconfirmed','completed']);
+  assert.equal(report.complete,false);
+});
+
+test('pending checkout and verifier errors never become acceptance or manual dispatch',async()=>{
+  const verified=[];
+  const manual=[];
+  const report=await runNightlyPair({...adapters,
+    executeReserved:site=>({...adapters.executeReserved(site),pending:site==='growth10'}),
+    verifyAcceptance(site) {
+      verified.push(site);
+      if(site==='vip10') throw Error('private receipt detail');
+      return true;
+    },
+    publishManual:site=>manual.push(site)
+  });
+  assert.deepEqual(verified,['vip10']);
+  assert.deepEqual(manual,[]);
+  assert.deepEqual(report.sites.map(row=>row.status),['unconfirmed','unconfirmed']);
+  assert.equal(report.complete,false);
+  assert.ok(!JSON.stringify(report).includes('private receipt detail'));
+});
