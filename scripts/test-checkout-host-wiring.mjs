@@ -346,8 +346,8 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-const afterClaim=['late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
-for (const mode of [...afterClaim,'owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+const afterClaim=['slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
+for (const mode of [...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -382,7 +382,11 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
       fs.renameSync(descriptor,descriptor+'.other');
       fs.symlinkSync(descriptor+'.other',descriptor);
     }
-    const report=await runReservedOwnerPair({
+    const delayed=mode.startsWith('slow manual');
+    if(delayed) t.mock.timers.enable({apis:['setTimeout']});
+    let release,settled=false;
+    const slow=new Promise(resolve=>{release=resolve;});
+    const pair=runReservedOwnerPair({
       submissionDirectory:dir,
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
       tokenFor:site=>site,
@@ -392,6 +396,7 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
       apiFor:site=>async(endpoint,options)=>{
         const repository=owner+'/growth-guys-'+site+'-static';
         const prefix='repos/'+repository+'/';
+        if(endpoint==='user' && mode==='slow manual identity') await slow;
         if(endpoint==='user') return {login:mode==='wrong owner'?'other':owner};
         assert.ok(endpoint.startsWith(prefix));
         const imagePath='operations/manual-checkout/test/proof.png';
@@ -404,6 +409,7 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
           return file(mode==='changed package'?{}:observation);
         if(options?.method==='POST' && endpoint===prefix+'actions/workflows/owner-manual-publish.yml/dispatches'){
           dispatches.push({site,...options.body});
+          if(mode==='slow manual dispatch') await slow;
           if(mode==='lost reply') throw Error('timeout');
           return null;
         }
@@ -421,6 +427,7 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
           return claims.get(site);
         }
         if (route.endsWith('/manual-publication')) {
+          if(mode==='slow manual claim read') await slow;
           if(mode==='manual ref missing') throw Object.assign(Error('absent'),{status:404});
           return {ref:manualClaims[0].ref,object:{...object,sha:mode==='manual ref replaced'?'f'.repeat(40):sha(site)}};
         }
@@ -460,13 +467,26 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
           observedAt:source.observedAt,packageSha256:source.packageSha256,screenshotSha256:receipt.screenshot_sha256};
       }
     });
+    if(delayed) {
+      pair.then(()=>{settled=true;});
+      await new Promise(resolve=>setImmediate(resolve));
+      t.mock.timers.tick(12000);
+      await new Promise(resolve=>setImmediate(resolve));
+      const finished=settled;
+      release();
+      await pair;
+      await new Promise(resolve=>setImmediate(resolve));
+      assert.equal(finished,mode!=='slow manual dispatch');
+    }
+    const report=await pair;
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
       'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
-    const outcome={'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
+    const outcome={'slow manual dispatch':'dispatch_requested_publication_unconfirmed','slow manual identity':'submission_unconfirmed','slow manual claim read':'claim_or_dispatch_uncertain_no_retry',
+      'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
       'late owner update':'owner_public_record_disagreement','late public update':'existing_or_newer_record',
       'manual ref missing':'claim_or_dispatch_uncertain_no_retry','manual ref replaced':'claim_unconfirmed',
       'owner duplicate image':'existing_or_newer_record','owner digest missing':'owner_digest_unconfirmed',
@@ -475,10 +495,12 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['VIP rejected','lost reply'].includes(mode);
+    const sent=['VIP rejected','lost reply','slow manual dispatch'].includes(mode);
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'||afterClaim.includes(mode)?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
     const growthStatus={
+      'slow manual dispatch':'manual_publication_requested',
+      'slow manual claim read':'manual_publication_unconfirmed_no_retry',
       'late owner job':'owner_checkout_or_publication_pending','queued job':'owner_checkout_or_publication_pending',
       'newer public':'existing_or_newer_record','late public update':'existing_or_newer_record',
       'owner duplicate image':'existing_or_newer_record','lost reply':'manual_publication_unconfirmed_no_retry',

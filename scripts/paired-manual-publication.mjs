@@ -1,3 +1,4 @@
+import {boundedOwnerRead} from './paired-read.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
@@ -12,13 +13,19 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
     let claimed=false;
     try {
       const {repository,origin,code}=SITES[site];
-      const item=await readManualSubmission(site,{...reservation});
+      const item=await boundedOwnerRead(readManualSubmission(site,{...reservation}));
       if (item?.site!==site || item.dateKey!==reservation.dateKey || item.reservationRef!==reservation.ref ||
           item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
           !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(item.evidence_package) ||
           !/^[a-f0-9]{64}$/.test(item.observationSha256)) return 'submission_unconfirmed';
-      const api=apiFor(await tokenFor(site));
+      const request=apiFor(await boundedOwnerRead(tokenFor(site)));
+      // A late read must never resume this handoff. Keep both POSTs outside
+      // the read deadline so their outcome cannot be mistaken for a safe retry.
+      const api=(endpoint,options)=>{
+        if(options?.method && options.method!=='GET') throw Error('expected_owner_read');
+        return boundedOwnerRead(request(endpoint,options));
+      };
       if ((await api('user')).login!==OWNER) return 'owner_identity_unconfirmed';
       const root='repos/'+repository;
       const main=async()=> {
@@ -56,9 +63,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const checkOwner = async phase => {
         const url=new URL('/api/current-record.json',origin);
         url.searchParams.set('manual',phase+'-'+Date.now());
-        const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        const response=await boundedOwnerRead(fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)}));
         if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
-        const current=await response.json();
+        const current=await boundedOwnerRead(response.json());
         if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
             current.evidence_sha256===digest) return 'existing_or_newer_record';
         return ownerLaneBlocker(api,site,current,null,digest);
@@ -69,7 +76,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
       claimed=true;
-      const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
+      const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
       const exactClaim = value => value?.ref===ref && value.object?.type==='commit' && value.object.sha===sha;
       if(!exactClaim(receipt)) return 'claim_unconfirmed';
       // A direct owner job can start without using this recovery ref. Keep
@@ -78,7 +85,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if(conflict) return conflict;
       const [latest,claim]=await Promise.all([main(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
       if(latest!==sha || !exactClaim(claim)) return 'claim_unconfirmed';
-      await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
+      await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
       }});

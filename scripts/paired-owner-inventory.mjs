@@ -1,3 +1,4 @@
+import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
 import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
@@ -100,20 +101,6 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
   return runNightlyPair({...adapters, checkLane});
 }
 
-// Bound only individual reads. A late resolution cannot resume a write,
-// and any existing claim remains reserved for reconciliation.
-async function reservationRead(operation) {
-  let timer;
-  try {
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error('reservation_read_timeout')), 12000);
-    });
-    return await Promise.race([operation, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 // Opt-in only. No timer or dispatch. Trusted checkLane must independently
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
@@ -140,19 +127,19 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     const start = Date.parse(scheduledAt);
     const end = Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15}));
     try {
-      const api = apiFor(await reservationRead(tokenFor(site)));
+      const api = apiFor(await boundedOwnerRead(tokenFor(site)));
       const scoped = async (endpoint, options) => {
-        if (endpoint === read && !options) return reservationRead(api(read));
+        if (endpoint === read && !options) return boundedOwnerRead(api(read));
         if (endpoint !== root + 'refs' || options?.method !== 'POST' ||
             options.body?.ref !== 'refs/' + name || options.body.sha !== sha)
           throw Error('unexpected_owner_reservation');
-        if (!exact(await reservationRead(api(main)), 'heads/main')) throw Error('owner_revision_changed');
+        if (!exact(await boundedOwnerRead(api(main)), 'heads/main')) throw Error('owner_revision_changed');
         const time = new Date(clock()).getTime();
         if (!(time >= start && time < end)) throw Error('reservation_window_closed');
         return api(endpoint, options);
       };
       const claim = await reserveSiteRecovery({api:scoped,profile:site,dateKey,kind:'missed-run',sourceRunId:'0',sha});
-      if (!claim.allowed || !exact(await reservationRead(api(read)),name) || !exact(await reservationRead(api(main)),'heads/main'))
+      if (!claim.allowed || !exact(await boundedOwnerRead(api(read)),name) || !exact(await boundedOwnerRead(api(main)),'heads/main'))
         return {allowed:false};
       // The atomic ref excludes other recovery workers. Check independent
       // owner jobs and public evidence once more without rejecting our own ref.
@@ -160,7 +147,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
       const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
       const latest = await recheck(site,dateKey);
       if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
-          !exact(await reservationRead(api(main)),'heads/main') || !exact(await reservationRead(api(read)),name)) return {allowed:false};
+          !exact(await boundedOwnerRead(api(main)),'heads/main') || !exact(await boundedOwnerRead(api(read)),name)) return {allowed:false};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.
       return {allowed:false};
