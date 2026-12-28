@@ -346,14 +346,20 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-const afterClaim=['slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
+const ambiguousOwnerTimes={
+  'public time without zone':'2026-12-27T21:03:00',
+  'VIP impossible public date':'2026-11-31T21:02:00-07:00',
+  'late date only':'2026-12-27',
+  'VIP late missing zone':'2026-12-27T21:03:00'
+};
+const afterClaim=['late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
 const conflictingSources={
   'manual with browser route':{run_type:'manual',browser_route:'connected_laptop'},
   'implicit manual with source task':{run_type:undefined,source_task:'automated-checkout'},
   'VIP checkout with machine time':{run_type:'checkout'},
   'VIP public provenance with private fields':{public_safe_provenance:true,time_source:'browser'}
 };
-for (const mode of [...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -366,7 +372,9 @@ for (const mode of [...Object.keys(conflictingSources),...afterClaim,'slow manua
     const sha=site=>(site==='growth10'?'a':'b').repeat(40);
     const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
     const old=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
-      observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
+      observed_at:ambiguousOwnerTimes[mode] && site===target && calls.includes(site) &&
+        (!afterClaim.includes(mode)||manualClaims.length) ? ambiguousOwnerTimes[mode] : '2026-12-27T04:02:00.000Z',
+      published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
     const scheduledAt='2026-12-28T04:01:00.000Z';
     const dispatches=[], manualClaims=[];
     const target=mode.startsWith('VIP ')||mode==='late VIP job'?'vip10':'growth10';
@@ -501,8 +509,8 @@ for (const mode of [...Object.keys(conflictingSources),...afterClaim,'slow manua
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
-    if(conflictingSources[mode]) {
-      outcome[mode]='evidence_unconfirmed';
+    if(conflictingSources[mode] || ambiguousOwnerTimes[mode]) {
+      outcome[mode]=ambiguousOwnerTimes[mode]?'public_unconfirmed':'evidence_unconfirmed';
       expected[mode]=sites.map(site=>site===target?'manual_publication_reconciliation_required':'completed');
     }
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);

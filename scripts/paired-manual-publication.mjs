@@ -76,6 +76,12 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
         const response=await boundedOwnerRead(fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)}));
         if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
         const current=await boundedOwnerRead(response.json());
+        // Date.parse alone can assume the host time zone or roll an
+        // impossible date into the next month. Require a real zoned instant
+        // on both reads before deciding the existing record is older.
+        if (typeof current?.observed_at!=='string') return 'public_unconfirmed';
+        try { vancouverDateKey(current.observed_at); }
+        catch { return 'public_unconfirmed'; }
         if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
             current.evidence_sha256===digest) return 'existing_or_newer_record';
         return ownerLaneBlocker(api,site,current,null,digest);
