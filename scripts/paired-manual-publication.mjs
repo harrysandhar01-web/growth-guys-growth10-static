@@ -44,7 +44,17 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !['automated','manual','checkout'].includes(item.runType) ||
           (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
         return 'evidence_unconfirmed';
-      const stamp=data.run_type==='automated'?data.observed_at:data.notification_minute;
+      // Both owner publishers reject mixed provenance. Detect it before
+      // consuming the shared claim, without rewriting the original observation.
+      const automated=data.run_type==='automated';
+      const privateFields=['browser_route','time_source','source_task'];
+      const hasField=key=>Object.hasOwn(data,key);
+      if (!automated && ['observed_at','verification_date','date_convention',...privateFields].some(hasField))
+        return 'evidence_unconfirmed';
+      if (hasField('public_safe_provenance') &&
+          (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
+        return 'evidence_unconfirmed';
+      const stamp=automated?data.observed_at:data.notification_minute;
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
