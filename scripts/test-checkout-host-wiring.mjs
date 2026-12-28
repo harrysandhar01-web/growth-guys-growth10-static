@@ -291,7 +291,8 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+const afterClaim=['late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
+for (const mode of [...afterClaim,'owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -307,7 +308,7 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
     const scheduledAt='2026-12-28T04:01:00.000Z';
     const dispatches=[], manualClaims=[];
-    const target=mode==='VIP rejected'?'vip10':'growth10';
+    const target=['VIP rejected','late VIP job'].includes(mode)?'vip10':'growth10';
     const observation={code:target.toUpperCase(),run_type:target==='vip10'?'automated':'manual',
       checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T21:02-07:00',
       ...(target==='vip10'?{observed_at:'2026-12-28T04:02:12.123Z'}:{})};
@@ -331,7 +332,7 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
       tokenFor:site=>site,
       checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
-      fetchPublic:async url=>({url,status:200,json:async()=>mode==='newer public' && url.includes('manual=')
+      fetchPublic:async url=>({url,status:200,json:async()=>(mode==='newer public' || (mode==='late public update' && manualClaims.length)) && url.includes('manual=')
         ? {...old(target),observed_at:'2026-12-28T04:02:59Z'} : old(url.includes('vip10')?'vip10':'growth10')}),
       apiFor:site=>async(endpoint,options)=>{
         const repository=owner+'/growth-guys-'+site+'-static';
@@ -354,7 +355,7 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
         if(options?.method==='POST' && endpoint===prefix+'git/refs' && options.body.ref.endsWith('/manual-publication')){
           manualClaims.push(options.body);
           if(mode==='duplicate claim') throw Error('422');
-          return {ref:options.body.ref,object:{sha:sha(site)}};
+          return {ref:options.body.ref,object:{type:'commit',sha:sha(site)}};
         }
         const route=endpoint.slice(prefix.length);
         const object={type:'commit',sha:sha(site)};
@@ -364,10 +365,19 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
           claims.set(site,{ref:options.body.ref,object});
           return claims.get(site);
         }
-        if (route.startsWith('actions/runs?') && mode==='queued job' && calls.includes(site) && site===target)
+        if (route.endsWith('/manual-publication')) {
+          if(mode==='manual ref missing') throw Object.assign(Error('absent'),{status:404});
+          return {ref:manualClaims[0].ref,object:{...object,sha:mode==='manual ref replaced'?'f'.repeat(40):sha(site)}};
+        }
+        if (route.startsWith('actions/runs?') && (mode==='queued job' || (['late owner job','late VIP job'].includes(mode) && manualClaims.length)) && calls.includes(site) && site===target)
           return {total_count:1,workflow_runs:[{path:'.github/workflows/owner-manual-publish.yml'}]};
         if (route.startsWith('actions/runs?')) return {total_count:0,workflow_runs:[]};
-        if (route.startsWith('contents/public/')) return file(old(site));
+        if (route.startsWith('contents/public/')) {
+          const record=old(site);
+          if(mode!=='owner digest missing') record.evidence_sha256=mode==='owner duplicate image'?item.imageSha256:'f'.repeat(64);
+          if(mode==='late owner update' && manualClaims.length && site===target) record.record_reference='updated';
+          return file(record);
+        }
         if (route.startsWith('contents/operations/')) return file({...old(site),profile:site,status:'authoritative_acceptance'});
         if (route==='git/ref/heads/main') return {ref:'refs/heads/main',object};
         if (route.startsWith('git/ref/heads/automation-recovery/')) {
@@ -397,17 +407,22 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
     });
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
+      'late VIP job':['completed','manual_publication_required'],
       'VIP rejected':['completed','manual_publication_required'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
-    const outcome={'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
+    const outcome={'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
+      'late owner update':'owner_public_record_disagreement','late public update':'existing_or_newer_record',
+      'manual ref missing':'claim_or_dispatch_uncertain_no_retry','manual ref replaced':'claim_unconfirmed',
+      'owner duplicate image':'existing_or_newer_record','owner digest missing':'owner_digest_unconfirmed',
+      'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
     const sent=['VIP rejected','lost reply'].includes(mode);
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
-    assert.deepEqual(manualClaims,sent||mode==='duplicate claim'?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
+    assert.deepEqual(manualClaims,sent||mode==='duplicate claim'||afterClaim.includes(mode)?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
     assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['manual_publication_required','completed']);
     assert.equal(report.complete,mode==='intact');
     assert.deepEqual(calls,mode==='wrapped denial'?['growth10']:sites);

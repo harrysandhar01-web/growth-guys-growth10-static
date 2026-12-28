@@ -53,22 +53,31 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
-      const url=new URL('/api/current-record.json',origin);
-      url.searchParams.set('manual',String(Date.now()));
-      const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
-      if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
-      const current=await response.json();
-      if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
-          current.evidence_sha256===digest)
-        return 'existing_or_newer_record';
-      const blocker=await ownerLaneBlocker(api,site,current,null);
+      const checkOwner = async phase => {
+        const url=new URL('/api/current-record.json',origin);
+        url.searchParams.set('manual',phase+'-'+Date.now());
+        const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
+        const current=await response.json();
+        if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
+            current.evidence_sha256===digest) return 'existing_or_newer_record';
+        return ownerLaneBlocker(api,site,current,null,digest);
+      };
+      const blocker=await checkOwner('before');
       if(blocker) return blocker;
       if(await main()!==sha) return 'owner_revision_changed';
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
       claimed=true;
       const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
-      if(receipt?.ref!==ref||receipt.object?.sha!==sha||await main()!==sha) return 'claim_unconfirmed';
+      const exactClaim = value => value?.ref===ref && value.object?.type==='commit' && value.object.sha===sha;
+      if(!exactClaim(receipt)) return 'claim_unconfirmed';
+      // A direct owner job can start without using this recovery ref. Keep
+      // the claim on any conflict or uncertain read. Never retry dispatch.
+      const conflict=await checkOwner('after');
+      if(conflict) return conflict;
+      const [latest,claim]=await Promise.all([main(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
+      if(latest!==sha || !exactClaim(claim)) return 'claim_unconfirmed';
       await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
