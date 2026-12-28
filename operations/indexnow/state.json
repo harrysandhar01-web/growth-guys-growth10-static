@@ -1,14 +1,14 @@
 {
   "site": "GROWTH10",
-  "receivedAt": "2026-12-28T13:39:08.229Z",
-  "sourceRevision": "2ff30bac90a82ddd485e09078241bd1c2d9f1848",
-  "workflowRunId": "52306024068",
+  "receivedAt": "2026-12-28T13:46:00.490Z",
+  "sourceRevision": "740eb19203cca400c0b2f87217034539c67f34ed",
+  "workflowRunId": "52307172461",
   "httpStatus": 200,
   "fingerprints": {
     "https://growthguysgrowth10.ca/": "73d9dbea4ce0a5de39744d46985c21a268191b0d4f3c0886f0fb808b888dceef",
     "https://growthguysgrowth10.ca/growth10/": "e8946fd4fe76b4910f27872d9b1ab05556008363638c3e4c3e8ecea09a173c73",
     "https://growthguysgrowth10.ca/how-we-verify/": "6a2893417890c87e5192136f26c96f35b5b0cf60c3ea210f0d5638c5840554b4",
-    "https://growthguysgrowth10.ca/verification-archive/": "a4d88dfb602d10716f443b881187bffdcbc159aa26c36a810350975e38ae74e9",
+    "https://growthguysgrowth10.ca/verification-archive/": "dc9002bb17e75a0385a7dc7767c6488b353cf32add256564dfe569fbc3bf6421",
     "https://growthguysgrowth10.ca/about/": "eee3d6bff85c69177a8d304a437d3e0160af98db918b766631a7183b77939c88",
     "https://growthguysgrowth10.ca/guides/": "f7c43bc85eb81933d0498bbad44da940f06c14fde8550bcc567e16f01969b056",
     "https://growthguysgrowth10.ca/growth10-offer-status-and-checkout-help/": "5d2c741dcecfc0c01ebbbbbc28c94fd18832a714576e7894a14b90528e8842e9",
