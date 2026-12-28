@@ -26,6 +26,7 @@ try {
   const stale = { ...current, record_reference: 'stale-alias-regression-fixture' };
   fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
   fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
+    verification_date: '2000-01-01', checkout_confirmation: { verification_date: '2000-01-01' },
     ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
     status: stale.status, record: stale }));
   const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
@@ -75,6 +76,8 @@ try {
       `${file} must match sanitized current-record bytes`);
   }
   const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.equal(deployedVariants.verification_date, deployedCurrent.verification_date);
+  assert.deepEqual(deployedVariants.checkout_confirmation, deployedCurrent.checkout_confirmation);
   assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
   assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
   assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');

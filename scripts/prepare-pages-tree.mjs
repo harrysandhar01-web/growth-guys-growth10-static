@@ -368,6 +368,7 @@ if (fs.existsSync(currentRecordJson)) {
     const current = JSON.parse(fs.readFileSync(currentRecordJson, 'utf8'));
     const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
     Object.assign(variants, { record_reference: current.record_reference,
+      verification_date: current.verification_date, checkout_confirmation: current.checkout_confirmation,
       observed_at: current.observed_at, status: current.status, record: current });
     variants.aliases = [...new Set([...(variants.aliases || []), '/api/current-record/'])];
     fs.writeFileSync(variantsFile, JSON.stringify(redactPrivateFields(variants), null, 2) + '\n');

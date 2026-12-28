@@ -20,7 +20,10 @@ try {
   assert.equal(aliasSync.status, 0, aliasSync.stderr || aliasSync.stdout);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(aliasFixture, 'current-record.json'))), fixtureCurrent);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(aliasFixture, 'api/current-record'))), fixtureCurrent);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(aliasFixture, 'api/variants/index.html'))).record, fixtureCurrent);
+  const variants = JSON.parse(fs.readFileSync(path.join(aliasFixture, 'api/variants/index.html')));
+  assert.deepEqual(variants.record, fixtureCurrent);
+  assert.equal(variants.verification_date, fixtureCurrent.verification_date);
+  assert.deepEqual(variants.checkout_confirmation, fixtureCurrent.checkout_confirmation);
   assert.deepEqual(fs.readFileSync(fixtureCurrentFile), canonicalOriginal, 'canonical accepted record changed');
   assert.deepEqual(fs.readFileSync(fixtureArchiveFile), archiveOriginal, 'accepted archive record changed');
 
@@ -49,3 +52,20 @@ try {
     try { assert.notEqual(run().status, 0); } finally { fs.renameSync(hidden, archiveFile); }
   });
 } finally { process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true })); }
+
+test('variant sync copies independent confirmation and removes it on replacement', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'variants-confirmation-'));
+  t.after(() => fs.rmSync(root, { recursive:true, force:true }));
+  fs.mkdirSync(path.join(root, 'api'));
+  for (const fields of [{verification_date:'2026-12-26',
+    checkout_confirmation:{verification_date:'2026-12-27'}}, {}]) {
+    const record = {code:'GROWTH10', record_reference:'fixture', ...fields};
+    fs.writeFileSync(path.join(root, 'api/current-record.json'), JSON.stringify(record));
+    const sync = spawnSync(process.execPath, ['scripts/sync-api-aliases.mjs', root]);
+    assert.equal(sync.status, 0, String(sync.stderr));
+    const variants = JSON.parse(fs.readFileSync(path.join(root, 'api/variants/index.html')));
+    assert.deepEqual(variants.record, record);
+    assert.equal(variants.verification_date, record.verification_date);
+    assert.deepEqual(variants.checkout_confirmation, record.checkout_confirmation);
+  }
+});
