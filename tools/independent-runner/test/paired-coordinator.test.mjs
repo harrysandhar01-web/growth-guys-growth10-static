@@ -253,3 +253,15 @@ test('reservation crossing deadline never records an adapter start for either si
     assert.equal(lane.adapterDelayMs,null);
   }
 });
+
+test('aggregate denial stops VIP even with a cyclic timeout cause',async()=>{
+  const timeout=Error('timeout after 403 ms');
+  timeout.cause=timeout;
+  const calls=[];
+  const report=await runNightlyPair({...adapters,executeReserved(site){
+    calls.push(site);
+    throw new AggregateError([timeout,{status:'failed',response:{status:403}}],'network');
+  }});
+  assert.deepEqual(calls,['growth10']);
+  assert.deepEqual(report.sites.map(s=>s.status),['merchant_stop','merchant_stop']);
+});

@@ -80,3 +80,21 @@ test('PRD-018 unknown or conflicting currency remains unknown instead of assumed
     if(currency!=='CAD') assert.ok(facts.requiredMissing.includes('explicit_merchant_currency'));
   }
 });
+
+for (const [label,error] of [
+  ['encoded stop',{code:'known_HTTP403_security_stop_no_retry',message:'timeout'}],
+  ['masked status',Object.assign(Error('timeout'),{status:'failed',response:{status:'403'}})],
+  ['nested denial',Error('timeout',{cause:Error('network',{cause:{statusCode:429}})})],
+  ['aggregate denial',new AggregateError([Error('timeout'),{response:{status:401}}],'timeout')]
+]) {
+  test('screenshot stops immediately on '+label,async t=>{
+    const outputRoot=fs.mkdtempSync(path.join(os.tmpdir(),'capture-stop-'));
+    t.after(()=>fs.rmSync(outputRoot,{recursive:true,force:true}));
+    let calls=0, delays=0;
+    await assert.rejects(retainScreenshot({outputRoot,maxAttempts:7,allowed:()=>true,
+      page:{screenshot:async()=>{calls++;throw error;}},log:()=>{},delay:async()=>{delays++;}}),
+      {code:'merchant_security_or_access_challenge',retryable:false});
+    assert.equal(calls,1);
+    assert.equal(delays,0);
+  });
+}

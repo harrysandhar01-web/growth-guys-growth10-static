@@ -6,15 +6,26 @@ export class RunnerFailure extends Error {
 export function merchantBlocked(status, text) {
   return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));
 }
-function accessDenied(error) {
-  const message = String(error?.message || error);
-  const status = error?.status ?? error?.statusCode ?? error?.response?.status;
-  return merchantBlocked(typeof status === 'string' ? Number(status) : status, message) ||
-    /(?:http(?:\/\d(?:\.\d)?)?|status(?: code)?)[\s:_=-]+(?:401|403|429)\b|access[_-]denied|forbidden|too many requests|unauthorized/i.test(message);
+// Inspect each status separately. An outer timeout or a generic status
+// must never hide a denial from a nested or concurrent browser operation.
+export function merchantAccessDenied(value) {
+  const pending = [value], seen = new Set();
+  while (pending.length) {
+    const error = pending.pop();
+    if (error == null || seen.has(error)) continue;
+    seen.add(error);
+    const text = [error.message, error.reason, error.code, error.status, typeof error === 'string' ? error : ''].join(' ');
+    if (error.accessDenied === true || merchantBlocked(0, text) ||
+        [error.status, error.statusCode, error.response?.status].some(status => merchantBlocked(Number(status), '')) ||
+        /security_or_access_challenge|http(?:401|403|429)(?!\d)|(?:http(?:\/\d(?:\.\d)?)?|status(?: code)?)[\s:_=-]+(?:401|403|429)(?!\d)|access[_-]denied|forbidden|too many requests|unauthorized/i.test(text)) return true;
+    if (error.cause != null) pending.push(error.cause);
+    if (Array.isArray(error.errors)) for (const nested of error.errors) pending.push(nested);
+  }
+  return false;
 }
 export function classifyBrowserFailure(error, stage = 'browser_operation', event = null) {
   // A denial can arrive alongside a timeout or disconnection.
-  if (accessDenied(error) || (error?.cause && accessDenied(error.cause))) {
+  if (merchantAccessDenied(error)) {
     return new RunnerFailure('merchant_security_or_access_challenge', stage, false);
   }
   if (error instanceof RunnerFailure) return error;

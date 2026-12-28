@@ -1,6 +1,6 @@
 import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
 import { validBusinessDate, vancouverDateKey, vancouverScheduledAt } from './supervisor-window.mjs';
-import { merchantBlocked, classifyBrowserFailure } from './checkout-browser-health.mjs';
+import { merchantAccessDenied as denied } from './checkout-browser-health.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
   timezone: 'America/Vancouver',
@@ -28,25 +28,6 @@ export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } 
 }
 
 export { denied as merchantAccessDenied };
-function denied(value) {
-  // A timeout can wrap a merchant denial. Use the capture classifier before
-  // treating failures as site-local and proceeding to the other checkout.
-  const seen = new Set();
-  for (let error = value; error != null && !seen.has(error); error = error.cause) {
-    seen.add(error);
-    if (classifyBrowserFailure(error)?.code === 'merchant_security_or_access_challenge' ||
-        explicitDenial(error)) return true;
-  }
-  return false;
-}
-
-function explicitDenial(value) {
-  return value?.accessDenied === true || merchantBlocked(Number(value?.statusCode ?? value?.status ?? value?.response?.status),
-    [value?.message, value?.reason, value?.code, typeof value === 'string' ? value : ''].join(' ')) ||
-    /security_or_access_challenge|http[_ :]+(?:401|403|429)|forbidden|access_denied/i.test(
-      [value?.code, value?.reason, value?.message, value?.status, typeof value === 'string' ? value : ''].join(' '));
-}
-
 // The caller owns the atomic reservation and the existing per-site runner.
 // Never interpret a resolved callback or a green job as checkout acceptance.
 export async function executePairedLanes({ dateKey: requestedDate, scheduledAt, now, executeLane, checkLane, sites = orderedLanes() }) {
