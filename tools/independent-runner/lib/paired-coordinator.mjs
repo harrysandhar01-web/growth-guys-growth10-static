@@ -187,6 +187,26 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     }
   }
   await Promise.all(handoffs);
+  // A handoff may already hold a durable claim. Never tell an operator to
+  // dispatch again or count a GitHub request as a verified publication.
+  for (const lane of report.sites) {
+    if (lane.status !== 'manual_publication_required' || !Object.hasOwn(lane.result, 'manualHandoff')) continue;
+    switch (lane.result.manualHandoff) {
+      case 'dispatch_requested_publication_unconfirmed':
+        lane.status = 'manual_publication_requested';
+        break;
+      case 'claim_unconfirmed':
+      case 'claim_or_dispatch_uncertain_no_retry':
+        lane.status = 'manual_publication_unconfirmed_no_retry';
+        break;
+      case 'owner_checkout_or_publication_pending':
+      case 'existing_or_newer_record':
+        lane.status = lane.result.manualHandoff;
+        break;
+      default:
+        lane.status = 'manual_publication_reconciliation_required';
+    }
+  }
   report.complete = report.sites.every(lane => lane.status === 'completed');
   return report;
 }

@@ -407,8 +407,8 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
     });
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
-      'late VIP job':['completed','manual_publication_required'],
-      'VIP rejected':['completed','manual_publication_required'],'wrapped denial':['merchant_stop','merchant_stop'],
+      'late VIP job':['completed','owner_checkout_or_publication_pending'],
+      'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
     const outcome={'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
@@ -423,7 +423,14 @@ for (const mode of [...afterClaim,'owner duplicate image','owner digest missing'
     const sent=['VIP rejected','lost reply'].includes(mode);
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'||afterClaim.includes(mode)?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
-    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['manual_publication_required','completed']);
+    const growthStatus={
+      'late owner job':'owner_checkout_or_publication_pending','queued job':'owner_checkout_or_publication_pending',
+      'newer public':'existing_or_newer_record','late public update':'existing_or_newer_record',
+      'owner duplicate image':'existing_or_newer_record','lost reply':'manual_publication_unconfirmed_no_retry',
+      'manual ref missing':'manual_publication_unconfirmed_no_retry','manual ref replaced':'manual_publication_unconfirmed_no_retry',
+      'duplicate claim':'manual_publication_unconfirmed_no_retry'
+    };
+    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??[growthStatus[mode]??'manual_publication_reconciliation_required','completed']);
     assert.equal(report.complete,mode==='intact');
     assert.deepEqual(calls,mode==='wrapped denial'?['growth10']:sites);
     assert.deepEqual([...claims.keys()],calls);

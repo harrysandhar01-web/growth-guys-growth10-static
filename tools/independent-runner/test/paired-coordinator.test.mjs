@@ -164,6 +164,7 @@ test('VIP proceeds while GROWTH manual publication is pending, then the pair col
   release('dispatch_requested_publication_unconfirmed');
   const report=await pair;
   assert.deepEqual(beforeRelease,['growth10','publish-growth10','vip10','publish-vip10']);
+  assert.deepEqual(report.sites.map(row=>row.status),['manual_publication_requested','manual_publication_unconfirmed_no_retry']);
   assert.equal(report.sites[0].result.manualHandoff,'dispatch_requested_publication_unconfirmed');
   assert.equal(report.sites[1].result.manualHandoff,'claim_or_dispatch_uncertain_no_retry');
   assert.equal(report.complete,false);
