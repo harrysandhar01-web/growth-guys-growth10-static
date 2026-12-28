@@ -183,7 +183,9 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
 // owner verifier for this reservation. Never obtain them from executeReserved.
 export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor = pairedGithubApi, clock = () => new Date()}) {
   return async (site, reservation, result) => {
-    try {
+    const controller = new AbortController();
+    const {signal} = controller;
+    const verify = async () => {
       const {repository,code} = SITES[site];
       const {ownerRevision, dateKey, ref} = reservation;
       if (reservation.site !== site || reservation.allowed !== true ||
@@ -191,6 +193,7 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
           result.profileId !== site || result.code !== code || result.dateKey !== dateKey ||
           result.accepted !== true || result.rejected === true) return false;
       const {receipt, source} = await readVerifiedEvidence(site, {...reservation});
+      signal.throwIfAborted();
       const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
       if (source.schemaVersion !== 2 || source.status !== 'authenticated_automated_source_verified' ||
           source.owner !== 'harrysandhar01-web' || source.repository !== repository ||
@@ -219,17 +222,35 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
           !(observed >= Date.parse(vancouverScheduledAt(dateKey)) &&
             observed < Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15})) &&
             observed <= accepted && accepted <= verified && verified <= new Date(clock()).getTime())) return false;
-      const api = apiFor(await tokenFor(site));
+      const token = await tokenFor(site);
+      signal.throwIfAborted();
+      const api = apiFor === pairedGithubApi ? pairedGithubApi(token, execFile, signal) : apiFor(token);
       const endpoint = 'repos/'+repository+'/actions/runs/'+source.sourceRunId;
       const run = await api(endpoint);
+      signal.throwIfAborted();
       const created = Date.parse(run.created_at);
       if (run.event !== 'schedule' || !(Date.parse(vancouverScheduledAt(dateKey)) <= created &&
           created <= observed)) return false;
       const artifacts = await api(endpoint+'/artifacts?per_page=100');
+      signal.throwIfAborted();
       const artifact = checkAutomatedSourceMetadata({run,artifacts,receipt,profile:site,repository,currentRevision:ownerRevision});
       return artifact.id === source.artifactId && artifact.digest === 'sha256:'+source.artifactSha256;
+    };
+    // A stalled independent read must not hold both results indefinitely.
+    // Never race a checkout, publication or reservation write against this timer.
+    let timer;
+    try {
+      const timeout = new Promise(resolve => {
+        timer = setTimeout(() => {
+          resolve(false);
+          controller.abort();
+        }, 12000);
+      });
+      return await Promise.race([verify(), timeout]);
     } catch {
       return false;
+    } finally {
+      clearTimeout(timer);
     }
   };
 }

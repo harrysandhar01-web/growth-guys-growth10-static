@@ -185,7 +185,7 @@ import {pairedAcceptanceVerifier} from './paired-owner-inventory.mjs';
 import {AUTOMATED_ACCEPTANCE as policy} from './verify-automated-source.mjs';
 
 for (const site of ['growth10','vip10']) {
-  test(site+' exact automated acceptance requires independent evidence and artifact binding',async()=>{
+  test(site+' exact automated acceptance requires independent evidence and artifact binding',async t=>{
     const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
     const dateKey='2026-12-27', code=site.toUpperCase();
     const observedAt='2026-12-28T04:02:00.000Z', verifiedAt='2026-12-28T04:04:00.000Z';
@@ -207,6 +207,36 @@ for (const site of ['growth10','vip10']) {
     const artifact={id:7,digest:'sha256:'+source.artifactSha256,expired:false,name:policy.artifactName,size_in_bytes:1234,
       workflow_run:{id:42,head_sha:ownerRevision,head_branch:'main'}};
     const original={reservation,result,receipt,source,run,artifact};
+    for (const stalled of ['evidence','token','run','artifacts']) {
+      await t.test(site+' verification timeout at '+stalled,async child=>{
+        child.mock.timers.enable({apis:['setTimeout']});
+        let release, settled;
+        const slow=new Promise(resolve=>{release=resolve;});
+        const calls=[];
+        const step=async (stage,value)=>{
+          calls.push(stage);
+          if(stage===stalled) await slow;
+          return value;
+        };
+        const pending=pairedAcceptanceVerifier({
+          clock:()=>verifiedAt,
+          readVerifiedEvidence:()=>step('evidence',{receipt,source}),
+          tokenFor:()=>step('token',site),
+          apiFor:()=>endpoint=>endpoint.endsWith('/42')?step('run',run):
+            step('artifacts',{total_count:1,artifacts:[artifact]})
+        })(site,reservation,result).then(value=>{settled=value;});
+        await new Promise(resolve=>setImmediate(resolve));
+        child.mock.timers.tick(12000);
+        await new Promise(resolve=>setImmediate(resolve));
+        const beforeRelease=settled;
+        release();
+        await pending;
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(beforeRelease,false);
+        assert.equal(settled,false);
+        assert.equal(calls.at(-1),stalled);
+      });
+    }
     const verify=async data=>pairedAcceptanceVerifier({
       clock:()=>verifiedAt,tokenFor:key=>key,
       readVerifiedEvidence:async(key,claim)=>{
