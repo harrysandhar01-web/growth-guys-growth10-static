@@ -2,10 +2,9 @@ import {execFile} from 'node:child_process';
 import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
-import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
 // retain authority over access, host, evidence, reservations and acceptance.
-import { runNightlyPair } from '../tools/independent-runner/lib/paired-coordinator.mjs';
+import { merchantAccessDenied, runNightlyPair } from '../tools/independent-runner/lib/paired-coordinator.mjs';
 import { checkoutReplayBlocker, reserveSiteRecovery } from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import { githubApi } from '../tools/independent-runner/lib/github-watchdog-storage.mjs';
 import { SITES } from '../tools/independent-runner/lib/github-watchdog.mjs';
@@ -112,12 +111,12 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
   async function reserveLane(site, {dateKey}) {
     const state = await checkLane(site, dateKey);
-    if (state?.accessDenied === true || [state, state?.reason, state?.code].some(value =>
-      classifyBrowserFailure(value)?.code === 'merchant_security_or_access_challenge')) return {accessDenied:true};
+    if (merchantAccessDenied(state)) return {accessDenied:true};
     const sha = state?.ownerRevision;
-    if (state?.site !== site || state.dateKey !== dateKey || state.pending !== false ||
-        state.accepted !== false || state.accessReady !== true || state.hostVerified !== true ||
-        typeof sha !== 'string' || !/^[a-f0-9]{40}$/.test(sha)) return {allowed:false};
+    const eligible = value => value?.site === site && value.dateKey === dateKey &&
+      value.pending === false && value.accepted === false && value.accessReady === true &&
+      value.hostVerified === true && value.ownerRevision === sha;
+    if (!eligible(state) || typeof sha !== 'string' || !/^[a-f0-9]{40}$/.test(sha)) return {allowed:false};
     const root = 'repos/' + SITES[site].repository + '/git/';
     const name = 'heads/automation-recovery/' + site + '/' + dateKey + '/missed-run-0';
     const main = root + 'ref/heads/main';
@@ -147,12 +146,19 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
       const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
       const latest = await recheck(site,dateKey);
       if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
-          !exact(await api(main),'heads/main')) return {allowed:false};
-      return {site,dateKey,ref:claim.ref,ownerRevision:sha,allowed:true};
+          !exact(await api(main),'heads/main') || !exact(await api(read),name)) return {allowed:false};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.
       return {allowed:false};
     }
+    // The grant or host may have changed during the remote checks. Keep
+    // this trusted check outside the GitHub catch so a thrown merchant
+    // denial reaches the coordinator and stops both lanes. Never release
+    // the existing claim or issue another write when eligibility changes.
+    const fresh = await localCheck(site,dateKey);
+    if (merchantAccessDenied(fresh)) return {accessDenied:true};
+    if (!eligible(fresh)) return {allowed:false};
+    return {site,dateKey,ref:'refs/'+name,ownerRevision:sha,allowed:true};
   }
   const publishManual = typeof readManualSubmission === 'function'
     ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;

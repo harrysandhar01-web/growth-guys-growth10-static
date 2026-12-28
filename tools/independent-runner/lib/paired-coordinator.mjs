@@ -27,6 +27,7 @@ export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } 
   return dateKey;
 }
 
+export { denied as merchantAccessDenied };
 function denied(value) {
   // A timeout can wrap a merchant denial. Use the capture classifier before
   // treating failures as site-local and proceeding to the other checkout.

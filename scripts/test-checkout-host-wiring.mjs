@@ -81,11 +81,13 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
 
 import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 
-for (const scenario of ['clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
+const postClaimChanges = ['host lost','grant expired','new acceptance','new pending','changed revision','late ref change'];
+const postClaimStops = ['returned denial','thrown denial'];
+for (const scenario of [...postClaimChanges,...postClaimStops,'clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
   test('shared owner reservation: '+scenario,async()=>{
     const writes=[], started=[], refs=new Map();
     const dateKey='2026-12-27', scheduledAt='2026-12-28T04:01:00Z';
-    let now=scheduledAt, checks=0;
+    let now=scheduledAt, checks=0, inventoryAfterClaim=false;
     const sha=site=>(site==='growth10'?'a':'b').repeat(40);
     const record=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
       observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:05:00.000Z',evidence_url:'/old.png'});
@@ -95,8 +97,18 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
       scheduledAt,clock:()=>now,tokenFor:site=>site,
       checkLane(site) {
         if (site==='growth10' && ++checks===2 && scenario==='denied') return {statusCode:403};
-        return {site,dateKey,pending:false,accepted:false,accessReady:true,
+        const state={site,dateKey,pending:false,accepted:false,accessReady:true,
           hostVerified:site!=='growth10'||scenario!=='disabled',ownerRevision:sha(site)};
+        if (site==='growth10' && refs.has(site)) {
+          if (scenario==='host lost') state.hostVerified=false;
+          if (scenario==='grant expired') state.accessReady=false;
+          if (scenario==='new acceptance') state.accepted=true;
+          if (scenario==='new pending') state.pending=true;
+          if (scenario==='changed revision') state.ownerRevision='c'.repeat(40);
+          if (scenario==='returned denial') return {...state,cause:{response:{status:403}}};
+          if (scenario==='thrown denial') throw Error('private timeout',{cause:{response:{status:403}}});
+        }
+        return state;
       },
       fetchPublic:async url=>({status:200,url,json:async()=>record(url.includes('vip10')?'vip10':'growth10')}),
       apiFor:site=>async(endpoint,options)=>{
@@ -111,6 +123,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
           return refs.get(site);
         }
         if (growth && endpoint.includes('created=')) {
+          if (refs.has(site)) inventoryAfterClaim=true;
           assert.equal(new URLSearchParams(endpoint.split('?')[1]).get('created'),'>=2026-12-28T04:01:00Z');
           if (scenario==='incomplete history') return {total_count:1,workflow_runs:[]};
           if (scenario==='finished' || scenario==='manual evidence' ||
@@ -131,16 +144,17 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
         if (endpoint!==root+'git/ref/heads/'+name) throw Error('wrong endpoint');
         if (growth && scenario==='claimed') return ref(site,name);
         if (!refs.has(site)) throw Object.assign(Error('absent'),{status:404});
-        return growth && scenario==='ref changed'?ref(site,name,'c'.repeat(40)):refs.get(site);
+        return growth && (scenario==='ref changed' || (inventoryAfterClaim && scenario==='late ref change'))?ref(site,name,'c'.repeat(40)):refs.get(site);
       },
       executeReserved(site,{reservation}){started.push([site,reservation.ownerRevision]);return {accepted:false};},
       readVerifiedEvidence:async()=>assert.fail("unaccepted result")
     });
     const neither=['expired','denied'].includes(scenario);
     const both=['growth10','vip10'];
-    const expected=neither?[]:scenario==='clear'?both:['vip10'];
+    if (postClaimStops.includes(scenario)) assert.deepEqual(report.sites.map(row=>row.status),['merchant_stop','merchant_stop']);
+    const expected=neither||postClaimStops.includes(scenario)?[]:scenario==='clear'?both:['vip10'];
     assert.deepEqual(started,expected.map(site=>[site,sha(site)]));
-    const attempted=neither?[]:['clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
+    const attempted=neither?[]:postClaimStops.includes(scenario)?['growth10']:[...postClaimChanges,'clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
     assert.deepEqual(writes,attempted.map(site=>({
       endpoint:'repos/harrysandhar01-web/growth-guys-'+site+'-static/git/refs',method:'POST',
       body:{ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0',sha:sha(site)}
