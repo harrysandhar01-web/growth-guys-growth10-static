@@ -25,6 +25,17 @@ export function linkPublishedPages(root) {
       tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) =>
         routes.has(href + '/') && exists(href + '/') ? prefix + href + '/"' : attr)));
   }
+  // Keep the screenshot already paired with each missing numeric record.
+  const home = file('index.html');
+  if (fs.existsSync(home)) {
+    const html = fs.readFileSync(home, 'utf8');
+    const updated = html.replace(
+      /<a href="(\/verification-archive\/\d+)">View record<\/a> <a href="(\/manus-storage\/verification-events\/[\w/-]+\.(?:png|jpg))">Screenshot<\/a>/g,
+      (links, record, image) => exists(record + '/') || !fs.existsSync(file(image))
+        ? links : '<a href="' + image + '">View record screenshot</a>');
+    if (updated !== html) fs.writeFileSync(home, updated);
+  }
+
   const rows = [];
   for (const route of routes) {
     const match = route.match(/^\/(?:owner-records|verification-archive)\/growth10-(?:owner|observed|checkout)(?:-date)?-(\d{4})(\d{2})(\d{2})[a-z0-9-]*\/$/);

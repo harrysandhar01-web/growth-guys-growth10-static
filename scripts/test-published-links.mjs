@@ -14,3 +14,9 @@ for (const route of routes.filter(s => /^\/(owner-records|verification-archive)\
 }
 linkPublishedPages(root);
 assert.equal(read('/verification-archive/index.html'), archive);
+
+const home = read('/index.html');
+assert.doesNotMatch(home, /href="\/verification-archive\/\d+"/);
+const captures = [...home.matchAll(/href="([^"]+)">View record screenshot</g)];
+assert.equal(captures.length, 5);
+for (const [, image] of captures) assert.ok(fs.statSync(root + image).isFile());
