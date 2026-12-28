@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
 // timestamp conversion, automated acceptance or inference of owner confirmation.
 import {createHash} from 'node:crypto';
@@ -39,13 +41,25 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
+      const imagePath=item.evidence_package.replace(/observation[.]json$/,data.image);
+      const image=await api(root+'/contents/'+imagePath+'?ref='+sha);
+      if (image.type!=='file' || image.path!==imagePath || image.size<1 || image.size>10485760 ||
+          !/^[a-f0-9]{40}$/.test(image.sha)) return 'image_unconfirmed';
+      // GitHub contents omits inline data above 1 MiB. Fetch the pinned blob.
+      const blob=image.encoding==='none'
+        ? JSON.parse(await api(root+'/git/blobs/'+image.sha,{raw:true})) : image;
+      if (blob.encoding!=='base64' || blob.sha!==image.sha) return 'image_unconfirmed';
+      const screenshot=Buffer.from(blob.content,'base64');
+      const digest=createHash('sha256').update(screenshot).digest('hex');
+      if (screenshot.length!==image.size || digest!==item.imageSha256 ||
+          (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
       const url=new URL('/api/current-record.json',origin);
       url.searchParams.set('manual',String(Date.now()));
       const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
       if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
       const current=await response.json();
       if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
-          (data.source_image_sha256 && current.evidence_sha256===data.source_image_sha256))
+          current.evidence_sha256===digest)
         return 'existing_or_newer_record';
       const blocker=await ownerLaneBlocker(api,site,current,null);
       if(blocker) return blocker;
@@ -63,5 +77,32 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
     } catch {
       return claimed?'claim_or_dispatch_uncertain_no_retry':'submission_unconfirmed';
     }
+  };
+}
+
+// The authenticated staging service supplies this private directory separately
+// from the checkout workspace. Never take the directory or descriptor from a
+// browser result. Missing or unreadable submissions leave direct owner use intact.
+export function stagedSubmissionReader(directory) {
+  return (site, reservation) => {
+    if (!Object.hasOwn(SITES,site) || reservation.site!==site || reservation.allowed!==true ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(reservation.dateKey) ||
+        reservation.ref!=='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/missed-run-0' ||
+        !path.isAbsolute(directory) || fs.realpathSync(directory)!==directory) return null;
+    const privateOwner = stat => stat.uid===process.getuid() && (stat.mode & 0o077)===0;
+    const root=fs.statSync(directory);
+    if (!root.isDirectory() || !privateOwner(root)) return null;
+    const filename=path.join(directory,site+'-'+reservation.dateKey+'.json');
+    const fd=fs.openSync(filename,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+    try {
+      const stat=fs.fstatSync(fd);
+      if (!privateOwner(stat) || !stat.isFile() || stat.nlink!==1 || stat.size>16384) return null;
+      const bytes=Buffer.alloc(stat.size);
+      if (fs.readSync(fd,bytes)!==stat.size || fs.fstatSync(fd).size!==stat.size) return null;
+      const item=JSON.parse(bytes);
+      if (item.repository!==SITES[site].repository || item.ownerRevision!==reservation.ownerRevision ||
+          !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;
+      return item;
+    } finally { fs.closeSync(fd); }
   };
 }

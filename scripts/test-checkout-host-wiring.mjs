@@ -267,7 +267,7 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -288,12 +288,22 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T21:02-07:00',
       ...(target==='vip10'?{observed_at:'2026-12-28T04:02:12.123Z'}:{})};
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
+    const image=Buffer.from('offline proof');
+    const descriptor=path.join(dir,target+'-2026-12-27.json');
+    const item={...inputs,site:target,dateKey:'2026-12-27',ownerRevision:sha(target),stagedRevision:sha(target),
+      repository:mode==='wrong repository'?'other':owner+'/growth-guys-'+target+'-static',
+      reservationRef:'refs/heads/automation-recovery/'+target+'/2026-12-27/missed-run-0',
+      runType:mode==='wrong source'?'automated':observation.run_type,
+      imageSha256:createHash('sha256').update(image).digest('hex'),
+      observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
+    fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
+    if(mode==='unsafe permissions') fs.chmodSync(descriptor,0o644);
+    if(mode==='linked submission') {
+      fs.renameSync(descriptor,descriptor+'.other');
+      fs.symlinkSync(descriptor+'.other',descriptor);
+    }
     const report=await runReservedOwnerPair({
-      readManualSubmission(site,reservation) {
-        return {...inputs,site,reservationRef:reservation.ref,dateKey:reservation.dateKey,stagedRevision:sha(site),
-          runType:mode==='wrong source'?'automated':observation.run_type,
-          observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
-      },
+      submissionDirectory:dir,
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
       tokenFor:site=>site,
       checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
@@ -304,6 +314,12 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
         const prefix='repos/'+repository+'/';
         if(endpoint==='user') return {login:mode==='wrong owner'?'other':owner};
         assert.ok(endpoint.startsWith(prefix));
+        const imagePath='operations/manual-checkout/test/proof.png';
+        const blob={sha:'d'.repeat(40),encoding:'base64',content:image.toString('base64')};
+        if(endpoint===prefix+'contents/'+imagePath+'?ref='+sha(site))
+          return {...blob,type:'file',path:imagePath,size:image.length,
+            encoding:site==='vip10'?'none':'base64',content:mode==='altered image'?'AA==':blob.content};
+        if(endpoint===prefix+'git/blobs/'+blob.sha && options?.raw) return Buffer.from(JSON.stringify(blob));
         if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site))
           return file(mode==='changed package'?{}:observation);
         if(options?.method==='POST' && endpoint===prefix+'actions/workflows/owner-manual-publish.yml/dispatches'){
@@ -360,7 +376,8 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       'VIP rejected':['completed','manual_publication_required'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
-    const outcome={'queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
+    const outcome={'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
+      'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
