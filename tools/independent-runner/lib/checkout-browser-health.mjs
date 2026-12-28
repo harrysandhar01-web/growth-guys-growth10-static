@@ -31,6 +31,13 @@ export function classifyBrowserFailure(error, stage = 'browser_operation', event
   if (error instanceof RunnerFailure) return error;
   const text = String(error?.message || error);
   const failure = (code, retryable) => new RunnerFailure(code, stage, retryable);
+  // Repeating a capture cannot recover local capacity or write access.
+  // Playwright may embed the filesystem code and private path in its message.
+  if (stage === 'original_screenshot_capture') {
+    const detail = [error?.code, error?.cause?.code, text].join(' ');
+    if (/\b(?:ENOSPC|EDQUOT)\b/.test(detail)) return failure('evidence_storage_full', false);
+    if (/\b(?:EROFS|EACCES|EPERM)\b/.test(detail)) return failure('evidence_storage_unwritable', false);
+  }
   if (event === 'crash' || /page crashed|browser.*crash/i.test(text)) return failure('browser_process_crash', true);
   if (event === 'disconnected' || /browser.*disconnected/i.test(text)) return failure('browser_disconnected', true);
   if (event === 'context_closed') return failure('browser_context_closed', true);

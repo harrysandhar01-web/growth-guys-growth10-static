@@ -287,3 +287,27 @@ for (const [label,error] of [
     assert.equal(delays,0);
   });
 }
+
+for (const [label,error,expected] of [
+  ['full disk',Object.assign(Error('write /private/path'),{code:'ENOSPC'}),'evidence_storage_full'],
+  ['quota',Error('page.screenshot: EDQUOT, write /private/path'),'evidence_storage_full'],
+  ['wrapped permission error',Error('timeout',{cause:{code:'EACCES'}}),'evidence_storage_unwritable'],
+  ['read-only output',Object.assign(Error('write /private/path'),{code:'EROFS'}),'evidence_storage_unwritable'],
+  ['denial alongside storage failure',Object.assign(Error('write /private/path'),{code:'ENOSPC',cause:{status:403}}),'merchant_security_or_access_challenge']
+]) {
+  test('capture preserves partial evidence and stops on '+label,async t=>{
+    const outputRoot=fs.mkdtempSync(path.join(os.tmpdir(),'storage-stop-'));
+    t.after(()=>fs.rmSync(outputRoot,{recursive:true,force:true}));
+    const attempts=[],events=[];
+    let delays=0;
+    await assert.rejects(retainScreenshot({outputRoot,maxAttempts:7,startAttempt:3,
+      allowed:()=>true,onAttempt:n=>attempts.push(n),delay:async()=>{delays++;},
+      log:(event,fields)=>events.push([event,fields]),
+      page:{screenshot:async({path:file})=>{fs.writeFileSync(file,'partial');throw error;}}
+    }),{code:expected,retryable:false});
+    assert.deepEqual(attempts,[3]);
+    assert.equal(delays,0);
+    assert.equal(fs.readFileSync(path.join(outputRoot,'checkout-3.png'),'utf8'),'partial');
+    assert.deepEqual(events,[['evidence_capture_stopped',{attempt:3,error:expected,originalPreserved:true}]]);
+  });
+}
