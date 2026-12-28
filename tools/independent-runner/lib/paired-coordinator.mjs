@@ -118,7 +118,7 @@ export function publicationDuplicateAllowed({ publishedDateKey, observationDateK
 // A scheduled driver must bind both lanes to one nominal window. The site
 // adapter owns durable reservations, host checks and exact-stage recovery.
 export async function runNightlyPair({ scheduledAt, clock = () => new Date(), checkLane,
-  reserveLane, executeReserved, verifyAcceptance }) {
+  reserveLane, executeReserved, verifyAcceptance, publishManual }) {
   const dateKey = vancouverDateKey(scheduledAt);
   if (vancouverScheduledAt(dateKey) !== new Date(scheduledAt).toISOString())
     throw Error('paired_2101_schedule_required');
@@ -142,7 +142,13 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     if (denied(result)) return {accessDenied:true};
     if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
       return {reason:'wrong_site_or_cycle'};
-    if (result.rejected === true) return {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+    if (result.rejected === true) {
+      if (result.accepted === true || result.pending === true) return {reason:'conflicting_checkout_state'};
+      const response = {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+      if (response.evidenceSufficient && typeof publishManual === 'function')
+        response.manualHandoff = await publishManual(site, {...reservation});
+      return response;
+    }
     if (result.accepted !== true || !result.observedAt || !/^[a-f0-9]{64}$/.test(result.packageSha256 || ''))
       return {reason:'acceptance_unconfirmed'};
     const observed = Date.parse(result.observedAt);

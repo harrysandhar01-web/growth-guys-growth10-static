@@ -1,3 +1,4 @@
+import {manualHandoff} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
@@ -53,7 +54,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, readManualSubmission, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
@@ -94,7 +95,9 @@ export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
       return {allowed:false};
     }
   }
-  return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance});
+  const publishManual = typeof readManualSubmission === 'function'
+    ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
+  return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance,publishManual});
 }
 
 // The trusted reader returns the two independent outputs of the existing

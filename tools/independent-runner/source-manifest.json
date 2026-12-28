@@ -189,6 +189,6 @@
     "scripts/github-site-recovery.mjs": "329d7f1f923954f4ff4174d77ed3d2ac20c85de3711dd47237ada79f3a89b778",
     "lib/checkout-browser-health.mjs": "d664162e2b9041a78225d610d07dde3f24901fe9edcc9c79b3e3962cad9a5070",
     "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00",
-    "lib/paired-coordinator.mjs": "4fdcdfd2496fb3f765d8dbf4d780ff2aa22ef6186d5e53f3e6b7c15a516bce75"
+    "lib/paired-coordinator.mjs": "b9181adf094c68477eee1a18442cb92d227d250a49fd1ae6ecd47793029a3ae5"
   }
 }
