@@ -136,7 +136,7 @@ export function linkPublishedPages(root) {
   if (fs.existsSync(home) && exists('/verification-archive/')) {
     const archive = fs.readFileSync(file('verification-archive/index.html'), 'utf8');
     const html = fs.readFileSync(home, 'utf8');
-    const linked = html.replace(/href="\/verification-archive\/(\d+)\/"/g, (attr, id) =>
+    const linked = html.replace(/href="\/verification-archive\/(\d+)\/?"/g, (attr, id) =>
       archive.includes('id="check-' + id + '"') ? 'href="/verification-archive/#check-' + id + '"' : attr);
     if (linked !== html) fs.writeFileSync(home, linked);
   }

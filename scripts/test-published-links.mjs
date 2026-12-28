@@ -12,7 +12,10 @@ for (const route of routes.filter(s => /^\/(owner-records|verification-archive)\
   const html = read(route + 'index.html');
   assert.doesNotMatch(html, /href="\/records\/2026-10-2[79]\/"/);
 }
+const initialHome = read('/index.html');
+assert.ok(initialHome.includes('href="/verification-archive/#check-2760001"'));
 linkPublishedPages(root);
+assert.equal(read('/index.html'), initialHome);
 assert.equal(read('/verification-archive/index.html'), archive);
 
 const home = read('/index.html');
