@@ -354,12 +354,14 @@ const ambiguousOwnerTimes={
 };
 const afterClaim=['late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
 const conflictingSources={
+  'VIP wrong day minute':{public_verification_date:'2026-12-27'},
+  'wrong digest minute':{source_image_sha256:'0'.repeat(64)},
   'manual with browser route':{run_type:'manual',browser_route:'connected_laptop'},
   'implicit manual with source task':{run_type:undefined,source_task:'automated-checkout'},
   'VIP checkout with machine time':{run_type:'checkout'},
   'VIP public provenance with private fields':{public_safe_provenance:true,time_source:'browser'}
 };
-for (const mode of ['public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -381,9 +383,16 @@ for (const mode of ['public time without zone','VIP impossible public date',...O
     const observation={code:target.toUpperCase(),run_type:target==='vip10'?'automated':'manual',
       checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T21:02-07:00',
       ...(target==='vip10'?{observed_at:'2026-12-28T04:02:12.123Z'}:{})};
-    if(conflictingSources[mode]) Object.assign(observation,conflictingSources[mode]);
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
     const image=Buffer.from('offline proof');
+    if(mode.endsWith(' minute')) {
+      delete observation.observed_at;
+      Object.assign(observation,{run_type:'automated',public_safe_provenance:true,
+        date_convention:'UTC',public_date_convention:'UTC',verification_date:'2026-12-28',
+        public_verification_date:'2026-12-28',notification_minute:'2026-12-28T04:02Z',
+        source_image_sha256:createHash('sha256').update(image).digest('hex')});
+    }
+    if(conflictingSources[mode]) Object.assign(observation,conflictingSources[mode]);
     const descriptor=path.join(dir,target+'-2026-12-27.json');
     const item={...inputs,site:target,dateKey:'2026-12-27',ownerRevision:sha(target),stagedRevision:sha(target),
       repository:mode==='wrong repository'?'other':owner+'/growth-guys-'+target+'-static',
@@ -497,6 +506,8 @@ for (const mode of ['public time without zone','VIP impossible public date',...O
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
+      'growth minute':['manual_publication_requested','completed'],
+      'VIP minute':['completed','manual_publication_requested'],
       'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
@@ -514,7 +525,7 @@ for (const mode of ['public time without zone','VIP impossible public date',...O
       expected[mode]=sites.map(site=>site===target?'manual_publication_reconciliation_required':'completed');
     }
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['VIP rejected','lost reply','slow manual dispatch'].includes(mode);
+    const sent=['VIP minute','growth minute','VIP rejected','lost reply','slow manual dispatch'].includes(mode);
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'||afterClaim.includes(mode)?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
     const growthStatus={

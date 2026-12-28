@@ -54,7 +54,14 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if (hasField('public_safe_provenance') &&
           (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
         return 'evidence_unconfirmed';
-      const stamp=automated?data.observed_at:data.notification_minute;
+      const minuteOnly=automated && !hasField('observed_at');
+      if (minuteOnly && (data.public_safe_provenance!==true ||
+          typeof data.notification_minute!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(data.notification_minute) ||
+          data.date_convention!=='UTC' || data.public_date_convention!=='UTC' ||
+          data.verification_date!==data.notification_minute.slice(0,10) ||
+          data.public_verification_date!==data.verification_date ||
+          data.source_image_sha256!==item.imageSha256)) return 'evidence_unconfirmed';
+      const stamp=automated&&!minuteOnly?data.observed_at:data.notification_minute;
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
