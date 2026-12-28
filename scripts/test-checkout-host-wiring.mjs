@@ -81,10 +81,14 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
 
 import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 
-const postClaimChanges = ['host lost','grant expired','new acceptance','new pending','changed revision','late ref change'];
+const postClaimChanges = ['slow claimed ref','host lost','grant expired','new acceptance','new pending','changed revision','late ref change'];
 const postClaimStops = ['returned denial','thrown denial'];
-for (const scenario of [...postClaimChanges,...postClaimStops,'clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
-  test('shared owner reservation: '+scenario,async()=>{
+for (const scenario of [...postClaimChanges,...postClaimStops,'slow token','slow main','clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
+  test('shared owner reservation: '+scenario,async t=>{
+    const delayed=scenario.startsWith('slow ');
+    if (delayed) t.mock.timers.enable({apis:['setTimeout']});
+    let release, tokens=0;
+    const stalled=new Promise(resolve=>{release=resolve;});
     const writes=[], started=[], refs=new Map();
     const dateKey='2026-12-27', scheduledAt='2026-12-28T04:01:00Z';
     let now=scheduledAt, checks=0, inventoryAfterClaim=false;
@@ -93,8 +97,9 @@ for (const scenario of [...postClaimChanges,...postClaimStops,'clear','finished'
       observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:05:00.000Z',evidence_url:'/old.png'});
     const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
     const ref=(site,name,hash=sha(site))=>({ref:'refs/heads/'+name,object:{type:'commit',sha:hash}});
-    const report=await runReservedOwnerPair({
-      scheduledAt,clock:()=>now,tokenFor:site=>site,
+    const pair=runReservedOwnerPair({
+      scheduledAt,clock:()=>now,tokenFor:site=>
+        site==='growth10' && ++tokens===3 && scenario==='slow token'?stalled.then(()=>site):site,
       checkLane(site) {
         if (site==='growth10' && ++checks===2 && scenario==='denied') return {statusCode:403};
         const state={site,dateKey,pending:false,accepted:false,accessReady:true,
@@ -138,10 +143,12 @@ for (const scenario of [...postClaimChanges,...postClaimStops,'clear','finished'
         if (endpoint===root+'contents/operations/accepted-checkout.json?ref=main')
           return file({...record(site),profile:site,status:'authoritative_acceptance'});
         if (endpoint===root+'git/ref/heads/main') {
+          if (growth && scenario==='slow main') await stalled;
           if (growth && scenario==='expired') now='2026-12-28T04:15:00Z';
           return ref(site,'main',growth && scenario==='main changed'?'c'.repeat(40):sha(site));
         }
         if (endpoint!==root+'git/ref/heads/'+name) throw Error('wrong endpoint');
+        if (growth && scenario==='slow claimed ref' && refs.has(site)) await stalled;
         if (growth && scenario==='claimed') return ref(site,name);
         if (!refs.has(site)) throw Object.assign(Error('absent'),{status:404});
         return growth && (scenario==='ref changed' || (inventoryAfterClaim && scenario==='late ref change'))?ref(site,name,'c'.repeat(40)):refs.get(site);
@@ -149,6 +156,16 @@ for (const scenario of [...postClaimChanges,...postClaimStops,'clear','finished'
       executeReserved(site,{reservation}){started.push([site,reservation.ownerRevision]);return {accepted:false};},
       readVerifiedEvidence:async()=>assert.fail("unaccepted result")
     });
+    if (delayed) {
+      await new Promise(resolve=>setImmediate(resolve));
+      t.mock.timers.tick(12000);
+      await new Promise(resolve=>setImmediate(resolve));
+      const beforeRelease=started.map(([site])=>site);
+      release();
+      await pair;
+      assert.deepEqual(beforeRelease,['vip10']);
+    }
+    const report=await pair;
     const neither=['expired','denied'].includes(scenario);
     const both=['growth10','vip10'];
     if (postClaimStops.includes(scenario)) assert.deepEqual(report.sites.map(row=>row.status),['merchant_stop','merchant_stop']);
