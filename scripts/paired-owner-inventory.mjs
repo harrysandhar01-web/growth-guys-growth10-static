@@ -63,7 +63,21 @@ export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, ap
       if (vancouverDateKey(record.observed_at) >= dateKey) return blocked('current_or_newer_record');
       // This caller is not a scheduled owner checkpoint. Never exclude a run.
       const reason = await checkoutReplayBlocker(read, site, record, null, dateKey);
-      return reason ? blocked(reason) : state;
+      if (reason) return blocked(reason);
+      // Pending jobs disappear before the accepted file advances. A terminal
+      // attempt may have retained evidence even after failure or cancellation.
+      const since = vancouverScheduledAt(dateKey).replace('.000Z','Z');
+      const history = await read('repos/'+repository+'/actions/runs?branch=main&per_page=100&created='+
+        encodeURIComponent('>='+since));
+      if (!Array.isArray(history?.workflow_runs) || history.total_count !== history.workflow_runs.length ||
+          history.total_count > 100) return blocked('due_run_inventory_incomplete');
+      for (const run of history.workflow_runs) {
+        if (typeof run?.path !== 'string' || !run.path.startsWith('.github/workflows/'))
+          return blocked('due_run_identity_unconfirmed');
+        if (/^\.github\/workflows\/(?:automated-checkout-|owner-(?:checkout-|manual-publish|attested-checkout-|publish-current-))/.test(run.path))
+          return blocked('due_run_exists_reconcile_original');
+      }
+      return {...state, inventoryReason:'missing_due_run'};
     };
     let timer;
     const timeout = new Promise(resolve => {
@@ -127,6 +141,13 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
       const claim = await reserveSiteRecovery({api:scoped,profile:site,dateKey,kind:'missed-run',sourceRunId:'0',sha});
       if (!claim.allowed || !exact(await api(read),name) || !exact(await api(main),'heads/main'))
         return {allowed:false};
+      // The atomic ref excludes other recovery workers. Check independent
+      // owner jobs and public evidence once more without rejecting our own ref.
+      // Retain this claim on uncertainty, including a job arriving during POST.
+      const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
+      const latest = await recheck(site,dateKey);
+      if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
+          !exact(await api(main),'heads/main')) return {allowed:false};
       return {site,dateKey,ref:claim.ref,ownerRevision:sha,allowed:true};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.

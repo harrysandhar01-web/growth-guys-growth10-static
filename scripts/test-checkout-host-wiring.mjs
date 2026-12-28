@@ -81,7 +81,7 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
 
 import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 
-for (const scenario of ['clear','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
+for (const scenario of ['clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
   test('shared owner reservation: '+scenario,async()=>{
     const writes=[], started=[], refs=new Map();
     const dateKey='2026-12-27', scheduledAt='2026-12-28T04:01:00Z';
@@ -110,6 +110,16 @@ for (const scenario of ['clear','claimed','race','lost reply','ref changed','mai
           if (growth && scenario==='lost reply') throw Error('private timeout');
           return refs.get(site);
         }
+        if (growth && endpoint.includes('created=')) {
+          assert.equal(new URLSearchParams(endpoint.split('?')[1]).get('created'),'>=2026-12-28T04:01:00Z');
+          if (scenario==='incomplete history') return {total_count:1,workflow_runs:[]};
+          if (scenario==='finished' || scenario==='manual evidence' ||
+              (scenario==='arrived during claim' && refs.has(site))) {
+            const name=scenario==='manual evidence'?'owner-checkout-accept':'automated-checkout-accept';
+            return {total_count:1,workflow_runs:[{path:'.github/workflows/'+name+'.yml',
+              status:'completed',conclusion:'failure',id:88}]};
+          }
+        }
         if (endpoint.startsWith(root+'actions/runs?')) return {total_count:0,workflow_runs:[]};
         if (endpoint===root+'contents/public/api/current-record.json?ref=main') return file(record(site));
         if (endpoint===root+'contents/operations/accepted-checkout.json?ref=main')
@@ -130,7 +140,7 @@ for (const scenario of ['clear','claimed','race','lost reply','ref changed','mai
     const both=['growth10','vip10'];
     const expected=neither?[]:scenario==='clear'?both:['vip10'];
     assert.deepEqual(started,expected.map(site=>[site,sha(site)]));
-    const attempted=neither?[]:['clear','race','lost reply','ref changed'].includes(scenario)?both:['vip10'];
+    const attempted=neither?[]:['clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
     assert.deepEqual(writes,attempted.map(site=>({
       endpoint:'repos/harrysandhar01-web/growth-guys-'+site+'-static/git/refs',method:'POST',
       body:{ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0',sha:sha(site)}
