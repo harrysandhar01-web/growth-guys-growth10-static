@@ -1,3 +1,4 @@
+import "./test-retained-checkout-assets.mjs";
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';

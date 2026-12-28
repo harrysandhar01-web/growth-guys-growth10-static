@@ -1,3 +1,4 @@
+import { currentMirror, retainedPackage } from './retained-checkout-assets.mjs';
 import fs from "node:fs";
 import path from "node:path";
 import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
@@ -37,9 +38,13 @@ if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
-// New checkout evidence belongs to the checked single-image owner route, not
-// the legacy free-form cart transcription. Automated packages require their
-// independent acceptance-artifact workflow; never bypass that gate here.
+// Retained checkout packages use the owner checkout projector and its source validation.
+if (profile === "growth10" && mode === "new" && scope === "checkout-payment-screen" && retainedPackage.test(packageInput)) {
+  const current = JSON.parse(fs.readFileSync('public/api/current-record.json', 'utf8'));
+  process.env.EVIDENCE_PACKAGE = currentMirror(packageInput, current.evidence_event_key);
+  await import("./owner-checkout-publish.mjs");
+  process.exit(0);
+}
 if (mode === "new") {
   const acceptedCheckoutPackage = /^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(packageInput);
   if (scope !== "checkout-payment-screen" || (!acceptedCheckoutPackage && !publicCandidatePackage)) {
