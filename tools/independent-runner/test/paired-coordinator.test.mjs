@@ -143,3 +143,29 @@ test('check actual time before both reservation and execution and stop on denial
   assert.deepEqual(seen,['growth10']);
   assert.deepEqual(result.sites.map(l=>l.status),['merchant_stop','merchant_stop']);
 });
+
+test('VIP proceeds while GROWTH manual publication is pending, then the pair collects both results',async()=>{
+  const events=[];
+  let release;
+  const pending=new Promise(resolve=>{release=resolve;});
+  const pair=runNightlyPair({...adapters,
+    executeReserved(site) {
+      events.push(site);
+      return {...adapters.executeReserved(site),accepted:false,rejected:true,evidenceSufficient:true};
+    },
+    async publishManual(site) {
+      events.push('publish-'+site);
+      if (site==='growth10') return pending;
+      throw Error('private API failure');
+    }
+  });
+  await new Promise(resolve=>setImmediate(resolve));
+  const beforeRelease=[...events];
+  release('dispatch_requested_publication_unconfirmed');
+  const report=await pair;
+  assert.deepEqual(beforeRelease,['growth10','publish-growth10','vip10','publish-vip10']);
+  assert.equal(report.sites[0].result.manualHandoff,'dispatch_requested_publication_unconfirmed');
+  assert.equal(report.sites[1].result.manualHandoff,'claim_or_dispatch_uncertain_no_retry');
+  assert.equal(report.complete,false);
+  assert.ok(!JSON.stringify(report).includes('private API failure'));
+});

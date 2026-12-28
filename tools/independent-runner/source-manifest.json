@@ -188,6 +188,9 @@
     "README.md": "818ef2b33ab2182eb6ed0c07d16790784da6ba1eb1256c21261cf38477f19773",
     "scripts/github-site-recovery.mjs": "329d7f1f923954f4ff4174d77ed3d2ac20c85de3711dd47237ada79f3a89b778",
     "lib/checkout-browser-health.mjs": "d664162e2b9041a78225d610d07dde3f24901fe9edcc9c79b3e3962cad9a5070",
-    "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00"
+    "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00",
+    "lib/paired-coordinator.mjs": "37ff8a0046005f5537e87f91f76d820d1ff20ec3db05d376ac42b0f562cf62d5",
+    "test/paired-coordinator.test.mjs": "e1383fab3908279c70ec988b73e123de5a1c1bfa542c177fbdbf3d47cfe85915",
+    "lib/github-watchdog-storage.mjs": "111f3bdee0cab6a703b5558649ec5b88de9cd35cf672666d955b990a6947ba94"
   }
 }

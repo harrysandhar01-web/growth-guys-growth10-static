@@ -1,6 +1,6 @@
 import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
 import { validBusinessDate, vancouverDateKey, vancouverScheduledAt } from './supervisor-window.mjs';
-import { merchantBlocked } from './checkout-runner-integrity.mjs';
+import { merchantBlocked, classifyBrowserFailure } from './checkout-browser-health.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
   timezone: 'America/Vancouver',
@@ -28,6 +28,18 @@ export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } 
 }
 
 function denied(value) {
+  // A timeout can wrap a merchant denial. Use the capture classifier before
+  // treating failures as site-local and proceeding to the other checkout.
+  const seen = new Set();
+  for (let error = value; error != null && !seen.has(error); error = error.cause) {
+    seen.add(error);
+    if (classifyBrowserFailure(error)?.code === 'merchant_security_or_access_challenge' ||
+        explicitDenial(error)) return true;
+  }
+  return false;
+}
+
+function explicitDenial(value) {
   return value?.accessDenied === true || merchantBlocked(Number(value?.statusCode ?? value?.status ?? value?.response?.status),
     [value?.message, value?.reason, value?.code, typeof value === 'string' ? value : ''].join(' ')) ||
     /security_or_access_challenge|http[_ :]+(?:401|403|429)|forbidden|access_denied/i.test(
@@ -106,7 +118,7 @@ export function publicationDuplicateAllowed({ publishedDateKey, observationDateK
 // A scheduled driver must bind both lanes to one nominal window. The site
 // adapter owns durable reservations, host checks and exact-stage recovery.
 export async function runNightlyPair({ scheduledAt, clock = () => new Date(), checkLane,
-  reserveLane, executeReserved, verifyAcceptance }) {
+  reserveLane, executeReserved, verifyAcceptance, publishManual }) {
   const dateKey = vancouverDateKey(scheduledAt);
   if (vancouverScheduledAt(dateKey) !== new Date(scheduledAt).toISOString())
     throw Error('paired_2101_schedule_required');
@@ -118,7 +130,10 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
   };
   if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
     throw Error('paired_site_adapters_required');
-  return executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
+  // Start the owner-only handoff immediately, but do not hold the next
+  // checkout behind GitHub I/O. Merchant work and denial checks stay serial.
+  const handoffs = [];
+  const report = await executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
     if (!inWindow()) return {reason:'outside_start_window'};
     const reservation = await reserveLane(site, context);
     if (denied(reservation)) return {accessDenied:true};
@@ -130,7 +145,20 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     if (denied(result)) return {accessDenied:true};
     if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
       return {reason:'wrong_site_or_cycle'};
-    if (result.rejected === true) return {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+    if (result.rejected === true) {
+      if (result.accepted === true || result.pending === true) return {reason:'conflicting_checkout_state'};
+      const response = {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
+      if (response.evidenceSufficient && typeof publishManual === 'function') {
+        handoffs.push((async () => {
+          try {
+            response.manualHandoff = await publishManual(site, {...reservation});
+          } catch {
+            response.manualHandoff = 'claim_or_dispatch_uncertain_no_retry';
+          }
+        })());
+      }
+      return response;
+    }
     if (result.accepted !== true || !result.observedAt || !/^[a-f0-9]{64}$/.test(result.packageSha256 || ''))
       return {reason:'acceptance_unconfirmed'};
     const observed = Date.parse(result.observedAt);
@@ -138,4 +166,6 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
         vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
     return {accepted:await verifyAcceptance(site, reservation, result) === true};
   }});
+  await Promise.all(handoffs);
+  return report;
 }
