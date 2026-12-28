@@ -216,3 +216,40 @@ test('pending checkout and verifier errors never become acceptance or manual dis
   assert.equal(report.complete,false);
   assert.ok(!JSON.stringify(report).includes('private receipt detail'));
 });
+
+test('nightly timing excludes blocked reservations and measures each adapter entry separately',async()=>{
+  let now=scheduledAt;
+  const report=await runNightlyPair({...adapters,clock:()=>now,
+    reserveLane(site) {
+      now=site==='growth10'?'2026-12-28T04:01:02.200Z':'2026-12-28T04:01:08.750Z';
+      return adapters.reserveLane(site);
+    },
+    executeReserved(site) {
+      if(site==='growth10') throw Error('adapter unavailable');
+      return {...adapters.executeReserved(site),pending:true};
+    }
+  });
+  assert.deepEqual(report.sites.map(s=>[s.adapterStartedAt,s.adapterDelayMs,s.status]),[
+    ['2026-12-28T04:01:02.200Z',2200,'failed'],
+    ['2026-12-28T04:01:08.750Z',8750,'unconfirmed']
+  ]);
+  assert.equal(report.complete,false);
+});
+
+test('reservation crossing deadline never records an adapter start for either site',async()=>{
+  let now=scheduledAt;
+  const calls=[];
+  const report=await runNightlyPair({...adapters,clock:()=>now,
+    reserveLane(site) {
+      now='2026-12-28T04:15:00Z';
+      return adapters.reserveLane(site);
+    },
+    executeReserved:site=>calls.push(site)
+  });
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(report.sites.map(s=>s.result.reason),['reservation_outside_window','outside_start_window']);
+  for(const lane of report.sites) {
+    assert.equal(lane.adapterStartedAt,null);
+    assert.equal(lane.adapterDelayMs,null);
+  }
+});

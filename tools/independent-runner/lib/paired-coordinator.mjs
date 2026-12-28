@@ -125,10 +125,10 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     throw Error('paired_2101_schedule_required');
   const start = Date.parse(scheduledAt);
   const end = Date.parse(vancouverScheduledAt(dateKey, {hour:21, minute:15}));
-  const inWindow = () => {
-    const time = new Date(clock()).getTime();
-    return time >= start && time < end;
-  };
+  const inWindow = time => time >= start && time < end;
+  // Lane preparation includes reservation I/O. Adapter entry is separate
+  // from both preparation and evidence of an actual merchant observation.
+  const adapterStarts = new Map();
   if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
     throw Error('paired_site_adapters_required');
   // Start the owner-only handoff immediately, but do not hold the next
@@ -136,12 +136,14 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
   const handoffs = [];
   const verifications = new Map();
   const report = await executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
-    if (!inWindow()) return {reason:'outside_start_window'};
+    if (!inWindow(new Date(clock()).getTime())) return {reason:'outside_start_window'};
     const reservation = await reserveLane(site, context);
     if (denied(reservation)) return {accessDenied:true};
     if (reservation?.allowed !== true || reservation.site !== site || reservation.dateKey !== dateKey ||
         typeof reservation.ref !== 'string' || !reservation.ref.trim()) return {reason:'reservation_unconfirmed'};
-    if (!inWindow()) return {reason:'reservation_outside_window'};
+    const entry = new Date(clock()).getTime();
+    if (!inWindow(entry)) return {reason:'reservation_outside_window'};
+    adapterStarts.set(site, entry);
     const result = await executeReserved(site, {...context, reservation, scheduledAt,
       maxCaptureAttempts: PAIRED_COORDINATOR_POLICY.captureAttempts});
     if (denied(result)) return {accessDenied:true};
@@ -180,6 +182,9 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     return {accepted:false};
   }});
   for (const lane of report.sites) {
+    const entry = adapterStarts.get(lane.site);
+    lane.adapterStartedAt = entry === undefined ? null : new Date(entry).toISOString();
+    lane.adapterDelayMs = entry === undefined ? null : entry - start;
     if (lane.status !== 'unconfirmed' || !verifications.has(lane.site)) continue;
     if (await verifications.get(lane.site)) {
       lane.result.accepted = true;
