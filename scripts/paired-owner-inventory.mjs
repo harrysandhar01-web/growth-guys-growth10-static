@@ -1,3 +1,4 @@
+import {execFile} from 'node:child_process';
 import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
@@ -10,7 +11,23 @@ import { githubApi } from '../tools/independent-runner/lib/github-watchdog-stora
 import { SITES } from '../tools/independent-runner/lib/github-watchdog.mjs';
 import { vancouverDateKey, vancouverScheduledAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
 
-export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, apiFor = githubApi}) {
+// Use the existing endpoint, redaction and retry policies. Only paired callers
+// need concurrent CLI reads while the other site's handoff is outstanding.
+export function pairedGithubApi(token, launch = execFile) {
+  return githubApi(token, {execute(command, args, {input, encoding, env, timeout, maxBuffer}) {
+    return new Promise((resolve, reject) => {
+      const child = launch(command, args, {encoding:encoding ?? 'buffer', env, timeout, maxBuffer},
+        (error, stdout, stderr) => {
+          if (error) reject(Object.assign(error, {stderr}));
+          else resolve(stdout);
+        });
+      child.stdin.on('error', reject);
+      child.stdin.end(input);
+    });
+  }});
+}
+
+export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, apiFor = pairedGithubApi}) {
   if (typeof checkLane !== 'function' || typeof tokenFor !== 'function')
     throw Error('paired_inventory_adapters_required');
   return async (site, dateKey) => {
@@ -53,7 +70,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // Opt-in only. No timer or dispatch. Trusted checkLane must independently
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
-export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
+export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
     clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory,
     readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
@@ -103,7 +120,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = githubApi, fetchPublic,
 
 // The trusted reader returns the two independent outputs of the existing
 // owner verifier for this reservation. Never obtain them from executeReserved.
-export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor = githubApi, clock = () => new Date()}) {
+export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor = pairedGithubApi, clock = () => new Date()}) {
   return async (site, reservation, result) => {
     try {
       const {repository,code} = SITES[site];

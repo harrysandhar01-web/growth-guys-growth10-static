@@ -130,7 +130,10 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
   };
   if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
     throw Error('paired_site_adapters_required');
-  return executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
+  // Start the owner-only handoff immediately, but do not hold the next
+  // checkout behind GitHub I/O. Merchant work and denial checks stay serial.
+  const handoffs = [];
+  const report = await executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
     if (!inWindow()) return {reason:'outside_start_window'};
     const reservation = await reserveLane(site, context);
     if (denied(reservation)) return {accessDenied:true};
@@ -145,8 +148,15 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     if (result.rejected === true) {
       if (result.accepted === true || result.pending === true) return {reason:'conflicting_checkout_state'};
       const response = {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
-      if (response.evidenceSufficient && typeof publishManual === 'function')
-        response.manualHandoff = await publishManual(site, {...reservation});
+      if (response.evidenceSufficient && typeof publishManual === 'function') {
+        handoffs.push((async () => {
+          try {
+            response.manualHandoff = await publishManual(site, {...reservation});
+          } catch {
+            response.manualHandoff = 'claim_or_dispatch_uncertain_no_retry';
+          }
+        })());
+      }
       return response;
     }
     if (result.accepted !== true || !result.observedAt || !/^[a-f0-9]{64}$/.test(result.packageSha256 || ''))
@@ -156,4 +166,6 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
         vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
     return {accepted:await verifyAcceptance(site, reservation, result) === true};
   }});
+  await Promise.all(handoffs);
+  return report;
 }

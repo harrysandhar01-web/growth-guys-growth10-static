@@ -391,3 +391,26 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
     if(mode==='VIP rejected') assert.equal(report.sites[1].workflow,'owner-manual-publish.yml');
   });
 }
+
+import {pairedGithubApi} from './paired-owner-inventory.mjs';
+import {PassThrough} from 'node:stream';
+test('paired GitHub calls overlap, preserve raw bytes and never replay an uncertain write',async()=>{
+  const calls=[];
+  const api=pairedGithubApi('fixture',(command,args,options,done)=>{
+    const stdin=new PassThrough();
+    calls.push({command,args,options,done,stdin});
+    return {stdin};
+  });
+  const root='repos/harrysandhar01-web/growth-guys-growth10-static';
+  const write=api(root+'/git/refs',{method:'POST',body:{ref:'fixture'}});
+  const read=api(root+'/contents/proof',{raw:true});
+  assert.equal(calls.length,2);
+  assert.equal(calls[0].stdin.read().toString(),'{"ref":"fixture"}');
+  assert.equal(calls[1].options.encoding,'buffer');
+  const bytes=Buffer.from([255,0,128]);
+  calls[1].done(null,bytes);
+  assert.deepEqual(await read,bytes);
+  calls[0].done(Error('secret'),null,'private HTTP 503');
+  await assert.rejects(write,error=>error.message==='github_API_503_POST');
+  assert.equal(calls.length,2);
+});
