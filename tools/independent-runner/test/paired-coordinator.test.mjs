@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {retainScreenshot} from '../lib/checkout-runner-integrity.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PAIRED_COORDINATOR_POLICY, captureAttemptAllowed, executePairedLanes, publicationDuplicateAllowed, recoveryRoute } from '../lib/paired-coordinator.mjs';
@@ -265,3 +269,21 @@ test('aggregate denial stops VIP even with a cyclic timeout cause',async()=>{
   assert.deepEqual(calls,['growth10']);
   assert.deepEqual(report.sites.map(s=>s.status),['merchant_stop','merchant_stop']);
 });
+
+for (const [label,error] of [
+  ['encoded stop',{code:'known_HTTP403_security_stop_no_retry',message:'timeout'}],
+  ['masked status',Object.assign(Error('timeout'),{status:'failed',response:{status:'403'}})],
+  ['nested denial',Error('timeout',{cause:Error('network',{cause:{statusCode:429}})})],
+  ['aggregate denial',new AggregateError([Error('timeout'),{response:{status:401}}],'timeout')]
+]) {
+  test('screenshot stops immediately on '+label,async t=>{
+    const outputRoot=fs.mkdtempSync(path.join(os.tmpdir(),'capture-stop-'));
+    t.after(()=>fs.rmSync(outputRoot,{recursive:true,force:true}));
+    let calls=0, delays=0;
+    await assert.rejects(retainScreenshot({outputRoot,maxAttempts:7,allowed:()=>true,
+      page:{screenshot:async()=>{calls++;throw error;}},log:()=>{},delay:async()=>{delays++;}}),
+      {code:'merchant_security_or_access_challenge',retryable:false});
+    assert.equal(calls,1);
+    assert.equal(delays,0);
+  });
+}
