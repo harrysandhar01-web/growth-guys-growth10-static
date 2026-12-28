@@ -28,3 +28,6 @@ for (const hub of ["/guides/", "/editorials/"]) {
     assert.ok((read(href + 'index.html').match(/<link[^>]*canonical[^>]*>/g) || []).some(tag => tag.includes('href="' + origin + href + '"')), href);
   }
 }
+assert.ok(archive.indexOf('id="dated-record-links"') < archive.indexOf('id="root"'));
+assert.equal(new Set([...archive.matchAll(/id="check-(\d+)"/g)].map(m => m[1])).size, 24);
+assert.equal(archive.match(/>View screenshot<\/a><\/li>/g).length, 23);

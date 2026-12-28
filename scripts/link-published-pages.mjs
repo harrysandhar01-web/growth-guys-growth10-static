@@ -82,7 +82,41 @@ export function linkPublishedPages(root) {
       '<h2 style="font-size:1.4rem;font-weight:700">Browse GROWTH10 records by month</h2>' +
       '<p>Choose a month to open a dated entry. Each entry describes a single check. Eligibility can change.</p>' +
       groups.join('') + '</section>';
-    const marker = '<div class="archive-ledger-heading">';
-    return html.replace(marker, section + marker);
+    // The app replaces #root at startup. Keep the crawlable list outside it.
+    const marker = '<div id="root">';
+    const state = html.match(/window\.__RQ_STATE__\s*=\s*(\{.*?\});<\/script>/s);
+    if (!state || !html.includes(marker)) return html;
+    const queries = JSON.parse(state[1]).json.queries;
+    const entries = queries.flatMap(q => Array.isArray(q.state.data) ? q.state.data : []);
+    const history = [];
+    for (const {id, executedAt, screenshotUrl} of entries) {
+      if (!Number.isSafeInteger(id) || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(executedAt)) continue;
+      const image = /^\/manus-storage\/verification-events\/[\w/-]+\.(png|jpg|webp)$/.test(screenshotUrl)
+        && fs.existsSync(file(screenshotUrl))
+        ? '<a href="' + screenshotUrl + '">View screenshot</a>' : 'No screenshot linked';
+      history.push('<li style="scroll-margin-top:6rem" id="check-' + id + '">Record ' + id +
+        ' · <time>' + executedAt + '</time> · ' + image + '</li>');
+    }
+    const legacy = '<section style="max-width:68rem;margin:auto;padding:1rem;line-height:2">' +
+      '<h2>Earlier cart observations</h2><ul>' + history.join('') + '</ul></section>';
+    // The app can redraw its list. Preserve native fragment navigation on redraw.
+    const binding = `<script>
+      (() => {
+        const root = document.getElementById('root');
+        function bindRecords() {
+          for (const a of root.querySelectorAll('a[href^="/verification-archive/"]')) {
+            const id = a.getAttribute('href').split('/')[2];
+            if (!/^[0-9]+$/.test(id) || !document.getElementById('check-' + id)) continue;
+            a.setAttribute('href', '#check-' + id);
+          }
+        }
+        root.addEventListener('click', event => {
+          if (event.target.closest('a[href^="#check-"]')) event.stopPropagation();
+        }, true);
+        new MutationObserver(bindRecords).observe(root, {childList:true, subtree:true});
+        bindRecords();
+      })();
+    </script>`;
+    return html.replace(marker, section + marker).replace('</body>', legacy + binding + '</body>');
   });
 }
