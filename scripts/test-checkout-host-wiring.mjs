@@ -187,8 +187,9 @@ import {AUTOMATED_ACCEPTANCE as policy} from './verify-automated-source.mjs';
 for (const site of ['growth10','vip10']) {
   test(site+' exact automated acceptance requires independent evidence and artifact binding',async()=>{
     const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
-    const dateKey='2026-12-27', code=site.toUpperCase(), eventKey=site+'-fixture';
+    const dateKey='2026-12-27', code=site.toUpperCase();
     const observedAt='2026-12-28T04:02:00.000Z', verifiedAt='2026-12-28T04:04:00.000Z';
+    const eventKey=[site,dateKey,'github',42,1,Date.parse(observedAt)].join('-');
     const ownerRevision='e'.repeat(40), packageSha256='a'.repeat(64), screenshotSha256='b'.repeat(64);
     const reservation={site,dateKey,ownerRevision,allowed:true,ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0'};
     const result={profileId:site,code,dateKey,eventKey,observedAt,accepted:true,packageSha256,screenshotSha256,sourceRunId:'42'};
@@ -224,6 +225,13 @@ for (const site of ['growth10','vip10']) {
     })(site,data.reservation,data.result);
     assert.equal(await verify(original),true);
     assert.equal(await verify({...original,evidence:true}),false);
+    for (const key of [eventKey.replace('12-27','12-26'),eventKey.replace('-42-','-43-'),
+      eventKey.replace('-42-1-','-42-2-'),eventKey+'0']) {
+      // Even a consistent set of files can belong to another scheduled event.
+      assert.equal(await verify({...original,result:{...result,eventKey:key},
+        receipt:{...receipt,event_key:key},source:{...source,eventKey:key}}),false,key);
+    }
+    assert.equal(await verify({...original,run:{...run,created_at:'2026-12-27T04:01:00Z'}}),false);
     for(const [part,patch] of [
       ['result',{packageSha256:'d'.repeat(64)}],['result',{screenshotSha256:null}],
       ['result',{eventKey:'other'}],['result',{sourceRunId:43}],['result',{observedAt:verifiedAt}],

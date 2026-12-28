@@ -200,7 +200,9 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
           typeof source.sourceRunId !== 'string' || !/^[1-9][0-9]*$/.test(source.sourceRunId) ||
           source.sourceRunId !== String(receipt.acceptance_workflow_run_id) ||
           source.sourceRunId !== String(result.sourceRunId) ||
-          typeof source.eventKey !== 'string' || !source.eventKey.startsWith(site+'-') ||
+          // Only the original scheduled capture can earn unattended credit.
+          // A later verification may still reference that same first attempt.
+          source.eventKey !== [site,dateKey,'github',source.sourceRunId,1,Date.parse(source.observedAt)].join('-') ||
           source.eventKey !== receipt.event_key || source.eventKey !== result.eventKey ||
           !digest(source.packageSha256) || source.packageSha256 !== result.packageSha256 ||
           source.packageSha256 !== receipt.package_sha256 ||
@@ -220,7 +222,9 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
       const api = apiFor(await tokenFor(site));
       const endpoint = 'repos/'+repository+'/actions/runs/'+source.sourceRunId;
       const run = await api(endpoint);
-      if (run.event !== 'schedule' || !(Date.parse(run.created_at) <= observed)) return false;
+      const created = Date.parse(run.created_at);
+      if (run.event !== 'schedule' || !(Date.parse(vancouverScheduledAt(dateKey)) <= created &&
+          created <= observed)) return false;
       const artifacts = await api(endpoint+'/artifacts?per_page=100');
       const artifact = checkAutomatedSourceMetadata({run,artifacts,receipt,profile:site,repository,currentRevision:ownerRevision});
       return artifact.id === source.artifactId && artifact.digest === 'sha256:'+source.artifactSha256;
