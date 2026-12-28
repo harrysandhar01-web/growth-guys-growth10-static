@@ -115,11 +115,20 @@ export function linkPublishedPages(root) {
     const binding = `<script>
       (() => {
         const root = document.getElementById('root');
+        const initial = /^#check-[0-9]+$/.test(location.hash) ? location.hash : '';
+        let pending = Boolean(initial);
         function bindRecords() {
           for (const a of root.querySelectorAll('a[href^="/verification-archive/"]')) {
             const id = a.getAttribute('href').split('/')[2];
             if (!/^[0-9]+$/.test(id) || !document.getElementById('check-' + id)) continue;
             a.setAttribute('href', '#check-' + id);
+          }
+          // Restore a deep link once the client has built the archive above it.
+          if (pending && root.querySelector('a[href="#' + initial.slice(1) + '"]')) {
+            pending = false;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (location.hash === initial) document.querySelector(initial)?.scrollIntoView();
+            }));
           }
         }
         root.addEventListener('click', event => {
