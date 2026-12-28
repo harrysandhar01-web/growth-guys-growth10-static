@@ -39,7 +39,19 @@ export function linkPublishedPages(root) {
   const home = file('index.html');
   if (fs.existsSync(home)) {
     const html = fs.readFileSync(home, 'utf8');
-    const updated = html.replace(
+    // Some retained observations have public JSON only. A directory alone
+    // does not establish that Pages can serve an HTML record.
+    const calendar = html.replace(
+      /<a href="\/verification-archive\/(growth10-observed-\d{8}-\d{6})\/?">View record<\/a>/g,
+      (link, ref) => {
+        const route = '/verification-archive/' + ref + '/';
+        const json = route + 'record.json';
+        if (exists(route) || !fs.existsSync(file(json))) return link;
+        const record = JSON.parse(fs.readFileSync(file(json), 'utf8'));
+        return record.code === 'GROWTH10' && record.record_reference === ref
+          ? '<a href="' + json + '">View record (JSON)</a>' : link;
+      });
+    const updated = calendar.replace(
       /<a href="(\/verification-archive\/\d+)">View record<\/a> <a href="(\/manus-storage\/verification-events\/[\w/-]+\.(?:png|jpg))">Screenshot<\/a>/g,
       (links, record, image) => exists(record + '/') || !fs.existsSync(file(image))
         ? links : '<a href="' + image + '">View record screenshot</a>');
@@ -119,4 +131,13 @@ export function linkPublishedPages(root) {
     </script>`;
     return html.replace(marker, section + marker).replace('</body>', legacy + binding + '</body>');
   });
+
+  // Old numeric redirect pages land at the archive without selecting a record.
+  if (fs.existsSync(home) && exists('/verification-archive/')) {
+    const archive = fs.readFileSync(file('verification-archive/index.html'), 'utf8');
+    const html = fs.readFileSync(home, 'utf8');
+    const linked = html.replace(/href="\/verification-archive\/(\d+)\/"/g, (attr, id) =>
+      archive.includes('id="check-' + id + '"') ? 'href="/verification-archive/#check-' + id + '"' : attr);
+    if (linked !== html) fs.writeFileSync(home, linked);
+  }
 }

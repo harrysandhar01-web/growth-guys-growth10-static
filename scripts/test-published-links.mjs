@@ -31,3 +31,13 @@ for (const hub of ["/guides/", "/editorials/"]) {
 assert.ok(archive.indexOf('id="dated-record-links"') < archive.indexOf('id="root"'));
 assert.equal(new Set([...archive.matchAll(/id="check-(\d+)"/g)].map(m => m[1])).size, 24);
 assert.equal(archive.match(/>View screenshot<\/a><\/li>/g).length, 23);
+for (const [, route] of home.matchAll(/href="(\/verification-archive\/[^"#]+)"/g)) {
+  const target = route.endsWith('/') ? route + 'index.html' : route;
+  assert.ok(fs.statSync(root + target).isFile(), route);
+  if (target.endsWith('/record.json')) {
+    const data = JSON.parse(read(target));
+    assert.equal(data.code, 'GROWTH10');
+    assert.equal(target, '/verification-archive/' + data.record_reference + '/record.json');
+  }
+}
+assert.ok(archive.includes('id="check-2760001"'));
