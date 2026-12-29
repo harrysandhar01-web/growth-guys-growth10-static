@@ -8,6 +8,20 @@ import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {vancouverDateKey} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
+// A publication reservation can outlive a lost dispatch reply or a missing
+// checkout reservation. Only an explicit GitHub 404 permits a new claim.
+// Treat even a different commit as occupied. Never clear or reuse the ref.
+export async function manualClaimAbsent(api, site, dateKey) {
+  const route='repos/'+SITES[site].repository+'/git/ref/heads/automation-recovery/'+site+'/'+dateKey+'/manual-publication';
+  try {
+    await boundedOwnerRead(api(route));
+    return false;
+  } catch (error) {
+    if (error?.status===404) return true;
+    throw error;
+  }
+}
+
 export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
   return async (site, reservation) => {
     let claimed=false;
@@ -98,6 +112,8 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if(await main()!==sha) return 'owner_revision_changed';
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
+      if (!await manualClaimAbsent(request,site,reservation.dateKey))
+        return 'claim_or_dispatch_uncertain_no_retry';
       claimed=true;
       const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
       const exactClaim = value => value?.ref===ref && value.object?.type==='commit' && value.object.sha===sha;

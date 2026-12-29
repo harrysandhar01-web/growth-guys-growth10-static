@@ -1,6 +1,6 @@
 import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
-import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
+import {manualClaimAbsent,manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
@@ -133,6 +133,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
         if (endpoint !== root + 'refs' || options?.method !== 'POST' ||
             options.body?.ref !== 'refs/' + name || options.body.sha !== sha)
           throw Error('unexpected_owner_reservation');
+        if (!await manualClaimAbsent(api,site,dateKey)) throw Error('manual_publication_reserved');
         if (!exact(await boundedOwnerRead(api(main)), 'heads/main')) throw Error('owner_revision_changed');
         const time = new Date(clock()).getTime();
         if (!(time >= start && time < end)) throw Error('reservation_window_closed');
@@ -147,6 +148,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
       const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
       const latest = await recheck(site,dateKey);
       if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
+          !await manualClaimAbsent(api,site,dateKey) ||
           !exact(await boundedOwnerRead(api(main)),'heads/main') || !exact(await boundedOwnerRead(api(read)),name)) return {allowed:false};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.

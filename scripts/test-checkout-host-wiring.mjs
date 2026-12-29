@@ -81,9 +81,9 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
 
 import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 
-const postClaimChanges = ['slow claimed ref','host lost','grant expired','new acceptance','new pending','changed revision','late ref change'];
+const postClaimChanges = ['publication during claim','slow claimed ref','host lost','grant expired','new acceptance','new pending','changed revision','late ref change'];
 const postClaimStops = ['returned denial','thrown denial'];
-for (const scenario of [...postClaimChanges,...postClaimStops,'slow token','slow main','clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
+for (const scenario of [...postClaimChanges,...postClaimStops,'orphan publication','publication read failed','slow token','slow main','clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
   test('shared owner reservation: '+scenario,async t=>{
     const delayed=scenario.startsWith('slow ');
     if (delayed) t.mock.timers.enable({apis:['setTimeout']});
@@ -146,6 +146,13 @@ for (const scenario of [...postClaimChanges,...postClaimStops,'slow token','slow
           if (growth && scenario==='slow main') await stalled;
           if (growth && scenario==='expired') now='2026-12-28T04:15:00Z';
           return ref(site,'main',growth && scenario==='main changed'?'c'.repeat(40):sha(site));
+        }
+        const publication=name.replace('missed-run-0','manual-publication');
+        if (endpoint===root+'git/ref/heads/'+publication) {
+          if (growth && scenario==='publication read failed') throw Object.assign(Error('unknown'),{status:503});
+          if (growth && (scenario==='orphan publication' ||
+              (scenario==='publication during claim' && refs.has(site)))) return ref(site,publication,'c'.repeat(40));
+          throw Object.assign(Error('absent'),{status:404});
         }
         if (endpoint!==root+'git/ref/heads/'+name) throw Error('wrong endpoint');
         if (growth && scenario==='slow claimed ref' && refs.has(site)) await stalled;
@@ -361,7 +368,7 @@ const conflictingSources={
   'VIP checkout with machine time':{run_type:'checkout'},
   'VIP public provenance with private fields':{public_safe_provenance:true,time_source:'browser'}
 };
-for (const mode of ['VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['existing manual claim','VIP existing manual claim','VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -451,6 +458,11 @@ for (const mode of ['VIP minute','growth minute','public time without zone','VIP
           return claims.get(site);
         }
         if (route.endsWith('/manual-publication')) {
+          if (site!==target || !manualClaims.length) {
+            if (site===target && calls.includes(site) && mode.endsWith('existing manual claim'))
+              return {ref:'refs/'+route.slice('git/ref/'.length),object};
+            throw Object.assign(Error('absent'),{status:404});
+          }
           if(mode==='slow manual claim read') await slow;
           if(mode==='manual ref missing') throw Object.assign(Error('absent'),{status:404});
           return {ref:manualClaims[0].ref,object:{...object,sha:mode==='manual ref replaced'?'f'.repeat(40):sha(site)}};
@@ -506,6 +518,8 @@ for (const mode of ['VIP minute','growth minute','public time without zone','VIP
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
+      'existing manual claim':['manual_publication_unconfirmed_no_retry','completed'],
+      'VIP existing manual claim':['completed','manual_publication_unconfirmed_no_retry'],
       'growth minute':['manual_publication_requested','completed'],
       'VIP minute':['completed','manual_publication_requested'],
       'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
