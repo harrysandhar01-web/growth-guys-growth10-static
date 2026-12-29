@@ -171,7 +171,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
   if (ownerDescriptorDirectory!==undefined) {
     if (readOwnerDescriptor!==undefined || typeof ownerDescriptorDirectory!=='string' ||
         ownerDescriptorDirectory===submissionDirectory) throw Error('ambiguous_owner_reader');
-    readOwnerDescriptor=stagedSubmissionReader(ownerDescriptorDirectory);
+    readOwnerDescriptor=stagedSubmissionReader(ownerDescriptorDirectory,{protectedInput:true});
   }
   if (readOwnerDescriptor!==undefined) {
     if(typeof readOwnerDescriptor!=='function'||readOwnerPackage!==undefined) throw Error('ambiguous_owner_reader');

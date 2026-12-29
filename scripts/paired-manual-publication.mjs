@@ -340,7 +340,15 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
 // The authenticated staging service supplies this private directory separately
 // from the checkout workspace. Never take the directory or descriptor from a
 // browser result. Missing or unreadable submissions leave direct owner use intact.
-export function stagedSubmissionReader(directory) {
+// The service owns the source, so permission bits alone cannot establish a
+// read-only mount. Never probe it by creating, truncating or modifying a file.
+function readOnlyMount(target) {
+  try { fs.accessSync(target,fs.constants.W_OK); }
+  catch(error) { return error.code==='EROFS'; }
+  return false;
+}
+
+export function stagedSubmissionReader(directory,{protectedInput=false}={}) {
   return (site, reservation) => {
     if (!Object.hasOwn(SITES,site) || reservation.site!==site || reservation.allowed!==true ||
         !/^\d{4}-\d{2}-\d{2}$/.test(reservation.dateKey) ||
@@ -349,13 +357,23 @@ export function stagedSubmissionReader(directory) {
     const privateOwner = stat => stat.uid===process.getuid() && (stat.mode & 0o077)===0;
     const root=fs.statSync(directory);
     if (!root.isDirectory() || !privateOwner(root)) return null;
+    if (protectedInput && !readOnlyMount(directory)) return null;
     const filename=path.join(directory,site+'-'+reservation.dateKey+'.json');
     const fd=fs.openSync(filename,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
     try {
       const stat=fs.fstatSync(fd);
       if (!privateOwner(stat) || !stat.isFile() || stat.nlink!==1 || stat.size>16384) return null;
+      if (protectedInput && !readOnlyMount(filename)) return null;
       const bytes=Buffer.alloc(stat.size);
       if (fs.readSync(fd,bytes)!==stat.size || fs.fstatSync(fd).size!==stat.size) return null;
+      if (protectedInput) {
+        // A bind mount over just the file can differ from its parent. Reject
+        // withdrawals, replacements or remounts while the file was open.
+        if (!readOnlyMount(directory) || !readOnlyMount(filename)) return null;
+        const current=fs.lstatSync(filename);
+        if (current.dev!==stat.dev || current.ino!==stat.ino || current.size!==stat.size ||
+            current.ctimeMs!==stat.ctimeMs || current.nlink!==1) return null;
+      }
       const item=readEvidenceJson(bytes);
       if (item.repository!==SITES[site].repository || item.ownerRevision!==reservation.ownerRevision ||
           !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;

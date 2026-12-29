@@ -359,7 +359,7 @@ const ambiguousOwnerTimes={
   'late date only':'2026-12-27',
   'VIP late missing zone':'2026-12-27T21:03:00'
 };
-const afterClaim=['VIP withdrawn','late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
+const afterClaim=['VIP writable after claim','VIP withdrawn','late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
 const conflictingSources={
   'VIP browser previous cycle':{verification_date:'2026-12-26'},
   'VIP browser wrong minute':{notification_minute:'2026-12-27T21:01-07:00'},
@@ -379,7 +379,7 @@ const conflictingSources={
   'VIP checkout with machine time':{run_type:'checkout'},
   'VIP public provenance with private fields':{public_safe_provenance:true,time_source:'browser'}
 };
-for (const mode of ['changed descriptor','growth exact','VIP exact','existing manual claim','VIP existing manual claim','VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['writable inbox','writable file','changed descriptor','growth exact','VIP exact','existing manual claim','VIP existing manual claim','VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -424,12 +424,21 @@ for (const mode of ['changed descriptor','growth exact','VIP exact','existing ma
       imageSha256:createHash('sha256').update(image).digest('hex'),
       observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
     const originalDescriptor={...item};
-    const fromDirectory=['VIP withdrawn','growth exact','VIP minute'].includes(mode);
-    const stage=['changed descriptor','VIP withdrawn','growth exact','VIP exact','VIP minute','growth minute','VIP rejected'].includes(mode);
-    const inbox=path.join(dir,'private-input');
-    const inputFile=path.join(inbox,path.basename(descriptor));
+    const fromDirectory=['writable inbox','writable file','VIP writable after claim','VIP withdrawn','growth exact','VIP minute'].includes(mode);
+    const stage=fromDirectory||['changed descriptor','VIP withdrawn','growth exact','VIP exact','VIP minute','growth minute','VIP rejected'].includes(mode);
+    const inbox=fromDirectory?fs.mkdtempSync(path.join(os.tmpdir(),'owner-input-')):null;
+    const inputFile=inbox&&path.join(inbox,path.basename(descriptor));
     if(fromDirectory){
-      fs.mkdirSync(inbox,{mode:0o700});
+      t.after(()=>fs.rmSync(inbox,{recursive:true,force:true}));
+      const access=fs.accessSync;
+      // Simulate the kernel's read-only mount response without mounting anything.
+      t.mock.method(fs,'accessSync',(target,flags)=>{
+        if(flags===fs.constants.W_OK && [inbox,inputFile].includes(target) &&
+           mode!=='writable inbox' && !(mode==='writable file' && target===inputFile) &&
+           !(mode==='VIP writable after claim' && manualClaims.length))
+          throw Object.assign(Error('read-only mount'),{code:'EROFS'});
+        return access(target,flags);
+      });
       fs.writeFileSync(inputFile,JSON.stringify(item),{mode:0o600});
     }
     if(!stage)fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
@@ -551,9 +560,11 @@ for (const mode of ['changed descriptor','growth exact','VIP exact','existing ma
       assert.equal(finished,mode!=='slow manual dispatch');
     }
     const report=await pair;
-    if(stage)assert.deepEqual(JSON.parse(fs.readFileSync(descriptor)),{...originalDescriptor,observationDateKey:'2026-12-27'});
+    if(mode.startsWith('writable ')) assert.equal(fs.existsSync(descriptor),false);
+    else if(stage)assert.deepEqual(JSON.parse(fs.readFileSync(descriptor)),{...originalDescriptor,observationDateKey:'2026-12-27'});
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
+      'VIP writable after claim':['completed','manual_publication_unconfirmed_no_retry'],
       'VIP withdrawn':['completed','manual_publication_unconfirmed_no_retry'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
       'existing manual claim':['manual_publication_unconfirmed_no_retry','completed'],
@@ -565,7 +576,8 @@ for (const mode of ['changed descriptor','growth exact','VIP exact','existing ma
       'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
-    const outcome={'VIP withdrawn':'claim_or_dispatch_uncertain_no_retry','changed descriptor':'submission_changed','slow manual dispatch':'dispatch_requested_publication_unconfirmed','slow manual identity':'submission_unconfirmed','slow manual claim read':'claim_or_dispatch_uncertain_no_retry',
+    const outcome={'writable inbox':'submission_unconfirmed','writable file':'submission_unconfirmed',
+      'VIP writable after claim':'claim_or_dispatch_uncertain_no_retry','VIP withdrawn':'claim_or_dispatch_uncertain_no_retry','changed descriptor':'submission_changed','slow manual dispatch':'dispatch_requested_publication_unconfirmed','slow manual identity':'submission_unconfirmed','slow manual claim read':'claim_or_dispatch_uncertain_no_retry',
       'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
       'late owner update':'owner_public_record_disagreement','late public update':'existing_or_newer_record',
       'manual ref missing':'claim_or_dispatch_uncertain_no_retry','manual ref replaced':'claim_unconfirmed',
@@ -976,4 +988,31 @@ test('protected owner inbox cannot authorize itself or mix competing readers',()
       {readOwnerDescriptor:()=>null},{readOwnerPackage:()=>null}]) {
     assert.throws(()=>runReservedOwnerPair({...config,...change}),/ambiguous_owner_reader/);
   }
+});
+
+test('protected inbox rejects ordinary permission denial and replacement during read',t=>{
+  const directory=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'protected-source-')));
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const site='growth10',dateKey='2026-12-29',ownerRevision='a'.repeat(40);
+  const reservation={site,dateKey,ownerRevision,allowed:true,
+    ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0'};
+  const file=path.join(directory,site+'-'+dateKey+'.json');
+  const bytes=JSON.stringify({repository:'harrysandhar01-web/growth-guys-growth10-static',
+    ownerRevision,imageSha256:'c'.repeat(64)});
+  fs.writeFileSync(file,bytes,{mode:0o600});
+  const read=stagedSubmissionReader(directory,{protectedInput:true});
+  assert.equal(read(site,reservation),null);
+  let code='EACCES',checks=0;
+  t.mock.method(fs,'accessSync',target=>{
+    if (target===file && ++checks===2) {
+      fs.writeFileSync(file+'.replacement',bytes,{mode:0o600});
+      fs.renameSync(file+'.replacement',file);
+    }
+    throw Object.assign(Error('mount fixture'),{code});
+  });
+  assert.equal(read(site,reservation),null);
+  code='EROFS';
+  assert.equal(read(site,reservation),null);
+  assert.equal(checks,2);
+  assert.deepEqual(read(site,reservation),JSON.parse(bytes));
 });
