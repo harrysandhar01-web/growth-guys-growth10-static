@@ -880,3 +880,38 @@ for(const site of ['growth10','vip10']) {
     assert.deepEqual(fs.readdirSync(directory),[path.basename(file)]);
   });
 }
+
+for(const site of ['growth10','vip10']) {
+  test(site+' restages only identical trusted bytes after process death at link',t=>{
+    const dir=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'stage-link-')));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const child=fileURLToPath(new URL('./fixtures/manual-restart.mjs',import.meta.url));
+    const run=phase=>spawnSync(process.execPath,[child,dir,site,phase],{env:{},encoding:'utf8',timeout:10000});
+    const descriptor=path.join(dir,site+'-2026-12-27.json'), writes=path.join(dir,site+'-writes');
+    assert.equal(run('linkCrash').status,73);
+    const original=fs.readFileSync(descriptor), inode=fs.statSync(descriptor).ino;
+    assert.equal(fs.statSync(descriptor).nlink,2);
+    assert.equal(run('beforeRestage').status,0);
+    assert.equal(fs.existsSync(writes),false);
+    const changed=run('changedSource');
+    assert.match(changed.stderr,/staged_submission_conflict/);
+    assert.equal(fs.statSync(descriptor).nlink,2);
+    assert.equal(fs.existsSync(writes),false);
+    const alias=path.join(dir,fs.readdirSync(dir).find(name=>name.startsWith('.stage-')));
+    const foreign=path.join(dir,'unrelated-link');
+    fs.renameSync(alias,foreign);
+    assert.match(run('restage').stderr,/staged_submission_conflict/);
+    assert.equal(fs.existsSync(writes),false);
+    fs.renameSync(foreign,alias);
+    const recovered=run('restage');
+    assert.equal(recovered.status,0,recovered.stderr);
+    assert.equal(fs.statSync(descriptor).nlink,1);
+    assert.equal(fs.statSync(descriptor).ino,inode);
+    assert.deepEqual(fs.readFileSync(descriptor),original);
+    assert.equal(fs.existsSync(alias),false);
+    assert.equal(fs.readFileSync(writes,'utf8'),'git/refs\nactions/workflows/owner-manual-publish.yml/dispatches\n');
+    const again=run('resume');
+    assert.equal(again.status,0,again.stderr);
+    assert.equal(fs.readFileSync(writes,'utf8'),'git/refs\nactions/workflows/owner-manual-publish.yml/dispatches\n');
+  });
+}

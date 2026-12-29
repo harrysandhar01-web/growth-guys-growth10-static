@@ -119,6 +119,38 @@ function checkObservation(data,item,code) {
   return {stamp};
 }
 
+function syncDirectory(directory) {
+  const parent=fs.openSync(directory,'r');
+  try {fs.fsyncSync(parent);} finally {fs.closeSync(parent);}
+}
+
+// A crash after link but before unlink leaves the completed descriptor with
+// two names. Only the writer with the same trusted input can finish the link.
+// Normal readers must continue rejecting every multiply linked descriptor.
+function reconcileStageLink(directory,destination,prefix,bytes) {
+  const fd=fs.openSync(destination,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+  try {
+    const info=fs.fstatSync(fd,{bigint:true});
+    if(info.nlink!==2n) return;
+    if(!info.isFile() || info.uid!==BigInt(process.getuid()) || (info.mode & 0o077n)!==0n ||
+        info.size!==BigInt(bytes.length)) throw Error('staged_submission_conflict');
+    const retained=Buffer.alloc(bytes.length);
+    if(fs.readSync(fd,retained)!==bytes.length || !retained.equals(bytes)) throw Error('staged_submission_conflict');
+    const sameFile=filename=>{
+      const stat=fs.lstatSync(filename,{bigint:true,throwIfNoEntry:false});
+      return stat?.isFile() && stat.dev===info.dev && stat.ino===info.ino && stat.nlink===2n;
+    };
+    for(const name of fs.readdirSync(directory)) {
+      if(!name.startsWith(prefix) || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(name.slice(prefix.length))) continue;
+      const alias=path.join(directory,name);
+      if(!sameFile(alias) || !sameFile(destination)) continue;
+      syncDirectory(directory);
+      fs.unlinkSync(alias);
+      return;
+    }
+  } finally {fs.closeSync(fd);}
+}
+
 // Called exclusively by the trusted owner adapter. Neither checkout output
 // nor the checkout workspace supplies the confirmation, directory or bytes.
 export function stageOwnerSubmission(directory,site,reservation,source,now) {
@@ -151,19 +183,27 @@ export function stageOwnerSubmission(directory,site,reservation,source,now) {
   if(!stat.isDirectory() || stat.uid!==process.getuid() || (stat.mode & 0o077)!==0)
     throw Error('invalid_staging_directory');
   const destination=path.join(directory,site+'-'+dateKey+'.json');
-  const temporary=path.join(directory,'.stage-'+randomUUID());
+  const bytes=Buffer.from(JSON.stringify(item)+'\n');
+  const prefix='.stage-'+digest(bytes)+'-';
+  const temporary=path.join(directory,prefix+randomUUID());
   const fd=fs.openSync(temporary,'wx',0o600);
   try {
     try {
-      fs.writeFileSync(fd,JSON.stringify(item)+'\n');
+      fs.writeFileSync(fd,bytes);
       fs.fsyncSync(fd);
     } finally {fs.closeSync(fd);}
     // Atomic no-replace. A competing writer can only supply the identical item.
     try {fs.linkSync(temporary,destination);}
-    catch(error) {if(error.code!=='EEXIST') throw error;}
-  } finally {fs.unlinkSync(temporary);}
-  const parent=fs.openSync(directory,'r');
-  try {fs.fsyncSync(parent);} finally {fs.closeSync(parent);}
+    catch(error) {
+      if(error.code!=='EEXIST') throw error;
+      reconcileStageLink(directory,destination,prefix,bytes);
+    }
+    syncDirectory(directory);
+  } finally {
+    // An identical concurrent writer may have completed the unlink.
+    try {fs.unlinkSync(temporary);} catch(error) {if(error.code!=='ENOENT') throw error;}
+  }
+  syncDirectory(directory);
   if(!isDeepStrictEqual(stagedSubmissionReader(directory)(site,reservation),item))
     throw Error('staged_submission_conflict');
   return item;

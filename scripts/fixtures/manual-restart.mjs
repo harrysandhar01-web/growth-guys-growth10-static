@@ -26,12 +26,16 @@ if(phase==='duplicateKey')observation=Buffer.from('{"co\\u0064e":"OTHER",'+obser
 if(phase==='invalidUtf8')observation=Buffer.concat([Buffer.from('{"note":"'),Buffer.from([255]),Buffer.from('",'),observation.subarray(1)]);
 const folder='operations/manual-checkout/restart/';
 const clock=()=>late?'2026-12-28T07:03:00Z':'2026-12-28T04:03:00Z';
-if(phase==='midnight' || (contract && process.argv[6]==='stage')) {
+if(phase==='linkCrash' || (contract && process.argv[7]==='linkCrash')) {
+  const link=fs.linkSync;
+  fs.linkSync=(from,to)=>{link(from,to);process.exit(73);};
+}
+if(['midnight','linkCrash','restage','changedSource'].includes(phase) || (contract && process.argv[6]==='stage')) {
   stageOwnerSubmission(directory,site,reservation,{repository,ownerRevision,stagedRevision,
     reservationRef:reservation.ref,runType:JSON.parse(observation).run_type??'manual',
     owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
-    observation,image},clock());
-} else if(phase!=='resume') {
+    observation,image:phase==='changedSource'?Buffer.from('different offline bytes'):image},clock());
+} else if(!['resume','beforeRestage'].includes(phase)) {
   save(dateKey+'.json',{site,dateKey,...(late && phase!=='midnightMissing'?{observationDateKey:'2026-12-28'}:{}),repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
     fixture:[{code,note:'nested "code": { }'},{code}],
     runType:JSON.parse(observation).run_type??'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
@@ -61,7 +65,7 @@ const api=async(endpoint,options)=>{
     }
     if(route==='actions/workflows/owner-manual-publish.yml/dispatches'){
       if(phase==='dispatch')process.exit(72);
-      if(contract || late || phase==='largeBlob')return null;
+      if(contract || late || phase==='largeBlob' || phase==='restage')return null;
     }
     throw Error('unexpected write');
   }
