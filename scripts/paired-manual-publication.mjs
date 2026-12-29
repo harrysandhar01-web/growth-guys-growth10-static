@@ -27,8 +27,13 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
     let claimed=false;
     try {
       const {repository,origin,code}=SITES[site];
+      const parentRef='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/missed-run-0';
+      if (reservation.site!==site || reservation.allowed!==true || reservation.ref!==parentRef ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(reservation.dateKey) ||
+          !/^[a-f0-9]{40}$/.test(reservation.ownerRevision)) return 'submission_unconfirmed';
       const item=await boundedOwnerRead(readManualSubmission(site,{...reservation}));
       if (item?.site!==site || item.dateKey!==reservation.dateKey || item.reservationRef!==reservation.ref ||
+          item.repository!==repository || item.ownerRevision!==reservation.ownerRevision ||
           item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
           !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(item.evidence_package) ||
@@ -42,6 +47,13 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       };
       if ((await api('user')).login!==OWNER) return 'owner_identity_unconfirmed';
       const root='repos/'+repository;
+      // Only the paired adapter uses this parent reservation. The owner can
+      // publish directly without a runner reservation or automated acceptance.
+      const parentMatches=async()=>{
+        const parent=await api(root+'/git/ref/'+parentRef.slice('refs/'.length));
+        return parent?.ref===parentRef && parent.object?.type==='commit' &&
+          parent.object.sha===reservation.ownerRevision;
+      };
       const main=async()=> {
         const r=await api(root+'/git/ref/heads/main');
         if(r.ref!=='refs/heads/main'||r.object?.type!=='commit'||!/^[a-f0-9]{40}$/.test(r.object.sha)) throw Error();
@@ -109,7 +121,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       };
       const blocker=await checkOwner('before');
       if(blocker) return blocker;
-      if(await main()!==sha) return 'owner_revision_changed';
+      const [currentRevision,parentPresent]=await Promise.all([main(),parentMatches()]);
+      if(currentRevision!==sha) return 'owner_revision_changed';
+      if(!parentPresent) return 'claim_unconfirmed';
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
       if (!await manualClaimAbsent(request,site,reservation.dateKey))
@@ -122,8 +136,8 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       // the claim on any conflict or uncertain read. Never retry dispatch.
       const conflict=await checkOwner('after');
       if(conflict) return conflict;
-      const [latest,claim]=await Promise.all([main(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
-      if(latest!==sha || !exactClaim(claim)) return 'claim_unconfirmed';
+      const [latest,parentIntact,claim]=await Promise.all([main(),parentMatches(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
+      if(latest!==sha || !parentIntact || !exactClaim(claim)) return 'claim_unconfirmed';
       await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
