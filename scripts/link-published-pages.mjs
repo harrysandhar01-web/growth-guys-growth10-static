@@ -19,12 +19,45 @@ export function linkPublishedPages(root) {
     if (updated !== html) fs.writeFileSync(target, updated);
   }
 
-  // Only link to an existing directory with the same site’s canonical sitemap URL.
+  // Resolve legacy redirects directly. Operational pages keep their sitemap policy.
+  const aliases = {
+    "/guides/growth10-owner-at-checkout-meaning/": "/guides/growth10-verified-at-checkout-meaning/",
+    "/guides/growth10-cart-record-public-record/": "/guides/growth10-cart-observation-public-record/",
+    "/guides/growth10-record-time-vs-publication-time/": "/guides/growth10-observation-time-vs-publication-time/"
+  };
+  const operational = new Set([]);
   for (const hub of ['/guides/', '/editorials/']) {
     edit(hub, html => html.replace(/<a\b[^>]*>/gi, tag =>
-      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) =>
-        routes.has(href + '/') && exists(href + '/') ? prefix + href + '/"' : attr)));
+      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) => {
+        const dir = href.endsWith('/') ? href : href + '/';
+        const target = aliases[dir] || dir;
+        return (routes.has(target) || operational.has(target)) && exists(target)
+          ? prefix + target + '"' : attr;
+      })));
   }
+  // Keep the screenshot already paired with each missing numeric record.
+  const home = file('index.html');
+  if (fs.existsSync(home)) {
+    const html = fs.readFileSync(home, 'utf8');
+    // Some retained observations have public JSON only. A directory alone
+    // does not establish that Pages can serve an HTML record.
+    const calendar = html.replace(
+      /<a href="\/verification-archive\/(growth10-observed-\d{8}-\d{6})\/?">View record<\/a>/g,
+      (link, ref) => {
+        const route = '/verification-archive/' + ref + '/';
+        const json = route + 'record.json';
+        if (exists(route) || !fs.existsSync(file(json))) return link;
+        const record = JSON.parse(fs.readFileSync(file(json), 'utf8'));
+        return record.code === 'GROWTH10' && record.record_reference === ref
+          ? '<a href="' + json + '">View record (JSON)</a>' : link;
+      });
+    const updated = calendar.replace(
+      /<a href="(\/verification-archive\/\d+)">View record<\/a> <a href="(\/manus-storage\/verification-events\/[\w/-]+\.(?:png|jpg))">Screenshot<\/a>/g,
+      (links, record, image) => exists(record + '/') || !fs.existsSync(file(image))
+        ? links : '<a href="' + image + '">View record screenshot</a>');
+    if (updated !== html) fs.writeFileSync(home, updated);
+  }
+
   const rows = [];
   for (const route of routes) {
     const match = route.match(/^\/(?:owner-records|verification-archive)\/growth10-(?:owner|observed|checkout)(?:-date)?-(\d{4})(\d{2})(\d{2})[a-z0-9-]*\/$/);
@@ -61,7 +94,59 @@ export function linkPublishedPages(root) {
       '<h2 style="font-size:1.4rem;font-weight:700">Browse GROWTH10 records by month</h2>' +
       '<p>Choose a month to open a dated entry. Each entry describes a single check. Eligibility can change.</p>' +
       groups.join('') + '</section>';
-    const marker = '<div class="archive-ledger-heading">';
-    return html.replace(marker, section + marker);
+    // The app replaces #root at startup. Keep the crawlable list outside it.
+    const marker = '<div id="root">';
+    const state = html.match(/window\.__RQ_STATE__\s*=\s*(\{.*?\});<\/script>/s);
+    if (!state || !html.includes(marker)) return html;
+    const queries = JSON.parse(state[1]).json.queries;
+    const entries = queries.flatMap(q => Array.isArray(q.state.data) ? q.state.data : []);
+    const history = [];
+    for (const {id, executedAt, screenshotUrl} of entries) {
+      if (!Number.isSafeInteger(id) || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(executedAt)) continue;
+      const image = /^\/manus-storage\/verification-events\/[\w/-]+\.(png|jpg|webp)$/.test(screenshotUrl)
+        && fs.existsSync(file(screenshotUrl))
+        ? '<a href="' + screenshotUrl + '">View screenshot</a>' : 'No screenshot linked';
+      history.push('<li style="scroll-margin-top:6rem" id="check-' + id + '">Record ' + id +
+        ' · <time>' + executedAt + '</time> · ' + image + '</li>');
+    }
+    const legacy = '<section style="max-width:68rem;margin:auto;padding:1rem;line-height:2">' +
+      '<h2>Earlier cart observations</h2><ul>' + history.join('') + '</ul></section>';
+    // The app can redraw its list. Preserve native fragment navigation on redraw.
+    const binding = `<script>
+      (() => {
+        const root = document.getElementById('root');
+        const initial = /^#check-[0-9]+$/.test(location.hash) ? location.hash : '';
+        let pending = Boolean(initial);
+        function bindRecords() {
+          for (const a of root.querySelectorAll('a[href^="/verification-archive/"]')) {
+            const id = a.getAttribute('href').split('/')[2];
+            if (!/^[0-9]+$/.test(id) || !document.getElementById('check-' + id)) continue;
+            a.setAttribute('href', '#check-' + id);
+          }
+          // Restore a deep link once the client has built the archive above it.
+          if (pending && root.querySelector('a[href="#' + initial.slice(1) + '"]')) {
+            pending = false;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (location.hash === initial) document.querySelector(initial)?.scrollIntoView();
+            }));
+          }
+        }
+        root.addEventListener('click', event => {
+          if (event.target.closest('a[href^="#check-"]')) event.stopPropagation();
+        }, true);
+        new MutationObserver(bindRecords).observe(root, {childList:true, subtree:true});
+        bindRecords();
+      })();
+    </script>`;
+    return html.replace(marker, section + marker).replace('</body>', legacy + binding + '</body>');
   });
+
+  // Old numeric redirect pages land at the archive without selecting a record.
+  if (fs.existsSync(home) && exists('/verification-archive/')) {
+    const archive = fs.readFileSync(file('verification-archive/index.html'), 'utf8');
+    const html = fs.readFileSync(home, 'utf8');
+    const linked = html.replace(/href="\/verification-archive\/(\d+)\/?"/g, (attr, id) =>
+      archive.includes('id="check-' + id + '"') ? 'href="/verification-archive/#check-' + id + '"' : attr);
+    if (linked !== html) fs.writeFileSync(home, linked);
+  }
 }

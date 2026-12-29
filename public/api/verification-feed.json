@@ -6,6 +6,24 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261229070549-52470249240",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/",
+      "title": "GROWTH10: 10% code discount verified December 29, 2026",
+      "date_published": "2026-12-29T07:05:49.949Z",
+      "date_modified": "2026-12-29T07:09:14.020Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $6.00 off the CAD $60.00 TB-500 5mg - Single vial. The merchant displayed a total of CAD $72.65, including CAD $20.00 shipping and a separate CAD $1.35 Card discount. Checked before payment.",
+      "paymentMethod": "Card",
+      "currencyFeeDiscount": "1.35",
+      "paymentAdjustmentLabel": null,
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261227053218-52069618961",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261227053218-52069618961/",
       "title": "GROWTH10: 10% code discount verified December 27, 2026",
