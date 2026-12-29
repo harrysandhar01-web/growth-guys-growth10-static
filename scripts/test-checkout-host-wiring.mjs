@@ -750,7 +750,9 @@ test('owner runner files match the reviewed source manifest including site overr
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 for (const site of ['growth10','vip10']) {
-  const outcomes={largeBlob:'dispatch_requested_publication_unconfirmed',before:'claim_unconfirmed',after:'claim_unconfirmed',
+  const outcomes={midnight:'dispatch_requested_publication_unconfirmed',midnightMissing:'wrong_observation_window',
+    midnightBusy:'claim_or_dispatch_uncertain_no_retry',midnightRace:'claim_or_dispatch_uncertain_no_retry',
+    midnightUnknown:'submission_unconfirmed',largeBlob:'dispatch_requested_publication_unconfirmed',before:'claim_unconfirmed',after:'claim_unconfirmed',
     duplicateKey:'submission_unconfirmed',duplicateDescriptor:'submission_unconfirmed',
     invalidUtf8:'submission_unconfirmed',badImageEncoding:'submission_unconfirmed',badJsonEncoding:'submission_unconfirmed',
     wrongPath:'submission_unconfirmed',wrongSize:'submission_changed',
@@ -765,8 +767,10 @@ for (const site of ['growth10','vip10']) {
       assert.equal(first.status,({claim:71,dispatch:72})[phase]??0,first.stderr+first.stdout);
       if(!first.status)assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-'+phase+'-result'))),outcomes[phase]);
       const writes=path.join(root,site+'-writes');
-      if(!['after','withdrawn','claim','dispatch','largeBlob'].includes(phase))return assert.equal(fs.existsSync(writes),false);
-      const expected='git/refs\n'+(['dispatch','largeBlob'].includes(phase)?'actions/workflows/owner-manual-publish.yml/dispatches\n':'');
+      if(!['after','withdrawn','claim','dispatch','largeBlob','midnight','midnightRace'].includes(phase))return assert.equal(fs.existsSync(writes),false);
+      if(phase.startsWith('midnight'))assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-claim'))).ref,
+        'refs/heads/automation-recovery/'+site+'/2026-12-27/manual-publication');
+      const expected='git/refs\n'+(['dispatch','largeBlob','midnight'].includes(phase)?'actions/workflows/owner-manual-publish.yml/dispatches\n':'');
       assert.equal(fs.readFileSync(writes,'utf8'),expected);
       if(phase==='withdrawn')fs.renameSync(path.join(root,site+'-retained'),path.join(root,site+'-2026-12-27.json'));
       const resumed=run('resume');
@@ -817,4 +821,15 @@ test('browser date follows actual Vancouver midnight across a late cycle',()=>{
   assert.equal(browserObservationMatches({...data,verification_date:'2026-12-28'},hash),false);
   assert.equal(browserObservationMatches({...data,verification_date:'2026-12-28',
     observed_at:'2026-12-29T06:59:59.999Z',notification_minute:'2026-12-28T23:59-07:00'},hash),true);
+});
+
+import {observationWindow} from './paired-manual-publication.mjs';
+test('late observation cannot cross the next checkout or use the wrong reservation',()=>{
+  const item={dateKey:'2026-12-31',observationDateKey:'2027-01-01'};
+  const stamp='2027-01-01T07:00:00Z', now='2027-01-02T04:00:59Z';
+  assert.deepEqual(observationWindow(item,stamp,now),{actual:'2027-01-01',delayed:true});
+  assert.equal(observationWindow(item,stamp,'2027-01-02T04:01:00Z'),null);
+  assert.equal(observationWindow({...item,dateKey:'2026-12-30'},stamp,now),null);
+  assert.equal(observationWindow({...item,observationDateKey:'2026-12-31'},stamp,now),null);
+  assert.equal(observationWindow(item,stamp,'2027-01-01T06:59:59Z'),null);
 });

@@ -14,17 +14,19 @@ const filename=name=>path.join(directory,site+'-'+name);
 const save=(name,obj)=>fs.writeFileSync(filename(name),JSON.stringify(obj),{flag:'wx',mode:0o600});
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const contract=phase==='contract';
+if(phase.startsWith('midnight') || (contract && process.argv[5]==='late'))save('late',true);
+const late=fs.existsSync(filename('late'));
 if(phase==='largeBlob')save('large',true);
 const large=fs.existsSync(filename('large'));
 const image=large?Buffer.alloc(2*1024*1024,97):contract?fs.readFileSync(filename('proof.png')):Buffer.from('offline image fixture '+site);
 const code=site.toUpperCase();
 let observation=contract?fs.readFileSync(filename('observation.json')):Buffer.from(JSON.stringify({code,checkout_code_applied:true,public_safe_image:true,
-  notification_minute:'2026-12-27T21:02-07:00',image:'proof.png'}));
+  notification_minute:late?'2026-12-28T00:02-07:00':'2026-12-27T21:02-07:00',image:'proof.png'}));
 if(phase==='duplicateKey')observation=Buffer.from('{"co\\u0064e":"OTHER",'+observation.toString().slice(1));
 if(phase==='invalidUtf8')observation=Buffer.concat([Buffer.from('{"note":"'),Buffer.from([255]),Buffer.from('",'),observation.subarray(1)]);
 const folder='operations/manual-checkout/restart/';
 if(phase!=='resume') {
-  save(dateKey+'.json',{site,dateKey,repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
+  save(dateKey+'.json',{site,dateKey,...(late && phase!=='midnightMissing'?{observationDateKey:'2026-12-28'}:{}),repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
     fixture:[{code,note:'nested "code": { }'},{code}],
     runType:JSON.parse(observation).run_type??'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
     observationSha256:digest(observation),imageSha256:digest(image)});
@@ -53,9 +55,15 @@ const api=async(endpoint,options)=>{
     }
     if(route==='actions/workflows/owner-manual-publish.yml/dispatches'){
       if(phase==='dispatch')process.exit(72);
-      if(contract || phase==='largeBlob')return null;
+      if(contract || late || phase==='largeBlob')return null;
     }
     throw Error('unexpected write');
+  }
+  if(late && route.startsWith('git/ref/heads/') && route.includes('/'+site+'/2026-12-28')){
+    if(phase==='midnightBusy' && route.endsWith('/missed-run-0'))return {ref:route};
+    if(phase==='midnightRace' && fs.existsSync(filename('claim')) && route.endsWith('/manual-publication'))return {ref:route};
+    if(phase==='midnightUnknown')throw Object.assign(Error('unavailable'),{status:503});
+    throw Object.assign(Error('absent'),{status:404});
   }
   if(route==='git/ref/heads/main')return {ref:'refs/heads/main',object:{type:'commit',sha:stagedRevision}};
   if(route==='git/ref/'+reservation.ref.slice(5)){
@@ -91,6 +99,6 @@ const api=async(endpoint,options)=>{
   throw Error('unexpected read');
 };
 const handoff=manualHandoff({readManualSubmission:stagedSubmissionReader(directory),
-  clock:()=> '2026-12-28T04:03:00Z',tokenFor:()=>site,apiFor:()=>api,
+  clock:()=>late?'2026-12-28T07:03:00Z':'2026-12-28T04:03:00Z',tokenFor:()=>site,apiFor:()=>api,
   fetchPublic:async url=>({url,status:200,json:async()=>record})});
 save(phase+'-result',await handoff(site,reservation));

@@ -7,7 +7,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
-import {vancouverDateKey} from '../tools/independent-runner/lib/supervisor-window.mjs';
+import {vancouverDateKey,vancouverScheduledAt} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
 // Match the owner readers before reserving a publication. The original
 // notification is a minute with an offset, not the nominal schedule date.
@@ -23,6 +23,20 @@ export function browserObservationMatches(data, imageSha256) {
     data.source_image_sha256===imageSha256 &&
     ['time_source','browser_route'].every(key=>typeof data[key]==='string' && data[key].includes('My Browser')) &&
     typeof data.source_task==='string' && data.source_task.trim().length>0;
+}
+
+// A staged observation can belong to the preceding evening's reservation
+// only until the next nominal tick. Never move the claim or edit the evidence.
+export function observationWindow(item, stamp, now) {
+  const actual=vancouverDateKey(stamp);
+  const time=Date.parse(stamp), current=new Date(now).getTime();
+  if (!(time<=current) || (Object.hasOwn(item,'observationDateKey') && item.observationDateKey!==actual)) return null;
+  if (actual===item.dateKey) return {actual,delayed:false};
+  if (item.observationDateKey!==actual) return null;
+  const prior=new Date(actual+'T00:00:00Z');
+  prior.setUTCDate(prior.getUTCDate()-1);
+  if (prior.toISOString().slice(0,10)!==item.dateKey || current>=Date.parse(vancouverScheduledAt(actual))) return null;
+  return {actual,delayed:true};
 }
 
 // A publication reservation can outlive a lost dispatch reply or a missing
@@ -149,8 +163,19 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
         return 'evidence_unconfirmed';
       const stamp=automated&&!minuteOnly?data.observed_at:data.notification_minute;
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
-          !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||
-          !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
+          !Number.isFinite(Date.parse(stamp))) return 'wrong_observation_window';
+      const window=observationWindow(item,stamp,clock());
+      if (!window) return 'wrong_observation_window';
+      const delayedClear=async()=>{
+        if (!window.delayed) return true;
+        const day=site+'/'+window.actual;
+        for(const ref of ['automation-recovery/'+day+'/missed-run-0',
+            'automation-recovery/'+day+'/manual-publication','automation-manual-live/'+day]) {
+          try { await api(root+'/git/ref/heads/'+ref); return false; }
+          catch(error) { if(error?.status!==404) throw error; }
+        }
+        return !!observationWindow(item,stamp,clock());
+      };
       const imagePath=item.evidence_package.replace(/observation[.]json$/,data.image);
       const image=await api(root+'/contents/'+imagePath+'?ref='+sha);
       if (image.type!=='file' || image.path!==imagePath || image.size<1 || image.size>10485760 ||
@@ -188,7 +213,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
       if (!await manualClaimAbsent(request,site,reservation.dateKey))
         return 'claim_or_dispatch_uncertain_no_retry';
+      if (!await delayedClear()) return 'claim_or_dispatch_uncertain_no_retry';
       if (!await unchanged()) return 'submission_changed';
+      if (window.delayed && !observationWindow(item,stamp,clock())) return 'claim_or_dispatch_uncertain_no_retry';
       claimed=true;
       const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
       const exactClaim = value => value?.ref===ref && value.object?.type==='commit' && value.object.sha===sha;
@@ -199,7 +226,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if(conflict) return conflict;
       const [latest,parentIntact,claim]=await Promise.all([main(),parentMatches(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
       if(latest!==sha || !parentIntact || !exactClaim(claim)) return 'claim_unconfirmed';
+      if (!await delayedClear()) return 'claim_or_dispatch_uncertain_no_retry';
       if (!await unchanged()) return 'claim_or_dispatch_uncertain_no_retry';
+      if (window.delayed && !observationWindow(item,stamp,clock())) return 'claim_or_dispatch_uncertain_no_retry';
       await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
