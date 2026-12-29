@@ -361,6 +361,11 @@ const ambiguousOwnerTimes={
 };
 const afterClaim=['late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
 const conflictingSources={
+  'VIP browser previous cycle':{verification_date:'2026-12-26'},
+  'VIP browser wrong minute':{notification_minute:'2026-12-27T21:01-07:00'},
+  'VIP browser wrong offset':{notification_minute:'2026-12-27T21:02-08:00'},
+  'VIP browser wrong hash':{source_image_sha256:'0'.repeat(64)},
+  'VIP browser missing source':{source_task:''},
   'VIP wrong day exact':{public_verification_date:'2026-12-27'},
   'wrong digest exact':{source_image_sha256:'0'.repeat(64)},
   'wrong notification exact':{notification_minute:'2026-12-28T04:01Z'},
@@ -406,6 +411,10 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
         source_image_sha256:createHash('sha256').update(image).digest('hex')});
     }
     if(mode.endsWith(' exact')) observation.observed_at='2026-12-28T04:02:12.123Z';
+    if(target==='vip10' && !observation.public_safe_provenance)
+      Object.assign(observation,{verification_date:'2026-12-27',date_convention:'America/Vancouver',
+        time_source:'My Browser offline',browser_route:'My Browser offline',source_task:'offline',
+        source_image_sha256:createHash('sha256').update(image).digest('hex')});
     if(conflictingSources[mode]) Object.assign(observation,conflictingSources[mode]);
     const descriptor=path.join(dir,target+'-2026-12-27.json');
     const item={...inputs,site:target,dateKey:'2026-12-27',ownerRevision:sha(target),stagedRevision:sha(target),
@@ -797,3 +806,15 @@ for (const profile of ['growth10', 'vip10']) {
 }
 
 import '../tools/independent-runner/test/checkout-merchant-access.test.mjs';
+
+import {browserObservationMatches} from './paired-manual-publication.mjs';
+test('browser date follows actual Vancouver midnight across a late cycle',()=>{
+  const hash='b'.repeat(64);
+  const data={date_convention:'America/Vancouver',verification_date:'2026-12-29',
+    observed_at:'2026-12-29T07:00:00.000Z',notification_minute:'2026-12-29T00:00-07:00',
+    source_image_sha256:hash,time_source:'My Browser',browser_route:'My Browser',source_task:'offline'};
+  assert.equal(browserObservationMatches(data,hash),true);
+  assert.equal(browserObservationMatches({...data,verification_date:'2026-12-28'},hash),false);
+  assert.equal(browserObservationMatches({...data,verification_date:'2026-12-28',
+    observed_at:'2026-12-29T06:59:59.999Z',notification_minute:'2026-12-28T23:59-07:00'},hash),true);
+});

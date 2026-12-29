@@ -9,6 +9,22 @@ import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {vancouverDateKey} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
+// Match the owner readers before reserving a publication. The original
+// notification is a minute with an offset, not the nominal schedule date.
+export function browserObservationMatches(data, imageSha256) {
+  const stamp=data.observed_at, minute=data.notification_minute;
+  if (typeof stamp!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(stamp) ||
+      !Number.isFinite(Date.parse(stamp)) || new Date(stamp).toISOString()!==stamp ||
+      typeof minute!=='string' || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?:Z|[+-]\d\d:\d\d)$/.test(minute))
+    return false;
+  const local=vancouverDateKey(stamp);
+  return data.date_convention==='America/Vancouver' && data.verification_date===local &&
+    minute.slice(0,10)===local && Date.parse(minute)===Math.floor(Date.parse(stamp)/60000)*60000 &&
+    data.source_image_sha256===imageSha256 &&
+    ['time_source','browser_route'].every(key=>typeof data[key]==='string' && data[key].includes('My Browser')) &&
+    typeof data.source_task==='string' && data.source_task.trim().length>0;
+}
+
 // A publication reservation can outlive a lost dispatch reply or a missing
 // checkout reservation. Only an explicit GitHub 404 permits a new claim.
 // Treat even a different commit as occupied. Never clear or reuse the ref.
@@ -114,6 +130,8 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
         return 'evidence_unconfirmed';
       if (hasField('public_safe_provenance') &&
           (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
+        return 'evidence_unconfirmed';
+      if (automated && !hasField('public_safe_provenance') && !browserObservationMatches(data,item.imageSha256))
         return 'evidence_unconfirmed';
       const minuteOnly=automated && !hasField('observed_at');
       if (minuteOnly && data.public_safe_provenance!==true) return 'evidence_unconfirmed';
