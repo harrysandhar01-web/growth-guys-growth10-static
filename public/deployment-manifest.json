@@ -3,9 +3,9 @@
   "profileId": "growth10",
   "code": "GROWTH10",
   "canonicalOrigin": "https://growthguysgrowth10.ca",
-  "generatedAt": "2026-12-27T06:35:22.003Z",
+  "generatedAt": "2026-12-29T07:09:14.020Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "growth10-checkout-20261227053218-52069618961",
+  "eventKey": "growth10-checkout-20261229070549-52470249240",
   "staticRoutes": {
     "/": "/index.html",
     "/boxing-week-2026/": "/boxing-week-2026/index.html",
@@ -246,16 +246,17 @@
     "/owner-records/growth10-checkout-20261223152819-51370083880/": "/owner-records/growth10-checkout-20261223152819-51370083880/index.html",
     "/owner-records/growth10-checkout-20261225050740-51729922551/": "/owner-records/growth10-checkout-20261225050740-51729922551/index.html",
     "/owner-records/growth10-checkout-20261226044334-51898700668/": "/owner-records/growth10-checkout-20261226044334-51898700668/index.html",
-    "/owner-records/growth10-checkout-20261227053218-52069618961/": "/owner-records/growth10-checkout-20261227053218-52069618961/index.html"
+    "/owner-records/growth10-checkout-20261227053218-52069618961/": "/owner-records/growth10-checkout-20261227053218-52069618961/index.html",
+    "/owner-records/growth10-checkout-20261229070549-52470249240/": "/owner-records/growth10-checkout-20261229070549-52470249240/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-12-20T10:10:50.033Z",
-    "publicRouteCount": 230,
+    "publicRouteCount": 231,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-checkout-date-20261220",
     "sourceOrigin": "https://growthguysgrowth10.ca",
-    "sitemapUrlCount": 230,
+    "sitemapUrlCount": 231,
     "currentRecordVerificationDate": "2026-12-20"
   },
   "dynamicControlPlaneExcluded": [
@@ -427,5 +428,5 @@
     "verification-archive/index.html",
     "verification-history/index.html"
   ],
-  "recordPublishedAt": "2026-12-27T06:35:22.003Z"
+  "recordPublishedAt": "2026-12-29T07:09:14.020Z"
 }
