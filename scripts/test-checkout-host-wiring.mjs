@@ -741,10 +741,12 @@ test('owner runner files match the reviewed source manifest including site overr
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 for (const site of ['growth10','vip10']) {
-  const blocked={before:'claim_unconfirmed',after:'claim_unconfirmed',
+  const outcomes={largeBlob:'dispatch_requested_publication_unconfirmed',before:'claim_unconfirmed',after:'claim_unconfirmed',
+    duplicateKey:'submission_unconfirmed',duplicateDescriptor:'submission_unconfirmed',
+    invalidUtf8:'submission_unconfirmed',badImageEncoding:'submission_unconfirmed',badJsonEncoding:'submission_unconfirmed',
     wrongPath:'submission_unconfirmed',wrongSize:'submission_changed',
     replaced:'submission_changed',withdrawn:'claim_or_dispatch_uncertain_no_retry'};
-  for (const phase of [...Object.keys(blocked),'claim','dispatch']) {
+  for (const phase of [...Object.keys(outcomes),'claim','dispatch']) {
     test(site+' manual recovery across processes: '+phase, t=>{
       const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'manual-restart-')));
       t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -752,10 +754,10 @@ for (const site of ['growth10','vip10']) {
       const run=mode=>spawnSync(process.execPath,[child,root,site,mode],{env:{},encoding:'utf8',timeout:10000});
       const first=run(phase);
       assert.equal(first.status,({claim:71,dispatch:72})[phase]??0,first.stderr+first.stdout);
-      if(!first.status)assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-'+phase+'-result'))),blocked[phase]);
+      if(!first.status)assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-'+phase+'-result'))),outcomes[phase]);
       const writes=path.join(root,site+'-writes');
-      if(['before','wrongPath','wrongSize','replaced'].includes(phase))return assert.equal(fs.existsSync(writes),false);
-      const expected='git/refs\n'+(phase==='dispatch'?'actions/workflows/owner-manual-publish.yml/dispatches\n':'');
+      if(!['after','withdrawn','claim','dispatch','largeBlob'].includes(phase))return assert.equal(fs.existsSync(writes),false);
+      const expected='git/refs\n'+(['dispatch','largeBlob'].includes(phase)?'actions/workflows/owner-manual-publish.yml/dispatches\n':'');
       assert.equal(fs.readFileSync(writes,'utf8'),expected);
       if(phase==='withdrawn')fs.renameSync(path.join(root,site+'-retained'),path.join(root,site+'-2026-12-27.json'));
       const resumed=run('resume');

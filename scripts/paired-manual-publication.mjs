@@ -23,6 +23,35 @@ export async function manualClaimAbsent(api, site, dateKey) {
   }
 }
 
+// Validate syntax first, then inspect every object key before relying on
+// JSON.parse's last value. Escaped and literal spellings are the same key.
+function readEvidenceJson(bytes) {
+  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+  const value=JSON.parse(text);
+  const scopes=[];
+  for(const [token] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"\s*:?|[{}]/g)){
+    if(token==='{') scopes.push(new Set());
+    else if(token==='}') scopes.pop();
+    else if(token.endsWith(':')){
+      const keys=scopes.at(-1);
+      const key=JSON.parse(token.slice(0,-1));
+      if(keys.has(key)) throw Error('ambiguous_evidence_field');
+      keys.add(key);
+    }
+  }
+  return value;
+}
+
+// GitHub line-wraps Base64. Buffer.from alone silently discards corrupt
+// characters or padding, which can hide a malformed evidence response.
+function decodeContent(content) {
+  if(typeof content!=='string') throw Error('invalid_evidence_encoding');
+  const compact=content.replace(/[ \t\r\n]/g,'');
+  const bytes=Buffer.from(compact,'base64');
+  if(bytes.toString('base64')!==compact) throw Error('invalid_evidence_encoding');
+  return bytes;
+}
+
 export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
   return async (site, reservation) => {
     let claimed=false;
@@ -69,9 +98,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const file=await api(root+'/contents/'+item.evidence_package+'?ref='+sha);
       if(file.type!=='file'||file.path!==item.evidence_package||file.encoding!=='base64'||
           !Number.isSafeInteger(file.size)||file.size<1||typeof file.content!=='string') return 'submission_unconfirmed';
-      const bytes=Buffer.from(file.content,'base64');
+      const bytes=decodeContent(file.content);
       if(bytes.length!==file.size || createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
-      const data=JSON.parse(bytes);
+      const data=readEvidenceJson(bytes);
       if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
           !['automated','manual','checkout'].includes(item.runType) ||
           (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
@@ -110,9 +139,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !/^[a-f0-9]{40}$/.test(image.sha)) return 'image_unconfirmed';
       // GitHub contents omits inline data above 1 MiB. Fetch the pinned blob.
       const blob=image.encoding==='none'
-        ? JSON.parse(await api(root+'/git/blobs/'+image.sha,{raw:true})) : image;
+        ? readEvidenceJson(await api(root+'/git/blobs/'+image.sha,{raw:true})) : image;
       if (blob.encoding!=='base64' || blob.sha!==image.sha) return 'image_unconfirmed';
-      const screenshot=Buffer.from(blob.content,'base64');
+      const screenshot=decodeContent(blob.content);
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
@@ -183,7 +212,7 @@ export function stagedSubmissionReader(directory) {
       if (!privateOwner(stat) || !stat.isFile() || stat.nlink!==1 || stat.size>16384) return null;
       const bytes=Buffer.alloc(stat.size);
       if (fs.readSync(fd,bytes)!==stat.size || fs.fstatSync(fd).size!==stat.size) return null;
-      const item=JSON.parse(bytes);
+      const item=readEvidenceJson(bytes);
       if (item.repository!==SITES[site].repository || item.ownerRevision!==reservation.ownerRevision ||
           !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;
       return item;
