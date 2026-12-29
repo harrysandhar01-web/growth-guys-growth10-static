@@ -359,7 +359,7 @@ const ambiguousOwnerTimes={
   'late date only':'2026-12-27',
   'VIP late missing zone':'2026-12-27T21:03:00'
 };
-const afterClaim=['late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
+const afterClaim=['VIP withdrawn','late date only','VIP late missing zone','slow manual claim read','late VIP job','late owner job','late owner update','late public update','manual ref replaced','manual ref missing'];
 const conflictingSources={
   'VIP browser previous cycle':{verification_date:'2026-12-26'},
   'VIP browser wrong minute':{notification_minute:'2026-12-27T21:01-07:00'},
@@ -379,7 +379,7 @@ const conflictingSources={
   'VIP checkout with machine time':{run_type:'checkout'},
   'VIP public provenance with private fields':{public_safe_provenance:true,time_source:'browser'}
 };
-for (const mode of ['growth exact','VIP exact','existing manual claim','VIP existing manual claim','VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['changed descriptor','growth exact','VIP exact','existing manual claim','VIP existing manual claim','VIP minute','growth minute','public time without zone','VIP impossible public date',...Object.keys(conflictingSources),...afterClaim,'slow manual dispatch','slow manual identity','owner duplicate image','owner digest missing','intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -423,7 +423,15 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       runType:mode==='wrong source'?'automated':observation.run_type??'manual',
       imageSha256:createHash('sha256').update(image).digest('hex'),
       observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
-    const stage=['growth exact','VIP exact','VIP minute','growth minute','VIP rejected'].includes(mode);
+    const originalDescriptor={...item};
+    const fromDirectory=['VIP withdrawn','growth exact','VIP minute'].includes(mode);
+    const stage=['changed descriptor','VIP withdrawn','growth exact','VIP exact','VIP minute','growth minute','VIP rejected'].includes(mode);
+    const inbox=path.join(dir,'private-input');
+    const inputFile=path.join(inbox,path.basename(descriptor));
+    if(fromDirectory){
+      fs.mkdirSync(inbox,{mode:0o700});
+      fs.writeFileSync(inputFile,JSON.stringify(item),{mode:0o600});
+    }
     if(!stage)fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
     if(mode==='unsafe permissions') fs.chmodSync(descriptor,0o644);
     if(mode==='linked submission') {
@@ -436,7 +444,8 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
     const slow=new Promise(resolve=>{release=resolve;});
     const pair=runReservedOwnerPair({
       submissionDirectory:dir,
-      readOwnerDescriptor:stage?async(site,reservation)=>{
+      ownerDescriptorDirectory:fromDirectory?inbox:undefined,
+      readOwnerDescriptor:stage&&!fromDirectory?async(site,reservation)=>{
         assert.equal(site,target);
         assert.equal(reservation.ref,item.reservationRef);
         return item;
@@ -449,6 +458,8 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       apiFor:site=>async(endpoint,options)=>{
         const repository=owner+'/growth-guys-'+site+'-static';
         const prefix='repos/'+repository+'/';
+        if(endpoint==='user' && mode==='changed descriptor' && fs.existsSync(descriptor))
+          item.owner_reason='Changed by owner service';
         if(endpoint==='user' && mode==='slow manual identity') await slow;
         if(endpoint==='user') return {login:mode==='wrong owner'?'other':owner};
         assert.ok(endpoint.startsWith(prefix));
@@ -470,6 +481,7 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
         }
         if(options?.method==='POST' && endpoint===prefix+'git/refs' && options.body.ref.endsWith('/manual-publication')){
           manualClaims.push(options.body);
+          if(mode==='VIP withdrawn') fs.unlinkSync(inputFile);
           if(mode==='duplicate claim') throw Error('422');
           return {ref:options.body.ref,object:{type:'commit',sha:sha(site)}};
         }
@@ -539,9 +551,10 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       assert.equal(finished,mode!=='slow manual dispatch');
     }
     const report=await pair;
-    if(stage)assert.deepEqual(JSON.parse(fs.readFileSync(descriptor)),{...item,observationDateKey:'2026-12-27'});
+    if(stage)assert.deepEqual(JSON.parse(fs.readFileSync(descriptor)),{...originalDescriptor,observationDateKey:'2026-12-27'});
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
+      'VIP withdrawn':['completed','manual_publication_unconfirmed_no_retry'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
       'existing manual claim':['manual_publication_unconfirmed_no_retry','completed'],
       'VIP existing manual claim':['completed','manual_publication_unconfirmed_no_retry'],
@@ -552,7 +565,7 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       'VIP rejected':['completed','manual_publication_requested'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['failed','completed']
     };
-    const outcome={'slow manual dispatch':'dispatch_requested_publication_unconfirmed','slow manual identity':'submission_unconfirmed','slow manual claim read':'claim_or_dispatch_uncertain_no_retry',
+    const outcome={'VIP withdrawn':'claim_or_dispatch_uncertain_no_retry','changed descriptor':'submission_changed','slow manual dispatch':'dispatch_requested_publication_unconfirmed','slow manual identity':'submission_unconfirmed','slow manual claim read':'claim_or_dispatch_uncertain_no_retry',
       'late VIP job':'owner_checkout_or_publication_pending','late owner job':'owner_checkout_or_publication_pending',
       'late owner update':'owner_public_record_disagreement','late public update':'existing_or_newer_record',
       'manual ref missing':'claim_or_dispatch_uncertain_no_retry','manual ref replaced':'claim_unconfirmed',
@@ -954,3 +967,13 @@ for(const site of ['growth10','vip10']) {
     }
   });
 }
+
+test('protected owner inbox cannot authorize itself or mix competing readers',()=>{
+  const config={submissionDirectory:'/private/output',ownerDescriptorDirectory:'/private/input',
+    checkLane:()=>assert.fail('unexpected inventory'),tokenFor:()=>assert.fail('unexpected auth'),
+    readVerifiedEvidence:()=>assert.fail('unexpected evidence')};
+  for (const change of [{ownerDescriptorDirectory:config.submissionDirectory},
+      {readOwnerDescriptor:()=>null},{readOwnerPackage:()=>null}]) {
+    assert.throws(()=>runReservedOwnerPair({...config,...change}),/ambiguous_owner_reader/);
+  }
+});

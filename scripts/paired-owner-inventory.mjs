@@ -105,7 +105,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory, readOwnerPackage, readOwnerDescriptor,
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory, readOwnerPackage, readOwnerDescriptor, ownerDescriptorDirectory,
     readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
@@ -166,13 +166,34 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
   const handoff = typeof readManualSubmission === 'function'
     ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
   let publishManual=handoff;
+  // The protected service writes a private, separate inbox. Never let the
+  // runner's retained copy become the source of its own authorization.
+  if (ownerDescriptorDirectory!==undefined) {
+    if (readOwnerDescriptor!==undefined || typeof ownerDescriptorDirectory!=='string' ||
+        ownerDescriptorDirectory===submissionDirectory) throw Error('ambiguous_owner_reader');
+    readOwnerDescriptor=stagedSubmissionReader(ownerDescriptorDirectory);
+  }
   if (readOwnerDescriptor!==undefined) {
     if(typeof readOwnerDescriptor!=='function'||readOwnerPackage!==undefined) throw Error('ambiguous_owner_reader');
     readOwnerPackage=githubOwnerPackageReader({readOwnerDescriptor,tokenFor,apiFor});
   }
   if (readOwnerPackage!==undefined) {
     if(!submissionDirectory || typeof readOwnerPackage!=='function') throw Error('trusted_staging_adapter_required');
-    const publishStaged=manualHandoff({readManualSubmission:stagedSubmissionReader(submissionDirectory),tokenFor,apiFor,fetchPublic,clock});
+    const retained=stagedSubmissionReader(submissionDirectory);
+    // Recheck the service before each write, including after reserving.
+    // A withdrawal leaves evidence and any acquired claim intact.
+    const readCurrent=readOwnerDescriptor ? async(site,reservation)=>{
+      const source=await readOwnerDescriptor(site,{...reservation});
+      const item=retained(site,reservation);
+      if (!source || !item) return null;
+      for (const [field,value] of Object.entries(item)) {
+        // The runner derives this optional field from the original observation.
+        if (field==='observationDateKey' && !Object.hasOwn(source,field)) continue;
+        if (!Object.hasOwn(source,field) || source[field]!==value) return null;
+      }
+      return item;
+    } : retained;
+    const publishStaged=manualHandoff({readManualSubmission:readCurrent,tokenFor,apiFor,fetchPublic,clock});
     publishManual=async(site,reservation)=>{
       try {
         const source=await boundedOwnerRead(readOwnerPackage(site,{...reservation}));
