@@ -192,6 +192,9 @@
     "lib/paired-coordinator.mjs": "2c25377032c8318635f1bb925d4ecd4cfc0a1fc7ae4bdd5c430f98a864bd650a",
     "test/paired-coordinator.test.mjs": "7fee06d0b466e1181cc05541b2eb3e76ce5083f3d34afc9d7c3eb8e27df88b5e",
     "lib/github-watchdog-storage.mjs": "111f3bdee0cab6a703b5558649ec5b88de9cd35cf672666d955b990a6947ba94",
-    "lib/capture-handoff-interface.md": "0a7ee65c4decc49b5610d5ce5df5db79765cff6a9f86b9c464e6bc0109be4944"
+    "lib/capture-handoff-interface.md": "0a7ee65c4decc49b5610d5ce5df5db79765cff6a9f86b9c464e6bc0109be4944",
+    "lib/checkout-runner-safety.mjs": "f37606091f4be73ad536f651dcbc1570805f540278ec171bdb40e7980cfe0a0c",
+    "scripts/independent-checkout-runner.mjs": "10efa9213344df217c8233d6edb56c5a010d0b24322a36b0e1489df539dc21d1",
+    "test/checkout-merchant-access.test.mjs": "2c319165c88ab7e28983d9a1a4da1804f2bf0332b91eac1f990098d3007553bc"
   }
 }

@@ -795,3 +795,5 @@ for (const profile of ['growth10', 'vip10']) {
     assert.match(cli, /if \(action === 'verify-host'\) \{[^}]*await recheckManualCapture/);
   });
 }
+
+import '../tools/independent-runner/test/checkout-merchant-access.test.mjs';
