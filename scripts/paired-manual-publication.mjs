@@ -81,18 +81,25 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const automated=data.run_type==='automated';
       const privateFields=['browser_route','time_source','source_task'];
       const hasField=key=>Object.hasOwn(data,key);
-      if (!automated && ['observed_at','verification_date','date_convention',...privateFields].some(hasField))
+      if (!automated && ['observed_at','verification_date','date_convention','public_verification_date','public_date_convention',...privateFields].some(hasField))
         return 'evidence_unconfirmed';
       if (hasField('public_safe_provenance') &&
           (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
         return 'evidence_unconfirmed';
       const minuteOnly=automated && !hasField('observed_at');
-      if (minuteOnly && (data.public_safe_provenance!==true ||
+      if (minuteOnly && data.public_safe_provenance!==true) return 'evidence_unconfirmed';
+      if (data.public_safe_provenance===true && (
           typeof data.notification_minute!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(data.notification_minute) ||
           data.date_convention!=='UTC' || data.public_date_convention!=='UTC' ||
           data.verification_date!==data.notification_minute.slice(0,10) ||
           data.public_verification_date!==data.verification_date ||
           data.source_image_sha256!==item.imageSha256)) return 'evidence_unconfirmed';
+      // Never reinterpret a conflicting exact observation as minute-only.
+      if (automated && !minuteOnly && data.public_safe_provenance===true &&
+          (typeof data.observed_at!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(data.observed_at) ||
+           data.notification_minute!==data.observed_at.slice(0,16)+'Z' ||
+           !Number.isFinite(Date.parse(data.observed_at)) || new Date(data.observed_at).toISOString()!==data.observed_at))
+        return 'evidence_unconfirmed';
       const stamp=automated&&!minuteOnly?data.observed_at:data.notification_minute;
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||

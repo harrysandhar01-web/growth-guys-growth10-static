@@ -13,14 +13,15 @@ const reservation={allowed:true,site,dateKey,ownerRevision,ref:base+'missed-run-
 const filename=name=>path.join(directory,site+'-'+name);
 const save=(name,obj)=>fs.writeFileSync(filename(name),JSON.stringify(obj),{flag:'wx',mode:0o600});
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
-const image=Buffer.from('offline image fixture '+site);
+const contract=phase==='contract';
+const image=contract?fs.readFileSync(filename('proof.png')):Buffer.from('offline image fixture '+site);
 const code=site.toUpperCase();
-const observation=Buffer.from(JSON.stringify({code,checkout_code_applied:true,public_safe_image:true,
+const observation=contract?fs.readFileSync(filename('observation.json')):Buffer.from(JSON.stringify({code,checkout_code_applied:true,public_safe_image:true,
   notification_minute:'2026-12-27T21:02-07:00',image:'proof.png'}));
 const folder='operations/manual-checkout/restart/';
 if(phase!=='resume') {
   save(dateKey+'.json',{site,dateKey,repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
-    runType:'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
+    runType:JSON.parse(observation).run_type??'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
     observationSha256:digest(observation),imageSha256:digest(image)});
 }
 const record={code,record_reference:'prior',observed_at:'2026-12-27T04:02:00Z',
@@ -41,7 +42,10 @@ const api=async(endpoint,options)=>{
       if(phase==='claim')process.exit(71);
       return claim;
     }
-    if(route==='actions/workflows/owner-manual-publish.yml/dispatches' && phase==='dispatch')process.exit(72);
+    if(route==='actions/workflows/owner-manual-publish.yml/dispatches'){
+      if(phase==='dispatch')process.exit(72);
+      if(contract)return null;
+    }
     throw Error('unexpected write');
   }
   if(route==='git/ref/heads/main')return {ref:'refs/heads/main',object:{type:'commit',sha:stagedRevision}};
