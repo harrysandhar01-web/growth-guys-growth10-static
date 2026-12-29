@@ -162,7 +162,7 @@
   "siteOverrides": {
     "config/merchant-access.growth10.json": "224cc301b64c505d3e60faa8c73cc669eb1b766d58f9941a499681cf784d0b20",
     "lib/checkout-actual-stage-adapter.mjs": "9e479a79f33c7d6ab00c400d8a0fa9767bbf0db34b8b3c6db215faea0f7510bf",
-    "lib/github-stage-recovery.mjs": "c1774822a1aadbed6fde73aed5865cfcef0051cdf2bb377cb0bbc406109a3f03",
+    "lib/github-stage-recovery.mjs": "45a30960152a34b1d8190f4a585d71481005b289466a70daf2511ecf5847e587",
     "lib/manual-live-identity.mjs": "cd3b49b6cda73efe14f4f02527aa2af43d965e4e81e307d7f9284854f4bd985c",
     "lib/supervisor-window.mjs": "254498ce095a42dc0075fdbe34d3ef2fe13502720cf390efdadd7035a0202b73",
     "scripts/diagnose-site-recovery.mjs": "08464de9cd2a05a7faf71ce84725849ad223988c6dffcf8e4642b20ebca458db",
@@ -194,7 +194,8 @@
     "lib/github-watchdog-storage.mjs": "111f3bdee0cab6a703b5558649ec5b88de9cd35cf672666d955b990a6947ba94",
     "lib/capture-handoff-interface.md": "0a7ee65c4decc49b5610d5ce5df5db79765cff6a9f86b9c464e6bc0109be4944",
     "lib/checkout-runner-safety.mjs": "f37606091f4be73ad536f651dcbc1570805f540278ec171bdb40e7980cfe0a0c",
-    "scripts/independent-checkout-runner.mjs": "10efa9213344df217c8233d6edb56c5a010d0b24322a36b0e1489df539dc21d1",
-    "test/checkout-merchant-access.test.mjs": "2c319165c88ab7e28983d9a1a4da1804f2bf0332b91eac1f990098d3007553bc"
+    "scripts/independent-checkout-runner.mjs": "f010117a9403eaad2a543e4a3016380dc33d52cde6c73731f9fddc8399d63991",
+    "test/checkout-merchant-access.test.mjs": "45aedda93dde49c2ff785dfa0b8a21a19dc6d9e4556fe98e40f8153cf910512c",
+    "lib/github-watchdog-collector.mjs": "5affa448b82dd59abb3d1f810812a3a2ad5b8190c7645e81695bc1d70b52a126"
   }
 }
