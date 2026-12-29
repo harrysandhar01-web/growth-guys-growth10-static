@@ -436,8 +436,10 @@ for (const mode of ['existing manual claim','VIP existing manual claim','VIP min
           return {...blob,type:'file',path:imagePath,size:image.length,
             encoding:site==='vip10'?'none':'base64',content:mode==='altered image'?'AA==':blob.content};
         if(endpoint===prefix+'git/blobs/'+blob.sha && options?.raw) return Buffer.from(JSON.stringify(blob));
-        if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site))
-          return file(mode==='changed package'?{}:observation);
+        if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site)){
+          const entry=file(mode==='changed package'?{}:observation);
+          return {...entry,path:inputs.evidence_package,size:Buffer.from(entry.content,'base64').length};
+        }
         if(options?.method==='POST' && endpoint===prefix+'actions/workflows/owner-manual-publish.yml/dispatches'){
           dispatches.push({site,...options.body});
           if(mode==='slow manual dispatch') await slow;
@@ -730,7 +732,10 @@ test('owner runner files match the reviewed source manifest including site overr
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 for (const site of ['growth10','vip10']) {
-  for (const phase of ['before','after','claim','dispatch']) {
+  const blocked={before:'claim_unconfirmed',after:'claim_unconfirmed',
+    wrongPath:'submission_unconfirmed',wrongSize:'submission_changed',
+    replaced:'submission_changed',withdrawn:'claim_or_dispatch_uncertain_no_retry'};
+  for (const phase of [...Object.keys(blocked),'claim','dispatch']) {
     test(site+' manual recovery across processes: '+phase, t=>{
       const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'manual-restart-')));
       t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -738,11 +743,12 @@ for (const site of ['growth10','vip10']) {
       const run=mode=>spawnSync(process.execPath,[child,root,site,mode],{env:{},encoding:'utf8',timeout:10000});
       const first=run(phase);
       assert.equal(first.status,({claim:71,dispatch:72})[phase]??0,first.stderr+first.stdout);
-      if(!first.status)assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-'+phase+'-result'))),'claim_unconfirmed');
+      if(!first.status)assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-'+phase+'-result'))),blocked[phase]);
       const writes=path.join(root,site+'-writes');
-      if(phase==='before')return assert.equal(fs.existsSync(writes),false);
+      if(['before','wrongPath','wrongSize','replaced'].includes(phase))return assert.equal(fs.existsSync(writes),false);
       const expected='git/refs\n'+(phase==='dispatch'?'actions/workflows/owner-manual-publish.yml/dispatches\n':'');
       assert.equal(fs.readFileSync(writes,'utf8'),expected);
+      if(phase==='withdrawn')fs.renameSync(path.join(root,site+'-retained'),path.join(root,site+'-2026-12-27.json'));
       const resumed=run('resume');
       assert.equal(resumed.status,0,resumed.stderr);
       assert.equal(JSON.parse(fs.readFileSync(path.join(root,site+'-resume-result'))),'claim_or_dispatch_uncertain_no_retry');

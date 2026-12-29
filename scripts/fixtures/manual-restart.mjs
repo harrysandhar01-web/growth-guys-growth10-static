@@ -37,6 +37,7 @@ const api=async(endpoint,options)=>{
     if(route==='git/refs'){
       const claim={ref:options.body.ref,object:{type:'commit',sha:options.body.sha}};
       save('claim',claim);
+      if(phase==='withdrawn')fs.renameSync(filename(dateKey+'.json'),filename('retained'));
       if(phase==='claim')process.exit(71);
       return claim;
     }
@@ -49,13 +50,23 @@ const api=async(endpoint,options)=>{
     return {ref:reservation.ref,object:{type:'commit',sha:changed?stagedRevision:ownerRevision}};
   }
   if(route==='git/ref/'+base.slice(5)+'manual-publication'){
+    if(phase==='replaced'){
+      const descriptor=filename(dateKey+'.json');
+      const item=JSON.parse(fs.readFileSync(descriptor));
+      fs.writeFileSync(descriptor,JSON.stringify({...item,observationSha256:'0'.repeat(64)}));
+    }
     if(!fs.existsSync(filename('claim')))throw Object.assign(Error('absent'),{status:404});
     return JSON.parse(fs.readFileSync(filename('claim')));
   }
   if(route.startsWith('actions/runs?'))return {total_count:0,workflow_runs:[]};
   if(route==='contents/public/api/current-record.json?ref=main')return file(Buffer.from(JSON.stringify(record)));
   for(const [name,bytes] of [['observation.json',observation],['proof.png',image]])
-    if(route==='contents/'+folder+name+'?ref='+stagedRevision)return file(bytes,folder+name);
+    if(route==='contents/'+folder+name+'?ref='+stagedRevision){
+      const entry=file(bytes,folder+name);
+      if(name==='observation.json' && phase==='wrongPath')entry.path='operations/manual-checkout/other/'+name;
+      if(name==='observation.json' && phase==='wrongSize')entry.size++;
+      return entry;
+    }
   throw Error('unexpected read');
 };
 const handoff=manualHandoff({readManualSubmission:stagedSubmissionReader(directory),

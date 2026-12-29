@@ -1,5 +1,6 @@
 import {boundedOwnerRead} from './paired-read.mjs';
 import fs from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
 // timestamp conversion, automated acceptance or inference of owner confirmation.
@@ -31,7 +32,11 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if (reservation.site!==site || reservation.allowed!==true || reservation.ref!==parentRef ||
           !/^\d{4}-\d{2}-\d{2}$/.test(reservation.dateKey) ||
           !/^[a-f0-9]{40}$/.test(reservation.ownerRevision)) return 'submission_unconfirmed';
-      const item=await boundedOwnerRead(readManualSubmission(site,{...reservation}));
+      // Snapshot the trusted handoff, including when an injected reader reuses
+      // its object. A changed or withdrawn submission cannot authorize a write.
+      const readStaged=()=>boundedOwnerRead(readManualSubmission(site,{...reservation}));
+      const item=structuredClone(await readStaged());
+      const unchanged=async()=>isDeepStrictEqual(item,await readStaged());
       if (item?.site!==site || item.dateKey!==reservation.dateKey || item.reservationRef!==reservation.ref ||
           item.repository!==repository || item.ownerRevision!==reservation.ownerRevision ||
           item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
@@ -62,9 +67,10 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const sha=await main();
       if (sha!==item.stagedRevision) return 'owner_revision_changed';
       const file=await api(root+'/contents/'+item.evidence_package+'?ref='+sha);
-      if(file.type!=='file'||file.encoding!=='base64') return 'submission_unconfirmed';
+      if(file.type!=='file'||file.path!==item.evidence_package||file.encoding!=='base64'||
+          !Number.isSafeInteger(file.size)||file.size<1||typeof file.content!=='string') return 'submission_unconfirmed';
       const bytes=Buffer.from(file.content,'base64');
-      if(createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
+      if(bytes.length!==file.size || createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
       const data=JSON.parse(bytes);
       if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
           !['automated','manual','checkout'].includes(item.runType) ||
@@ -128,6 +134,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
       if (!await manualClaimAbsent(request,site,reservation.dateKey))
         return 'claim_or_dispatch_uncertain_no_retry';
+      if (!await unchanged()) return 'submission_changed';
       claimed=true;
       const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
       const exactClaim = value => value?.ref===ref && value.object?.type==='commit' && value.object.sha===sha;
@@ -138,6 +145,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       if(conflict) return conflict;
       const [latest,parentIntact,claim]=await Promise.all([main(),parentMatches(),api(root+'/git/ref/'+ref.slice('refs/'.length))]);
       if(latest!==sha || !parentIntact || !exactClaim(claim)) return 'claim_unconfirmed';
+      if (!await unchanged()) return 'claim_or_dispatch_uncertain_no_retry';
       await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
