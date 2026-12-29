@@ -56,8 +56,31 @@ function sanitizeHydration(html) {
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
-if (source === destination || source.startsWith(destination + path.sep) || destination.startsWith(source + path.sep)) {
-  throw new Error('pages_source_destination_overlap');
+// Resolve existing ancestors even when the final build directory is new.
+// Validate before any helper runs or a previous projection is cleared.
+function resolveTree(directory) {
+  let parent = directory;
+  while (!fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) throw new Error('pages_tree_unresolved');
+    parent = next;
+  }
+  return path.resolve(fs.realpathSync(parent), path.relative(parent, directory));
+}
+function containsTree(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+for (const [input, output] of [[source, destination], [resolveTree(source), resolveTree(destination)]]) {
+  if (containsTree(input, output) || containsTree(output, input)) {
+    throw new Error('pages_source_destination_overlap');
+  }
+}
+// cpSync preserves links. A later sanitizer write through one could change
+// original evidence even when the build directory is completely separate.
+if (fs.lstatSync(source).isSymbolicLink() ||
+    fs.readdirSync(source, {recursive:true, withFileTypes:true}).some(entry => entry.isSymbolicLink())) {
+  throw new Error('pages_linked_source');
 }
 const instrumentationHelper = fileURLToPath(new URL('./remove-current-manus-instrumentation.py', import.meta.url));
 // Refuse unsafe targets/assets or original-block drift before any projection writes.
