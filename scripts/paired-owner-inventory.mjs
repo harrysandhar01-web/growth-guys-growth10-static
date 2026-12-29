@@ -1,6 +1,6 @@
 import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
-import {manualClaimAbsent,manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
+import {manualClaimAbsent,manualHandoff,stageOwnerSubmission,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
@@ -105,7 +105,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory,
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory, readOwnerPackage,
     readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
@@ -163,8 +163,20 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     if (!eligible(fresh)) return {allowed:false};
     return {site,dateKey,ref:'refs/'+name,ownerRevision:sha,allowed:true};
   }
-  const publishManual = typeof readManualSubmission === 'function'
+  const handoff = typeof readManualSubmission === 'function'
     ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
+  let publishManual=handoff;
+  if (readOwnerPackage!==undefined) {
+    if(!submissionDirectory || typeof readOwnerPackage!=='function') throw Error('trusted_staging_adapter_required');
+    const publishStaged=manualHandoff({readManualSubmission:stagedSubmissionReader(submissionDirectory),tokenFor,apiFor,fetchPublic,clock});
+    publishManual=async(site,reservation)=>{
+      try {
+        const source=await boundedOwnerRead(readOwnerPackage(site,{...reservation}));
+        stageOwnerSubmission(submissionDirectory,site,reservation,source,clock());
+      } catch {return 'submission_unconfirmed';}
+      return publishStaged(site,reservation);
+    };
+  }
   return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance,publishManual});
 }
 

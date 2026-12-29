@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {manualHandoff,stagedSubmissionReader} from '../paired-manual-publication.mjs';
+import {manualHandoff,stagedSubmissionReader,stageOwnerSubmission} from '../paired-manual-publication.mjs';
 
 const [directory,site,phase]=process.argv.slice(2);
 const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
@@ -25,7 +25,13 @@ let observation=contract?fs.readFileSync(filename('observation.json')):Buffer.fr
 if(phase==='duplicateKey')observation=Buffer.from('{"co\\u0064e":"OTHER",'+observation.toString().slice(1));
 if(phase==='invalidUtf8')observation=Buffer.concat([Buffer.from('{"note":"'),Buffer.from([255]),Buffer.from('",'),observation.subarray(1)]);
 const folder='operations/manual-checkout/restart/';
-if(phase!=='resume') {
+const clock=()=>late?'2026-12-28T07:03:00Z':'2026-12-28T04:03:00Z';
+if(phase==='midnight' || (contract && process.argv[6]==='stage')) {
+  stageOwnerSubmission(directory,site,reservation,{repository,ownerRevision,stagedRevision,
+    reservationRef:reservation.ref,runType:JSON.parse(observation).run_type??'manual',
+    owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
+    observation,image},clock());
+} else if(phase!=='resume') {
   save(dateKey+'.json',{site,dateKey,...(late && phase!=='midnightMissing'?{observationDateKey:'2026-12-28'}:{}),repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
     fixture:[{code,note:'nested "code": { }'},{code}],
     runType:JSON.parse(observation).run_type??'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
@@ -99,6 +105,6 @@ const api=async(endpoint,options)=>{
   throw Error('unexpected read');
 };
 const handoff=manualHandoff({readManualSubmission:stagedSubmissionReader(directory),
-  clock:()=>late?'2026-12-28T07:03:00Z':'2026-12-28T04:03:00Z',tokenFor:()=>site,apiFor:()=>api,
+  clock,tokenFor:()=>site,apiFor:()=>api,
   fetchPublic:async url=>({url,status:200,json:async()=>record})});
 save(phase+'-result',await handoff(site,reservation));

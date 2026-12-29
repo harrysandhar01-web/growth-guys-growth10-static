@@ -423,7 +423,8 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       runType:mode==='wrong source'?'automated':observation.run_type??'manual',
       imageSha256:createHash('sha256').update(image).digest('hex'),
       observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
-    fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
+    const stage=['growth exact','VIP exact','VIP minute','growth minute','VIP rejected'].includes(mode);
+    if(!stage)fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
     if(mode==='unsafe permissions') fs.chmodSync(descriptor,0o644);
     if(mode==='linked submission') {
       fs.renameSync(descriptor,descriptor+'.other');
@@ -435,6 +436,11 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
     const slow=new Promise(resolve=>{release=resolve;});
     const pair=runReservedOwnerPair({
       submissionDirectory:dir,
+      readOwnerPackage:stage?async(site,reservation)=>{
+        assert.equal(site,target);
+        assert.equal(reservation.ref,item.reservationRef);
+        return {...item,observation:Buffer.from(JSON.stringify(observation)),image};
+      }:undefined,
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
       tokenFor:site=>site,
       checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
@@ -533,6 +539,7 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
       assert.equal(finished,mode!=='slow manual dispatch');
     }
     const report=await pair;
+    if(stage)assert.deepEqual(JSON.parse(fs.readFileSync(descriptor)),{...item,observationDateKey:'2026-12-27'});
     const expected={
       intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
       'late VIP job':['completed','owner_checkout_or_publication_pending'],
@@ -833,3 +840,43 @@ test('late observation cannot cross the next checkout or use the wrong reservati
   assert.equal(observationWindow({...item,observationDateKey:'2026-12-31'},stamp,now),null);
   assert.equal(observationWindow(item,stamp,'2027-01-01T06:59:59Z'),null);
 });
+
+import {stageOwnerSubmission,stagedSubmissionReader} from './paired-manual-publication.mjs';
+for(const site of ['growth10','vip10']) {
+  test(site+' private staging preserves delayed evidence and refuses replacement',t=>{
+    const directory=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'stage-owner-')));
+    t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+    const dateKey='2026-12-28',ownerRevision='a'.repeat(40);
+    const ref='refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0';
+    const reservation={site,dateKey,ownerRevision,ref,allowed:true};
+    const image=Buffer.from('fixture image');
+    const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+    const data={code:site.toUpperCase(),run_type:'automated',notification_minute:'2026-12-29T07:02Z',
+      checkout_code_applied:true,public_safe_image:true,image:'proof.png',public_safe_provenance:true,
+      verification_date:'2026-12-29',public_verification_date:'2026-12-29',date_convention:'UTC',
+      public_date_convention:'UTC',source_image_sha256:digest(image)};
+    const observation=Buffer.from(JSON.stringify(data,null,2)+'\n');
+    const source={repository:'harrysandhar01-web/growth-guys-'+site+'-static',reservationRef:ref,ownerRevision,
+      stagedRevision:'b'.repeat(40),owner_confirmed:true,owner_reason:'offline',
+      evidence_package:'operations/manual-checkout/offline/observation.json',runType:'automated',observation,image};
+    const stage=change=>stageOwnerSubmission(directory,site,reservation,{...source,...change},'2026-12-29T07:03Z');
+    for(const change of [{owner_confirmed:false},{repository:'other'},{reservationRef:ref+'2'},
+      {runType:'manual'},{image:Buffer.from('changed')},{observation:Buffer.from('{"code":"bad",'+observation.toString().slice(1))}])
+      assert.throws(()=>stage(change));
+    assert.deepEqual(fs.readdirSync(directory),[]);
+    const item=stage({});
+    const file=path.join(directory,site+'-'+dateKey+'.json');
+    const original=fs.readFileSync(file);
+    assert.equal(fs.statSync(file).mode & 0o077,0);
+    assert.equal(item.observationDateKey,'2026-12-29');
+    assert.equal(item.dateKey,dateKey);
+    assert.equal(item.observationSha256,digest(observation));
+    assert.equal(item.imageSha256,digest(image));
+    assert.equal(item.runType,'automated');
+    assert.deepEqual(stagedSubmissionReader(directory)(site,reservation),item);
+    assert.deepEqual(stage({}),item);
+    assert.throws(()=>stage({stagedRevision:'c'.repeat(40)}),/conflict/);
+    assert.deepEqual(fs.readFileSync(file),original);
+    assert.deepEqual(fs.readdirSync(directory),[path.basename(file)]);
+  });
+}

@@ -4,7 +4,7 @@ import {isDeepStrictEqual} from 'node:util';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
 // timestamp conversion, automated acceptance or inference of owner confirmation.
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {vancouverDateKey,vancouverScheduledAt} from '../tools/independent-runner/lib/supervisor-window.mjs';
@@ -82,6 +82,93 @@ function decodeContent(content) {
   return bytes;
 }
 
+function checkObservation(data,item,code) {
+  if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
+      !['automated','manual','checkout'].includes(item.runType) ||
+      (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
+    return 'evidence_unconfirmed';
+  // Both owner publishers reject mixed provenance. Detect it before
+  // consuming the shared claim, without rewriting the original observation.
+  const automated=data.run_type==='automated';
+  const privateFields=['browser_route','time_source','source_task'];
+  const hasField=key=>Object.hasOwn(data,key);
+  if (!automated && ['observed_at','verification_date','date_convention','public_verification_date','public_date_convention',...privateFields].some(hasField))
+    return 'evidence_unconfirmed';
+  if (hasField('public_safe_provenance') &&
+      (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
+    return 'evidence_unconfirmed';
+  if (automated && !hasField('public_safe_provenance') && !browserObservationMatches(data,item.imageSha256))
+    return 'evidence_unconfirmed';
+  const minuteOnly=automated && !hasField('observed_at');
+  if (minuteOnly && data.public_safe_provenance!==true) return 'evidence_unconfirmed';
+  if (data.public_safe_provenance===true && (
+      typeof data.notification_minute!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(data.notification_minute) ||
+      data.date_convention!=='UTC' || data.public_date_convention!=='UTC' ||
+      data.verification_date!==data.notification_minute.slice(0,10) ||
+      data.public_verification_date!==data.verification_date ||
+      data.source_image_sha256!==item.imageSha256)) return 'evidence_unconfirmed';
+  // Never reinterpret a conflicting exact observation as minute-only.
+  if (automated && !minuteOnly && data.public_safe_provenance===true &&
+      (typeof data.observed_at!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(data.observed_at) ||
+       data.notification_minute!==data.observed_at.slice(0,16)+'Z' ||
+       !Number.isFinite(Date.parse(data.observed_at)) || new Date(data.observed_at).toISOString()!==data.observed_at))
+    return 'evidence_unconfirmed';
+  const stamp=automated&&!minuteOnly?data.observed_at:data.notification_minute;
+  if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
+      !Number.isFinite(Date.parse(stamp))) return 'wrong_observation_window';
+  return {stamp};
+}
+
+// Called exclusively by the trusted owner adapter. Neither checkout output
+// nor the checkout workspace supplies the confirmation, directory or bytes.
+export function stageOwnerSubmission(directory,site,reservation,source,now) {
+  const {dateKey,ownerRevision,ref}=reservation;
+  if(!Object.hasOwn(SITES,site) || reservation.site!==site || reservation.allowed!==true ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !/^[a-f0-9]{40}$/.test(ownerRevision) ||
+      ref!=='refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0' ||
+      source.repository!==SITES[site].repository || source.ownerRevision!==ownerRevision ||
+      source.reservationRef!==ref || !/^[a-f0-9]{40}$/.test(source.stagedRevision) ||
+      source.owner_confirmed!==true || typeof source.owner_reason!=='string' ||
+      !source.owner_reason.trim() || source.owner_reason.length>700 ||
+      typeof source.evidence_package!=='string' ||
+      !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(source.evidence_package) ||
+      !Buffer.isBuffer(source.observation) || !source.observation.length || source.observation.length>1048576 ||
+      !Buffer.isBuffer(source.image) || !source.image.length || source.image.length>10485760)
+    throw Error('invalid_owner_package');
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const data=readEvidenceJson(source.observation);
+  const item={site,dateKey,ownerRevision,reservationRef:ref,repository:source.repository,
+    stagedRevision:source.stagedRevision,owner_confirmed:source.owner_confirmed,owner_reason:source.owner_reason,
+    evidence_package:source.evidence_package,runType:source.runType,
+    observationSha256:digest(source.observation),imageSha256:digest(source.image)};
+  const checked=checkObservation(data,item,SITES[site].code);
+  if(typeof checked==='string' || (data.source_image_sha256!==undefined && data.source_image_sha256!==item.imageSha256))
+    throw Error('invalid_owner_observation');
+  item.observationDateKey=vancouverDateKey(checked.stamp);
+  if(!observationWindow(item,checked.stamp,now)) throw Error('wrong_observation_window');
+  if(!path.isAbsolute(directory) || fs.realpathSync(directory)!==directory) throw Error('invalid_staging_directory');
+  const stat=fs.statSync(directory);
+  if(!stat.isDirectory() || stat.uid!==process.getuid() || (stat.mode & 0o077)!==0)
+    throw Error('invalid_staging_directory');
+  const destination=path.join(directory,site+'-'+dateKey+'.json');
+  const temporary=path.join(directory,'.stage-'+randomUUID());
+  const fd=fs.openSync(temporary,'wx',0o600);
+  try {
+    try {
+      fs.writeFileSync(fd,JSON.stringify(item)+'\n');
+      fs.fsyncSync(fd);
+    } finally {fs.closeSync(fd);}
+    // Atomic no-replace. A competing writer can only supply the identical item.
+    try {fs.linkSync(temporary,destination);}
+    catch(error) {if(error.code!=='EEXIST') throw error;}
+  } finally {fs.unlinkSync(temporary);}
+  const parent=fs.openSync(directory,'r');
+  try {fs.fsyncSync(parent);} finally {fs.closeSync(parent);}
+  if(!isDeepStrictEqual(stagedSubmissionReader(directory)(site,reservation),item))
+    throw Error('staged_submission_conflict');
+  return item;
+}
+
 export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
   return async (site, reservation) => {
     let claimed=false;
@@ -131,39 +218,9 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const bytes=decodeContent(file.content);
       if(bytes.length!==file.size || createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
       const data=readEvidenceJson(bytes);
-      if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
-          !['automated','manual','checkout'].includes(item.runType) ||
-          (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
-        return 'evidence_unconfirmed';
-      // Both owner publishers reject mixed provenance. Detect it before
-      // consuming the shared claim, without rewriting the original observation.
-      const automated=data.run_type==='automated';
-      const privateFields=['browser_route','time_source','source_task'];
-      const hasField=key=>Object.hasOwn(data,key);
-      if (!automated && ['observed_at','verification_date','date_convention','public_verification_date','public_date_convention',...privateFields].some(hasField))
-        return 'evidence_unconfirmed';
-      if (hasField('public_safe_provenance') &&
-          (!automated || data.public_safe_provenance!==true || privateFields.some(hasField)))
-        return 'evidence_unconfirmed';
-      if (automated && !hasField('public_safe_provenance') && !browserObservationMatches(data,item.imageSha256))
-        return 'evidence_unconfirmed';
-      const minuteOnly=automated && !hasField('observed_at');
-      if (minuteOnly && data.public_safe_provenance!==true) return 'evidence_unconfirmed';
-      if (data.public_safe_provenance===true && (
-          typeof data.notification_minute!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(data.notification_minute) ||
-          data.date_convention!=='UTC' || data.public_date_convention!=='UTC' ||
-          data.verification_date!==data.notification_minute.slice(0,10) ||
-          data.public_verification_date!==data.verification_date ||
-          data.source_image_sha256!==item.imageSha256)) return 'evidence_unconfirmed';
-      // Never reinterpret a conflicting exact observation as minute-only.
-      if (automated && !minuteOnly && data.public_safe_provenance===true &&
-          (typeof data.observed_at!=='string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(data.observed_at) ||
-           data.notification_minute!==data.observed_at.slice(0,16)+'Z' ||
-           !Number.isFinite(Date.parse(data.observed_at)) || new Date(data.observed_at).toISOString()!==data.observed_at))
-        return 'evidence_unconfirmed';
-      const stamp=automated&&!minuteOnly?data.observed_at:data.notification_minute;
-      if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
-          !Number.isFinite(Date.parse(stamp))) return 'wrong_observation_window';
+      const checked=checkObservation(data,item,code);
+      if (typeof checked==='string') return checked;
+      const {stamp}=checked;
       const window=observationWindow(item,stamp,clock());
       if (!window) return 'wrong_observation_window';
       const delayedClear=async()=>{
