@@ -85,7 +85,7 @@ function decodeContent(content) {
 function checkObservation(data,item,code) {
   if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
       !['automated','manual','checkout'].includes(item.runType) ||
-      (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
+      (Object.hasOwn(data,'run_type')?data.run_type:'manual')!==item.runType || typeof data.image!=='string' || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
     return 'evidence_unconfirmed';
   // Both owner publishers reject mixed provenance. Detect it before
   // consuming the shared claim, without rewriting the original observation.
@@ -361,5 +361,57 @@ export function stagedSubmissionReader(directory) {
           !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;
       return item;
     } finally { fs.closeSync(fd); }
+  };
+}
+
+// Only the protected owner service supplies the descriptor and original hashes.
+// Read both files from the same immutable commit. Handoff rechecks live main.
+export function githubOwnerPackageReader({readOwnerDescriptor,tokenFor,apiFor}) {
+  return async (site,reservation)=>{
+    const invalid=()=>{throw Error('owner_package_unconfirmed');};
+    if(!Object.hasOwn(SITES,site) || reservation.site!==site || reservation.allowed!==true) invalid();
+    const controller=new AbortController();
+    const {signal}=controller;
+    const read=async()=>{
+      const item={...await readOwnerDescriptor(site,{...reservation})};
+      const {repository,code}=SITES[site];
+      const {stagedRevision:sha,evidence_package:file}=item;
+      if(item.site!==site || item.repository!==repository || item.dateKey!==reservation.dateKey ||
+         item.ownerRevision!==reservation.ownerRevision || item.reservationRef!==reservation.ref ||
+         item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
+         !item.owner_reason.trim() || item.owner_reason.length>700 ||
+         typeof sha!=='string' || !/^[a-f0-9]{40}$/.test(sha) ||
+         typeof file!=='string' || !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(file) ||
+         ![item.imageSha256,item.observationSha256].every(v=>typeof v==='string' && /^[a-f0-9]{64}$/.test(v))) invalid();
+      signal.throwIfAborted();
+      const token=await tokenFor(site);
+      if(typeof token!=='string'||!token.trim()) invalid();
+      const request=apiFor(token,undefined,signal);
+      const get=(route,options)=>{signal.throwIfAborted();return request(route,options);};
+      if((await get('user')).login!==OWNER) invalid();
+      const root='repos/'+repository;
+      const load=async(name,limit,digest)=>{
+        const entry=await get(root+'/contents/'+name+'?ref='+sha);
+        if(entry.type!=='file'||entry.path!==name||!Number.isSafeInteger(entry.size)||
+           entry.size<1||entry.size>limit) invalid();
+        let blob=entry;
+        if(entry.encoding==='none'){
+          if(typeof entry.sha!=='string'||!/^[a-f0-9]{40}$/.test(entry.sha)) invalid();
+          blob=readEvidenceJson(await get(root+'/git/blobs/'+entry.sha,{raw:true}));
+          if(blob.sha!==entry.sha) invalid();
+        }
+        if(blob.encoding!=='base64') invalid();
+        const bytes=decodeContent(blob.content);
+        if(bytes.length!==entry.size||createHash('sha256').update(bytes).digest('hex')!==digest) invalid();
+        return bytes;
+      };
+      const observation=await load(file,1048576,item.observationSha256);
+      const data=readEvidenceJson(observation);
+      if(typeof checkObservation(data,item,code)==='string') invalid();
+      const image=await load(path.posix.join(path.posix.dirname(file),data.image),10485760,item.imageSha256);
+      return {...item,observation,image};
+    };
+    try {return await boundedOwnerRead(read());}
+    finally {controller.abort();}
   };
 }

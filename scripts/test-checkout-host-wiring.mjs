@@ -436,10 +436,10 @@ for (const mode of ['growth exact','VIP exact','existing manual claim','VIP exis
     const slow=new Promise(resolve=>{release=resolve;});
     const pair=runReservedOwnerPair({
       submissionDirectory:dir,
-      readOwnerPackage:stage?async(site,reservation)=>{
+      readOwnerDescriptor:stage?async(site,reservation)=>{
         assert.equal(site,target);
         assert.equal(reservation.ref,item.reservationRef);
-        return {...item,observation:Buffer.from(JSON.stringify(observation)),image};
+        return item;
       }:undefined,
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
       tokenFor:site=>site,
@@ -913,5 +913,44 @@ for(const site of ['growth10','vip10']) {
     const again=run('resume');
     assert.equal(again.status,0,again.stderr);
     assert.equal(fs.readFileSync(writes,'utf8'),'git/refs\nactions/workflows/owner-manual-publish.yml/dispatches\n');
+  });
+}
+
+import {githubOwnerPackageReader} from './paired-manual-publication.mjs';
+for(const site of ['growth10','vip10']) {
+  test(site+' pinned owner reads reject changed provenance and bytes before staging',async()=>{
+    const dateKey='2026-12-29',ownerRevision='a'.repeat(40),stagedRevision='b'.repeat(40);
+    const ref='refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0';
+    const reservation={site,dateKey,ownerRevision,ref,allowed:true};
+    const owner='harrysandhar01-web',repository=owner+'/growth-guys-'+site+'-static';
+    const file='operations/manual-checkout/test/observation.json';
+    const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+    const image=Buffer.from('offline');
+    for(const [mode,count] of [['site',0],['confirmation',0],['revision',0],['identity',1],
+      ['observation',2],['null source',2],['array path',2],['image',3],['valid',3]]){
+      const observation=Buffer.from(JSON.stringify({code:site.toUpperCase(),checkout_code_applied:true,
+        public_safe_image:true,notification_minute:'2026-12-29T21:02-07:00',
+        image:mode==='array path'?['proof.png']:'proof.png',...(mode==='null source'?{run_type:null}:{})}));
+      const item={site:mode==='site'?'wrong':site,dateKey,ownerRevision,reservationRef:ref,repository,
+        owner_confirmed:mode!=='confirmation',owner_reason:'fixture',evidence_package:file,runType:'manual',
+        stagedRevision:mode==='revision'?'main':stagedRevision,
+        observationSha256:digest(observation),imageSha256:digest(image)};
+      const calls=[];
+      const reader=githubOwnerPackageReader({readOwnerDescriptor:()=>item,tokenFor:()=>site,
+        apiFor:token=>async(route,options)=>{
+          calls.push(route);
+          assert.equal(token,site);
+          assert.equal(options,undefined);
+          if(route==='user') return {login:mode==='identity'?'other':owner};
+          const name=calls.length===2?file:file.replace('observation.json','proof.png');
+          assert.equal(route,'repos/'+repository+'/contents/'+name+'?ref='+stagedRevision);
+          const bytes=Buffer.from(calls.length===2?observation:image);
+          if(mode===(calls.length===2?'observation':'image')) bytes[0]^=1;
+          return {type:'file',path:name,size:bytes.length,encoding:'base64',content:bytes.toString('base64')};
+        }});
+      if(mode==='valid') assert.deepEqual(await reader(site,reservation),{...item,observation,image});
+      else await assert.rejects(reader(site,reservation),/owner_package_unconfirmed/);
+      assert.equal(calls.length,count,mode);
+    }
   });
 }

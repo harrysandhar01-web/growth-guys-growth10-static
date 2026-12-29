@@ -1,6 +1,6 @@
 import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
-import {manualClaimAbsent,manualHandoff,stageOwnerSubmission,stagedSubmissionReader} from './paired-manual-publication.mjs';
+import {githubOwnerPackageReader,manualClaimAbsent,manualHandoff,stageOwnerSubmission,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 // Read-only preflight for the paired coordinator. The trusted site adapters
@@ -105,7 +105,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // verify the actual host and grant for this exact owner main revision.
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
-    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory, readOwnerPackage,
+    clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory, readOwnerPackage, readOwnerDescriptor,
     readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
@@ -166,6 +166,10 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
   const handoff = typeof readManualSubmission === 'function'
     ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
   let publishManual=handoff;
+  if (readOwnerDescriptor!==undefined) {
+    if(typeof readOwnerDescriptor!=='function'||readOwnerPackage!==undefined) throw Error('ambiguous_owner_reader');
+    readOwnerPackage=githubOwnerPackageReader({readOwnerDescriptor,tokenFor,apiFor});
+  }
   if (readOwnerPackage!==undefined) {
     if(!submissionDirectory || typeof readOwnerPackage!=='function') throw Error('trusted_staging_adapter_required');
     const publishStaged=manualHandoff({readManualSubmission:stagedSubmissionReader(submissionDirectory),tokenFor,apiFor,fetchPublic,clock});
