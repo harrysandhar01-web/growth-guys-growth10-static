@@ -28,12 +28,14 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   // Explicit automated provenance is opt-in; never infer it from a folder name.
   const automated = request.run_type === 'automated';
   if (request.run_type !== undefined && !['automated', 'manual', 'checkout'].includes(request.run_type)) throw new Error('invalid_explicit_checkout_run_type');
+  const exactManual = request.run_type === 'manual' && request.observed_at !== undefined;
   const publicSafe = request.public_safe_provenance === true;
   if (Object.hasOwn(request, 'public_safe_provenance')) {
     const allowed = new Set(['code', 'checkout_code_applied', 'public_safe_image', 'public_safe_provenance', 'run_type', 'observed_at', 'notification_minute', 'verification_date', 'date_convention', 'public_date_convention', 'public_verification_date', 'source_image_sha256', 'image', 'product', 'quantity', 'subtotal', 'discount', 'total', 'shipping', 'payment_discount', 'payment_method', 'estimated_total', 'product_url', 'payment_adjustment_label', 'displayed_usd', 'charge_usd', 'observation_scope', 'merchant_provenance', 'timezone_note']);
     if (!publicSafe || !automated || Object.keys(request).some(key => !allowed.has(key))) throw new Error('invalid_public_safe_checkout_provenance');
   }
-  if (!automated && [request.observed_at, request.verification_date, request.date_convention, request.time_source, request.browser_route, request.source_task].some(v => v !== undefined)) throw new Error('explicit_browser_provenance_requires_automated_run_type');
+  if (!automated && ([request.time_source, request.browser_route, request.source_task].some(v => v !== undefined) ||
+      (!exactManual && [request.observed_at, request.verification_date, request.date_convention].some(v => v !== undefined)))) throw new Error('explicit_browser_provenance_requires_automated_run_type');
   // Internal notes are never copied into the candidate or public record.
   if (request.observation_scope !== undefined && request.observation_scope !== 'checkout-payment-screen') throw new Error('invalid_checkout_scope');
   for (const key of ['merchant_provenance', 'timezone_note']) {
@@ -43,6 +45,13 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (!minute) throw new Error('use_notification_minute_with_timezone_offset');
   let observed = new Date(minute[1] + ':00' + minute[2]);
   const notificationObserved = observed;
+  if (exactManual) {
+    observed = new Date(request.observed_at);
+    if (!Number.isFinite(+observed) || observed.toISOString() !== request.observed_at ||
+        !Number.isFinite(+notificationObserved) || observed < notificationObserved || observed - notificationObserved >= 60000 ||
+        request.date_convention !== zone || request.verification_date !== toronto.format(observed) ||
+        !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_exact_manual_observation');
+  }
   if (publicSafe) {
     if (typeof request.observed_at !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at) || request.date_convention !== zone || request.public_date_convention !== zone || typeof request.source_image_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(request.source_image_sha256)) throw new Error('invalid_public_safe_checkout_provenance');
     observed = new Date(request.observed_at);
@@ -55,7 +64,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     if (toronto.format(observed) !== request.verification_date) throw new Error('automated_verification_date_mismatch');
   }
   const publicDateOverride = request.public_date_convention !== undefined || request.public_verification_date !== undefined;
-  if (publicDateOverride && (!automated || request.public_date_convention !== zone || request.public_verification_date !== toronto.format(new Date(request.observed_at)))) throw new Error('invalid_public_toronto_checkout_date');
+  if (publicDateOverride && ((!automated && !exactManual) || request.public_date_convention !== zone || request.public_verification_date !== toronto.format(new Date(request.observed_at)))) throw new Error('invalid_public_toronto_checkout_date');
   const normalized = new Date(minute[1] + ':00Z');
   if (!Number.isFinite(observed.getTime()) || normalized.toISOString().slice(0, 16) !== minute[1] || observed > now) {
     throw new Error('invalid_manual_notification_minute');
@@ -76,6 +85,15 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
+  if (!reused && fs.existsSync('public/owner-records')) {
+    for (const entry of fs.readdirSync('public/owner-records')) {
+      const archived = path.join('public/owner-records', entry, 'record.json');
+      if (!fs.existsSync(archived)) continue;
+      const old = JSON.parse(fs.readFileSync(archived));
+      if (old.evidence_sha256 === evidenceHash || old.evidence_event_key === eventKey)
+        throw new Error('archived_checkout_image_cannot_be_redated');
+    }
+  }
   const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
   const day = toronto.format(observed);
   if (!reused && prior !== null && observed.getTime() > prior && day === toronto.format(new Date(prior))) {
@@ -131,7 +149,8 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
   return {
     observed_at: observed.toISOString(), verification_date: day,
-    timestamp_uncertainty: publicSafe ? 'Exact supplied capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
+    ...(exactManual ? {timestamp_precision:'milliseconds', observed_timezone:zone} : {}),
+    timestamp_uncertainty: exactManual ? 'Exact supplied UTC checkout timestamp.' : publicSafe ? 'Exact supplied capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
     ...(publicSafe ? { run_type: 'automated', observed_timezone: zone, timestamp_precision: 'milliseconds', verification_date: request.verification_date } : automated ? { run_type: 'automated', observed_timezone: request.date_convention, timestamp_precision: 'milliseconds', verification_date: request.verification_date, browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task } : {}),
     ...(publicDateOverride ? { public_date_convention: zone, public_verification_date: request.public_verification_date } : {}),
     product: request.product.trim(), product_url: request.product_url ?? null, quantity: request.quantity,
