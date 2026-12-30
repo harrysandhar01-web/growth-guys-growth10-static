@@ -85,9 +85,15 @@ test('projection remains idempotent and never rewrites accepted record JSON', ()
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-copy-project-'));
   try {
     fs.cpSync('public', temp, { recursive: true });
+    const llmsFile = path.join(temp, 'llms.txt');
+    fs.appendFileSync(llmsFile, '\n## Latest checkout status\nGROWTH10: Verified at Checkout on December 30, 2026.\n');
     const run = () => spawnSync('python3', ['-B', 'scripts/project-existing-current-record.py', temp], { encoding: 'utf8' });
     const first = run(); assert.equal(first.status, 0, first.stderr);
-    const files = ['index.html', 'growth10/index.html', 'verification-archive/index.html', 'verification-feed.json', current.record_url.slice(1) + 'record.json'];
+    const llms = fs.readFileSync(llmsFile, 'utf8');
+    assert.ok(!llms.includes('## Latest checkout status'));
+    assert.equal((llms.match(/## Current accepted checkout observation/g) || []).length, 1);
+    assert.ok(llms.includes('Verified: December 29, 2026.'));
+    const files = ['index.html', 'growth10/index.html', 'verification-archive/index.html', 'verification-feed.json', 'llms.txt', current.record_url.slice(1) + 'record.json'];
     const before = files.map(f => fs.readFileSync(path.join(temp, f)));
     const second = run(); assert.equal(second.status, 0, second.stderr);
     for (const [i, file] of files.entries()) assert.deepEqual(fs.readFileSync(path.join(temp, file)), before[i], file);

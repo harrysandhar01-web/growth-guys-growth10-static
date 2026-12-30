@@ -904,7 +904,7 @@ def project(public):
                    'Published at: ' + record['published_at'] + '\n'
                    'Record: ' + urljoin(DOMAIN + '/', record['record_url']) + '\n'
                    'Evidence: ' + projection.evidence + '\n')
-        updated = re.sub(r'\n## Current accepted checkout observation\n[\s\S]*?(?=\n## |\Z)', '', original).rstrip() + '\n' + current
+        updated = re.sub(r'\n## (?:Current accepted checkout observation|Latest checkout status)\n[\s\S]*?(?=\n## |\Z)', '', original).rstrip() + '\n' + current
         if updated != original:
             outputs[llms_path] = updated
     for path, text in outputs.items():
