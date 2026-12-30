@@ -165,24 +165,11 @@ class Projection:
         self.record = record
         self.product = record.get('product_name') or record['product']
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-        vancouver = record.get('public_date_convention') == 'America/Vancouver' or record.get('observed_timezone') == 'America/Vancouver'
-        if vancouver:
-            # BC remains at UTC−07 after the March 8, 2026 transition, even if
-            # system tzdata still schedules a winter return to PST.
-            zone = (timezone(timedelta(hours=-7))
-                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
-                    else ZoneInfo('America/Vancouver'))
-        elif record.get('observed_timezone') == 'UTC':
-            zone = timezone.utc
-        else:
-            zone = ZoneInfo('America/Toronto')
-        self.observed = observed_utc.astimezone(zone)
-        self.display_date = VANCOUVER_DISPLAY_DATE if vancouver else DISPLAY_DATE
+        self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
+        date_observed = self.observed
+        self.display_date = VANCOUVER_DISPLAY_DATE
         self.date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
         zone_label = f'{self.observed:%Z}'
-        if vancouver:
-            offset = self.observed.strftime('%z').replace('-', '−')
-            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
         precision = ' (approx.)' if self.manual else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
@@ -606,8 +593,7 @@ def current_runtime_asset(public, record=None):
     from direct_links import client_links
     content = client_links(runtime(content), public)
     content = content.replace('verifiedLabel:i?zG(i):null', 'verifiedLabel:n.data?.observedDisplayLabel??(i?zG(i):null)')
-    if record and record.get('observed_timezone') == 'UTC':
-        content = content.replace('timeZone:"America/Toronto"', 'timeZone:"UTC"').replace('timeZone:"America/Vancouver"', 'timeZone:"UTC"')
+    content = content.replace('timeZone:"America/Vancouver"', 'timeZone:"America/Toronto"')
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')
     mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public)), '/assets/index-growth10-runtime.js': '/' + str(target.relative_to(public))}
     # Re-publication replaces only this projector-owned current asset reference.

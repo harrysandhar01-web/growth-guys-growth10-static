@@ -9,12 +9,10 @@ export const ORIGIN = 'https://growthguysgrowth10.ca';
 const fail = why => { throw new Error('publication_health_failed:' + why); };
 const requireThat = (ok, why) => { if (!ok) fail(why); };
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
-export function vancouverDate(value) {
+export function torontoDate(value) {
   const date = new Date(value);
   requireThat(Number.isFinite(+date), 'invalid_check_time');
-  // B.C. remains UTC−07 after March 8, 2026, regardless of hosted ICU version.
-  if (+date >= Date.parse('2026-03-08T10:00:00.000Z')) return new Date(+date - 7 * 3600000).toISOString().slice(0, 10);
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Vancouver', dateStyle: 'short' }).format(date);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Toronto', dateStyle: 'short' }).format(date);
 }
 export function requirePublicationStages(outcomes) {
   requireThat(outcomes && typeof outcomes === 'object' && !Array.isArray(outcomes), 'required_stage_outcomes_missing');
@@ -84,7 +82,7 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
     requirePublicationStages(stages);
     requireLiveReceipt(receipt, source, { runId, runAttempt, sourceCommit });
   }
-  if (mode === 'daily') requireThat(vancouverDate(source.observed_at) === vancouverDate(now), 'daily_checkout_stale:' + vancouverDate(source.observed_at) + ':expected_' + vancouverDate(now));
+  if (mode === 'daily') requireThat(torontoDate(source.observed_at) === torontoDate(now), 'daily_checkout_stale:' + torontoDate(source.observed_at) + ':expected_' + torontoDate(now));
   const token = `${runId || 'independent'}-${crypto.randomUUID()}`;
   const routes = ['/api/current-record.json', '/api/current-record', '/api/current-record/', '/current-record.json', '/owner-records/current.json',
     source.record_url + 'record.json', '/', '/growth10/', '/verification-archive/', '/verification-feed.json', '/sitemap.xml', source.evidence_url];
@@ -122,7 +120,7 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
     requireThat(hash(await get(historicalRecord.evidence_url, fetchImpl, token)) === historicalRecord.evidence_sha256, 'historical_cart_original_hash_mismatch');
   }
   return { status: 'publication_health_passed', site: 'GROWTH10', mode, current_record_reference: source.record_reference,
-    observed_at: source.observed_at, vancouver_observation_date: vancouverDate(source.observed_at), vancouver_check_date: vancouverDate(now),
+    observed_at: source.observed_at, toronto_observation_date: torontoDate(source.observed_at), toronto_check_date: torontoDate(now),
     daily_checkout_acceptance_claimed: mode === 'daily', historical_cart_reference: historicalRecord?.record_reference || null,
     readback_count: routes.length + (historicalRecord ? 2 : 0), checked_at: now.toISOString(), scope: 'Read-only site health; no merchant or new observation.' };
 }

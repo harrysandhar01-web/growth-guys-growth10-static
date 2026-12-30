@@ -5,7 +5,7 @@
   "evidence_sha256": "c974afc2f57a24db3ea29488674ca3615b3a38f222ed54f6f7e23780f899aa66",
   "fields": {
     "verification_date": "2026-12-29",
-    "public_date_convention": "America/Vancouver",
+    "public_date_convention": "America/Toronto",
     "public_verification_date": "2026-12-29",
     "product_url": "https://growthguys.com/shop/mots-c-10mg/",
     "payment_adjustment_label": "Currency fee discount (2.5%)",

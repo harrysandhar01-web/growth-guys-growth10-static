@@ -183,9 +183,7 @@ def date_only_runtime(value):
 
 def commercial_date(record):
     observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-    if record.get('public_date_convention') == 'America/Vancouver' or record.get('observed_timezone') == 'America/Vancouver':
-        observed = (observed - timedelta(hours=7)) if observed >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc) else observed.astimezone(ZoneInfo('America/Vancouver'))
-    return observed.date().isoformat()
+    return observed.astimezone(ZoneInfo('America/Toronto')).date().isoformat()
 
 
 def sync_commercial_claims(public, record):

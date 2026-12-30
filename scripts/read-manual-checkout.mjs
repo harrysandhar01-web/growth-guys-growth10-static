@@ -6,7 +6,7 @@ const requestPath = /^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.
 const imageName = /^[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/i;
 const checkoutMinute = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})([+-]\d{2}:\d{2}|Z)$/;
 const money = /^\d{1,9}\.\d{2}$/;
-const vancouver = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', dateStyle: 'short' });
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'short' });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function readRegularFile(filename) {
@@ -43,11 +43,11 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     if (!Number.isFinite(observed.getTime()) || observed.toISOString() !== request.observed_at || request.notification_minute !== request.observed_at.slice(0, 16) + 'Z') throw new Error('automated_capture_timestamp_mismatch');
     if (request.verification_date !== request.observed_at.slice(0, 10) || request.public_verification_date !== request.verification_date) throw new Error('automated_verification_date_mismatch');
   } else if (automated) {
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at || '') || request.date_convention !== 'America/Vancouver' || !/^\d{4}-\d{2}-\d{2}$/.test(request.verification_date || '') || typeof request.browser_route !== 'string' || !request.browser_route.includes('My Browser') || typeof request.time_source !== 'string' || !request.time_source.includes('My Browser') || typeof request.source_task !== 'string' || !request.source_task.trim() || !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_explicit_automated_browser_provenance');
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at || '') || !['America/Toronto','America/Vancouver'].includes(request.date_convention) || !/^\d{4}-\d{2}-\d{2}$/.test(request.verification_date || '') || typeof request.browser_route !== 'string' || !request.browser_route.includes('My Browser') || typeof request.time_source !== 'string' || !request.time_source.includes('My Browser') || typeof request.source_task !== 'string' || !request.source_task.trim() || !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_explicit_automated_browser_provenance');
     observed = new Date(request.observed_at);
     if (!Number.isFinite(observed.getTime()) || observed.toISOString() !== request.observed_at || observed < notificationObserved || observed.getTime() - notificationObserved.getTime() >= 60000) throw new Error('automated_capture_timestamp_mismatch');
     const local = observed >= new Date('2026-03-08T10:00:00.000Z') ? new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10) : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(observed);
-    if (local !== request.verification_date || minute[1].slice(0,10) !== local) throw new Error('automated_verification_date_mismatch');
+    if ((request.date_convention === 'America/Toronto' ? toronto.format(observed) : local) !== request.verification_date) throw new Error('automated_verification_date_mismatch');
   }
   const publicUTC = request.public_date_convention !== undefined || request.public_verification_date !== undefined;
   if (publicUTC && (!automated || request.public_date_convention !== 'UTC' || request.public_verification_date !== observed.toISOString().slice(0,10))) throw new Error('invalid_public_utc_checkout_date');
@@ -72,8 +72,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
   const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
-  const day = publicSafe ? observed.toISOString().slice(0, 10) : automated
-    ? request.verification_date : vancouver.format(observed);
+  const day = toronto.format(observed);
   if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
@@ -125,7 +124,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   return {
     observed_at: observed.toISOString(),
     timestamp_uncertainty: publicSafe ? 'Exact supplied capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
-    ...(publicSafe ? { run_type: 'automated', observed_timezone: 'UTC', timestamp_precision: 'milliseconds', verification_date: request.verification_date } : automated ? { run_type: 'automated', observed_timezone: 'America/Vancouver', timestamp_precision: 'milliseconds', verification_date: request.verification_date, browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task } : {}),
+    ...(publicSafe ? { run_type: 'automated', observed_timezone: 'UTC', timestamp_precision: 'milliseconds', verification_date: request.verification_date } : automated ? { run_type: 'automated', observed_timezone: request.date_convention, timestamp_precision: 'milliseconds', verification_date: request.verification_date, browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task } : {}),
     ...(publicUTC ? { public_date_convention: 'UTC', public_verification_date: request.public_verification_date } : {}),
     product: request.product.trim(), product_url: request.product_url ?? null, quantity: request.quantity,
     payment_adjustment_label: request.payment_adjustment_label ?? (request.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null),
