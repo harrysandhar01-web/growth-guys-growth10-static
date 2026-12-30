@@ -90,9 +90,14 @@ test('projection remains idempotent and never rewrites accepted record JSON', ()
     const run = () => spawnSync('python3', ['-B', 'scripts/project-existing-current-record.py', temp], { encoding: 'utf8' });
     const first = run(); assert.equal(first.status, 0, first.stderr);
     const llms = fs.readFileSync(llmsFile, 'utf8');
-    assert.ok(!llms.includes('## Latest checkout status'));
-    assert.equal((llms.match(/## Current accepted checkout observation/g) || []).length, 1);
+    assert.ok(!llms.includes('## Current accepted checkout observation'));
+    assert.equal((llms.match(/## Latest checkout status/g) || []).length, 1);
     assert.ok(llms.includes('Verified: December 29, 2026.'));
+    const latest = llms.match(/## Latest checkout status\n([\s\S]*?)(?=\n## |$)/)?.[1];
+    assert.ok(latest.includes(current.record_reference));
+    assert.ok(latest.includes(current.observed_at));
+    assert.ok(latest.includes(current.published_at));
+    assert.ok(!latest.includes('December 30, 2026'));
     const files = ['index.html', 'growth10/index.html', 'verification-archive/index.html', 'verification-feed.json', 'llms.txt', current.record_url.slice(1) + 'record.json'];
     const before = files.map(f => fs.readFileSync(path.join(temp, f)));
     const second = run(); assert.equal(second.status, 0, second.stderr);

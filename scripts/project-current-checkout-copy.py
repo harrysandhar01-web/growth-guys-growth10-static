@@ -898,7 +898,7 @@ def project(public):
     llms_path = public / 'llms.txt'
     if llms_path.exists():
         original = llms_path.read_text()
-        current = ('\n## Current accepted checkout observation\n' + projection.summary + '\n'
+        current = ('\n## Latest checkout status\n' + projection.summary + '\n'
                    'Record reference: ' + record['record_reference'] + '\n'
                    'Observed at: ' + record['observed_at'] + '\n'
                    'Published at: ' + record['published_at'] + '\n'
