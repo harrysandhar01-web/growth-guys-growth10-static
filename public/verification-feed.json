@@ -6,6 +6,24 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-checkout-20261230042911-52679596440",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/",
+      "title": "GROWTH10: 10% code discount verified December 30, 2026",
+      "date_published": "2026-12-30T04:29:11.557Z",
+      "date_modified": "2026-12-30T04:31:56.556Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $3.00 off the CAD $30.00 MOTS-c 10mg - Single vial. The merchant displayed a total of CAD $46.32, including CAD $20.00 shipping and a separate CAD $0.68 Card discount. Checked before payment.",
+      "paymentMethod": "Card",
+      "currencyFeeDiscount": "0.68",
+      "paymentAdjustmentLabel": null,
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261229070549-52470249240",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/",
       "title": "GROWTH10: 10% code discount verified December 29, 2026",
