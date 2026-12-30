@@ -18,7 +18,7 @@ if (hasLatestStatus && (latestStatus.code !== 'GROWTH10' || latestStatus.status 
 // Public output must not depend on shipping the private publication state.
 // Bind the sanitized current record to its independently retained accepted archive.
 const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,commercialFile),"utf8"));
-const dateOnlyCurrent = hasLatestStatus && !latestStatus.observed_at && publicCurrent.observed_at?.slice(0,10) <= latestStatus.verification_date;
+const dateOnlyCurrent = hasLatestStatus && !latestStatus.observed_at && (publicCurrent.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(publicCurrent.observed_at))) <= latestStatus.verification_date;
 if (dateOnlyCurrent) console.log(JSON.stringify(validateDateOnlyTree(ownerDir)));
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
