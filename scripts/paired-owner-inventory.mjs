@@ -9,7 +9,7 @@ import { runNightlyPair } from '../tools/independent-runner/lib/paired-coordinat
 import { checkoutReplayBlocker, reserveSiteRecovery } from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import { githubApi } from '../tools/independent-runner/lib/github-watchdog-storage.mjs';
 import { SITES } from '../tools/independent-runner/lib/github-watchdog.mjs';
-import { vancouverDateKey, vancouverScheduledAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
+import { businessDate, captureAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
 
 // Use the existing endpoint, redaction and retry policies. Only paired callers
 // need concurrent CLI reads while the other site's handoff is outstanding.
@@ -60,13 +60,13 @@ export function withOwnerInventory({checkLane, tokenFor, fetchPublic = fetch, ap
       const record = await response.json();
       if (record?.code !== code || typeof record.observed_at !== 'string' ||
           !/(Z|[+-]\d\d:\d\d)$/.test(record.observed_at)) return blocked('public_record_unconfirmed');
-      if (vancouverDateKey(record.observed_at) >= dateKey) return blocked('current_or_newer_record');
+      if (businessDate(record.observed_at) >= dateKey) return blocked('current_or_newer_record');
       // This caller is not a scheduled owner checkpoint. Never exclude a run.
       const reason = await checkoutReplayBlocker(read, site, record, null, dateKey);
       if (reason) return blocked(reason);
       // Pending jobs disappear before the accepted file advances. A terminal
       // attempt may have retained evidence even after failure or cancellation.
-      const since = vancouverScheduledAt(dateKey).replace('.000Z','Z');
+      const since = captureAt(dateKey).replace('.000Z','Z');
       const history = await read('repos/'+repository+'/actions/runs?branch=main&per_page=100&created='+
         encodeURIComponent('>='+since));
       if (!Array.isArray(history?.workflow_runs) || history.total_count !== history.workflow_runs.length ||
@@ -125,7 +125,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     const exact = (value, ref) => value?.ref === 'refs/' + ref &&
       value.object?.type === 'commit' && value.object.sha === sha;
     const start = Date.parse(scheduledAt);
-    const end = Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15}));
+    const end = Date.parse(captureAt(dateKey,15));
     try {
       const api = apiFor(await tokenFor(site));
       const scoped = async (endpoint, options) => {
@@ -194,8 +194,8 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
       if (new Date(observed).toISOString() !== source.observedAt ||
           new Date(accepted).toISOString() !== receipt.accepted_at ||
           new Date(verified).toISOString() !== source.verifiedAt ||
-          !(observed >= Date.parse(vancouverScheduledAt(dateKey)) &&
-            observed < Date.parse(vancouverScheduledAt(dateKey,{hour:21,minute:15})) &&
+          !(observed >= Date.parse(captureAt(dateKey)) &&
+            observed < Date.parse(captureAt(dateKey,15)) &&
             observed <= accepted && accepted <= verified && verified <= new Date(clock()).getTime())) return false;
       const api = apiFor(await tokenFor(site));
       const endpoint = 'repos/'+repository+'/actions/runs/'+source.sourceRunId;

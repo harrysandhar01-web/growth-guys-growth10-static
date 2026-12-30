@@ -1,19 +1,19 @@
 // Isolated local browser rehearsal. No dispatch, acceptance or publishing.
 import { controlledCapture } from './controlled-checkout-capture.mjs';
 import { runNightlyPair } from '../lib/paired-coordinator.mjs';
-import { vancouverDateKey, vancouverScheduledAt } from '../lib/supervisor-window.mjs';
+import { businessDate, captureAt, vancouverScheduledAt } from '../lib/supervisor-window.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const dateKey = vancouverDateKey(new Date());
-const scheduledAt = vancouverScheduledAt(dateKey);
+const dateKey = businessDate(new Date());
+const scheduledAt = vancouverScheduledAt(new Date(Date.parse(dateKey)-86400000).toISOString().slice(0,10));
 const root = fs.mkdtempSync(path.resolve('private-results-pair-'));
 const sha = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const captures = [];
 const report = await runNightlyPair({
-  scheduledAt, clock:()=>new Date(scheduledAt),
+  scheduledAt, clock:()=>new Date(captureAt(dateKey)),
   checkLane:site=>({site,dateKey,pending:false,accepted:false,accessReady:true,hostVerified:true}),
   reserveLane(site) {
     const ref = path.join(root,site);
@@ -41,6 +41,6 @@ const report = await runNightlyPair({
   verifyAcceptance:()=>false
 });
 console.log(JSON.stringify({root,captures,fixtureOnly:true,accepted:false,lanes:report.sites.map(l=>l.status)}));
-assert.deepEqual(captures.map(c=>c.site),['growth10','vip10']);
+assert.deepEqual(captures.map(c=>c.site),['vip10','growth10']);
 assert.notEqual(captures[0].sha256,captures[1].sha256);
 assert.equal(report.complete,false);

@@ -139,7 +139,7 @@ jobs:
         env:
           PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.accepted.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
         run: node scripts/check-publication-health.mjs
-      - name: Require fresh Vancouver daily checkout proof without recapture
+      - name: Require fresh Toronto daily checkout proof without recapture
         run: node scripts/check-publication-health.mjs --daily
 
       - name: Preserve private publication execution diagnostics

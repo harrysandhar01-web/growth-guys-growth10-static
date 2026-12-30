@@ -1,11 +1,11 @@
 import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
-import { validBusinessDate, vancouverDateKey, vancouverScheduledAt } from './supervisor-window.mjs';
+import { validBusinessDate, cycleDate, businessDate, captureAt, vancouverScheduledAt } from './supervisor-window.mjs';
 import { merchantBlocked, classifyBrowserFailure } from './checkout-browser-health.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
-  timezone: 'America/Vancouver',
-  start: '21:01',
-  deadline: '21:15',
+  timezone: 'America/Toronto',
+  start: '00:01',
+  deadline: '00:15',
   sites: SUPERVISOR_POLICY.verificationWindow.pairedSites,
   captureAttempts: 7,
   escalationAfterMs: 5 * 60 * 1000,
@@ -20,10 +20,10 @@ export function orderedLanes() {
 
 export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } = {}) {
   const timestamp = scheduledAt ?? now;
-  const derived = vancouverDateKey(timestamp);
+  const derived = scheduledAt ? cycleDate(timestamp) : businessDate(timestamp);
   if (dateKey === undefined) return derived;
   validBusinessDate(dateKey);
-  if (dateKey !== derived) throw new Error('paired_vancouver_date_mismatch');
+  if (dateKey !== derived) throw new Error('paired_toronto_date_mismatch');
   return dateKey;
 }
 
@@ -57,7 +57,7 @@ export async function executePairedLanes({ dateKey: requestedDate, scheduledAt, 
   if (sites.length !== order.length) throw Error('paired_lane_scope_required');
   if (typeof executeLane !== 'function' || typeof checkLane !== 'function') throw Error('paired_lane_callbacks_required');
   const results = [];
-  // Inventory both sites before starting either. Recheck VIP after GROWTH10
+  // Inventory both sites before starting either. Recheck GROWTH10 after VIP
   // because a scheduled or manual job may have claimed it in the meantime.
   const checks = await Promise.allSettled(order.map(async site => checkLane(site, dateKey)));
   let stopped = checks.some(check => denied(check.status === 'fulfilled' ? check.value : check.reason));
@@ -119,11 +119,11 @@ export function publicationDuplicateAllowed({ publishedDateKey, observationDateK
 // adapter owns durable reservations, host checks and exact-stage recovery.
 export async function runNightlyPair({ scheduledAt, clock = () => new Date(), checkLane,
   reserveLane, executeReserved, verifyAcceptance, publishManual }) {
-  const dateKey = vancouverDateKey(scheduledAt);
-  if (vancouverScheduledAt(dateKey) !== new Date(scheduledAt).toISOString())
+  const dateKey = cycleDate(scheduledAt);
+  if (vancouverScheduledAt(new Date(Date.parse(dateKey)-86400000).toISOString().slice(0,10)) !== new Date(scheduledAt).toISOString())
     throw Error('paired_2101_schedule_required');
-  const start = Date.parse(scheduledAt);
-  const end = Date.parse(vancouverScheduledAt(dateKey, {hour:21, minute:15}));
+  const start = Date.parse(captureAt(dateKey));
+  const end = Date.parse(captureAt(dateKey,15));
   const inWindow = () => {
     const time = new Date(clock()).getTime();
     return time >= start && time < end;
@@ -163,7 +163,7 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
       return {reason:'acceptance_unconfirmed'};
     const observed = Date.parse(result.observedAt);
     if (!(observed >= start && observed < end && observed <= new Date(clock()).getTime()) ||
-        vancouverDateKey(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
+        businessDate(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
     return {accepted:await verifyAcceptance(site, reservation, result) === true};
   }});
   await Promise.all(handoffs);

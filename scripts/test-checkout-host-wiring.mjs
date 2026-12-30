@@ -30,16 +30,16 @@ if (process.env.GITHUB_ACTIONS === 'true') {
 
 import {runInventoryCheckedPair} from './paired-owner-inventory.mjs';
 
-for (const scenario of ['clear','pending','accepted','newer','partial','unavailable','vip claimed','denial']) {
+for (const scenario of ['clear','pending','accepted','newer','partial','unavailable','growth claimed','denial']) {
   test('paired owner inventory: ' + scenario, async () => {
     const reservations = [], reads = [];
     const file = data => ({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
-    const old = '2026-12-27T04:02:00.000Z', fresh = '2026-12-28T04:02:00.000Z';
+    const old = '2026-12-27T04:02:00.000Z', fresh = '2026-12-27T05:02:00.000Z';
     const current = site => ({code:site.toUpperCase(),record_reference:site+'-original',status:'Verified at checkout',
       observed_at:scenario==='newer' && site==='growth10' ? fresh : old,
       published_at:old,evidence_url:'/evidence/original.png'});
     const report = await runInventoryCheckedPair({
-      scheduledAt:'2026-12-28T04:01:00Z',clock:()=>fresh,
+      scheduledAt:'2026-12-27T04:01:00Z',clock:()=>fresh,
       checkLane:(site,dateKey)=>({site,dateKey,pending:false,accepted:false,accessReady:true,hostVerified:true,
         accessDenied:scenario==='denial' && site==='vip10'}),
       tokenFor:site=>site,
@@ -55,7 +55,7 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
         if (site==='growth10' && scenario==='unavailable') throw Error('private upstream detail');
         if (endpoint.includes('/actions/runs?')) {
           const pending = (scenario==='pending' && site==='growth10') ||
-            (scenario==='vip claimed' && site==='vip10' && reservations.length);
+            (scenario==='growth claimed' && site==='growth10' && reservations.length);
           const workflow_runs = pending && endpoint.endsWith('status=queued') ?
             [{id:99,event:'schedule',path:'.github/workflows/automated-checkout-accept.yml'}] : [];
           return {workflow_runs,total_count:scenario==='partial' && site==='growth10'?101:workflow_runs.length};
@@ -72,8 +72,8 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
       },
       executeReserved:()=>({accepted:false}),verifyAcceptance:()=>false
     });
-    assert.deepEqual(reservations,scenario==='denial'?[]:scenario==='vip claimed'?['growth10']:
-      scenario==='clear'?['growth10','vip10']:['vip10']);
+    assert.deepEqual(reservations,scenario==='denial'?[]:scenario==='growth claimed'?['vip10']:
+      scenario==='clear'?['vip10','growth10']:['vip10']);
     assert.equal(report.complete,false);
     assert.ok(!JSON.stringify(report).includes('private upstream detail'));
   });
@@ -84,8 +84,8 @@ import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 for (const scenario of ['clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
   test('shared owner reservation: '+scenario,async()=>{
     const writes=[], started=[], refs=new Map();
-    const dateKey='2026-12-27', scheduledAt='2026-12-28T04:01:00Z';
-    let now=scheduledAt, checks=0;
+    const dateKey='2026-12-27', scheduledAt='2026-12-27T04:01:00Z';
+    let now='2026-12-27T05:01:00Z', checks=0;
     const sha=site=>(site==='growth10'?'a':'b').repeat(40);
     const record=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
       observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:05:00.000Z',evidence_url:'/old.png'});
@@ -94,7 +94,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
     const report=await runReservedOwnerPair({
       scheduledAt,clock:()=>now,tokenFor:site=>site,
       checkLane(site) {
-        if (site==='growth10' && ++checks===2 && scenario==='denied') return {statusCode:403};
+        if (site==='vip10' && ++checks===2 && scenario==='denied') return {statusCode:403};
         return {site,dateKey,pending:false,accepted:false,accessReady:true,
           hostVerified:site!=='growth10'||scenario!=='disabled',ownerRevision:sha(site)};
       },
@@ -111,7 +111,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
           return refs.get(site);
         }
         if (growth && endpoint.includes('created=')) {
-          assert.equal(new URLSearchParams(endpoint.split('?')[1]).get('created'),'>=2026-12-28T04:01:00Z');
+          assert.equal(new URLSearchParams(endpoint.split('?')[1]).get('created'),'>=2026-12-27T05:01:00Z');
           if (scenario==='incomplete history') return {total_count:1,workflow_runs:[]};
           if (scenario==='finished' || scenario==='manual evidence' ||
               (scenario==='arrived during claim' && refs.has(site))) {
@@ -125,7 +125,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
         if (endpoint===root+'contents/operations/accepted-checkout.json?ref=main')
           return file({...record(site),profile:site,status:'authoritative_acceptance'});
         if (endpoint===root+'git/ref/heads/main') {
-          if (growth && scenario==='expired') now='2026-12-28T04:15:00Z';
+          if (site==='vip10' && scenario==='expired') now='2026-12-27T05:15:00Z';
           return ref(site,'main',growth && scenario==='main changed'?'c'.repeat(40):sha(site));
         }
         if (endpoint!==root+'git/ref/heads/'+name) throw Error('wrong endpoint');
@@ -137,7 +137,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
       readVerifiedEvidence:async()=>assert.fail("unaccepted result")
     });
     const neither=['expired','denied'].includes(scenario);
-    const both=['growth10','vip10'];
+    const both=['vip10','growth10'];
     const expected=neither?[]:scenario==='clear'?both:['vip10'];
     assert.deepEqual(started,expected.map(site=>[site,sha(site)]));
     const attempted=neither?[]:['clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
@@ -153,11 +153,11 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
 import {pairedAcceptanceVerifier} from './paired-owner-inventory.mjs';
 import {AUTOMATED_ACCEPTANCE as policy} from './verify-automated-source.mjs';
 
-for (const site of ['growth10','vip10']) {
+for (const site of ['vip10','growth10']) {
   test(site+' exact automated acceptance requires independent evidence and artifact binding',async()=>{
     const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
     const dateKey='2026-12-27', code=site.toUpperCase(), eventKey=site+'-fixture';
-    const observedAt='2026-12-28T04:02:00.000Z', verifiedAt='2026-12-28T04:04:00.000Z';
+    const observedAt='2026-12-27T05:02:00.000Z', verifiedAt='2026-12-27T05:04:00.000Z';
     const ownerRevision='e'.repeat(40), packageSha256='a'.repeat(64), screenshotSha256='b'.repeat(64);
     const reservation={site,dateKey,ownerRevision,allowed:true,ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0'};
     const result={profileId:site,code,dateKey,eventKey,observedAt,accepted:true,packageSha256,screenshotSha256,sourceRunId:'42'};
@@ -165,12 +165,12 @@ for (const site of ['growth10','vip10']) {
       publication_authorized:false,acceptance_source_revision:ownerRevision,acceptance_workflow_run_id:42,
       acceptance_workflow_name:policy.workflowName,acceptance_artifact_name:policy.artifactName,
       owner_reason:'fixture',event_key:eventKey,package_sha256:packageSha256,official_validation_package_sha256:packageSha256,
-      screenshot_sha256:screenshotSha256,observed_at:observedAt,accepted_at:'2026-12-28T04:03:00.000Z'};
+      screenshot_sha256:screenshotSha256,observed_at:observedAt,accepted_at:'2026-12-27T05:03:00.000Z'};
     const source={schemaVersion:2,status:'authenticated_automated_source_verified',profile:site,code,repository,owner,
       publicationAuthorized:false,sourceWorkflowPath:policy.workflowPath,sourceRevision:ownerRevision,sourceRunId:'42',
       eventKey,packageSha256,artifactId:7,artifactSha256:'c'.repeat(64),observedAt,verifiedAt};
     const run={id:42,event:'schedule',head_sha:ownerRevision,status:'completed',conclusion:'success',
-      created_at:'2026-12-28T04:01:00Z',repository:{full_name:repository},head_repository:{full_name:repository},
+      created_at:'2026-12-27T05:01:00Z',repository:{full_name:repository},head_repository:{full_name:repository},
       actor:{login:owner},triggering_actor:{login:owner},head_branch:'main',path:policy.workflowPath,name:policy.workflowName};
     const artifact={id:7,digest:'sha256:'+source.artifactSha256,expired:false,name:policy.artifactName,size_in_bytes:1234,
       workflow_run:{id:42,head_sha:ownerRevision,head_branch:'main'}};
@@ -209,7 +209,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 
-for (const site of ['growth10','vip10']) {
+for (const site of ['vip10','growth10']) {
   test(site+' reads isolated verifier outputs and rejects altered files',t=>{
     const root=fs.mkdtempSync(path.join(os.tmpdir(),'pair-test-'));
     t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -247,7 +247,7 @@ function writePairFixture(roots,site,reservation) {
       fs.writeFileSync(target,bytes);
       return createHash('sha256').update(bytes).digest('hex');
     };
-    const observedAt='2026-12-28T04:01:25.000Z';
+    const observedAt='2026-12-27T05:01:25.000Z';
     const eventKey=site+'-2026-12-27-github-42-1-'+Date.parse(observedAt);
     const repository='harrysandhar01-web/growth-guys-'+site+'-static';
     const common={profile:site,code:site.toUpperCase(),event_key:eventKey,observed_at:observedAt};
@@ -267,9 +267,9 @@ function writePairFixture(roots,site,reservation) {
     const receipt={...common,schemaVersion:2,status:'authoritative_acceptance',site:common.code,
       owner:'harrysandhar01-web',publication_authorized:false,acceptance_source_revision:reservation.ownerRevision,
       acceptance_workflow_run_id:42,acceptance_workflow_name:policy.workflowName,acceptance_artifact_name:policy.artifactName,
-      official_validation_package_sha256:package_sha256,owner_reason:'isolated test',accepted_at:'2026-12-28T04:02:00.000Z',evidence_package,official_validation_receipt,package_sha256,screenshot_sha256};
+      official_validation_package_sha256:package_sha256,owner_reason:'isolated test',accepted_at:'2026-12-27T05:02:00.000Z',evidence_package,official_validation_receipt,package_sha256,screenshot_sha256};
     const source={schemaVersion:2,owner:receipt.owner,code:common.code,publicationAuthorized:false,
-      verifiedAt:'2026-12-28T04:02:01.000Z',artifactId:7,artifactSha256:'c'.repeat(64),profile:site,repository,status:'authenticated_automated_source_verified',eventKey,observedAt,
+      verifiedAt:'2026-12-27T05:02:01.000Z',artifactId:7,artifactSha256:'c'.repeat(64),profile:site,repository,status:'authenticated_automated_source_verified',eventKey,observedAt,
       sourceRunId:'42',sourceRevision:reservation.ownerRevision,sourceWorkflowPath:policy.workflowPath,packageSha256:package_sha256};
     write('operations/accepted-checkout.json',receipt);
     write('operations/automated-source.json',source);
@@ -281,7 +281,7 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-    const sites=['growth10','vip10'], owner='harrysandhar01-web';
+    const sites=['vip10','growth10'], owner='harrysandhar01-web';
     const ownerWorkspaces={}, claims=new Map(), calls=[];
     for (const site of sites) {
       ownerWorkspaces[site]=path.join(dir,site);
@@ -291,12 +291,12 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
     const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
     const old=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
       observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
-    const scheduledAt='2026-12-28T04:01:00.000Z';
+    const scheduledAt='2026-12-27T04:01:00.000Z';
     const dispatches=[], manualClaims=[];
     const target=mode==='VIP rejected'?'vip10':'growth10';
     const observation={code:target.toUpperCase(),run_type:target==='vip10'?'automated':'manual',
-      checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T21:02-07:00',
-      ...(target==='vip10'?{observed_at:'2026-12-28T04:02:12.123Z'}:{})};
+      checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T00:02-05:00',
+      ...(target==='vip10'?{observed_at:'2026-12-27T05:02:12.123Z'}:{})};
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
     const image=Buffer.from('offline proof');
     const descriptor=path.join(dir,target+'-2026-12-27.json');
@@ -314,11 +314,11 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
     }
     const report=await runReservedOwnerPair({
       submissionDirectory:dir,
-      ownerWorkspaces,scheduledAt,clock:()=> '2026-12-28T04:03:00.000Z',
+      ownerWorkspaces,scheduledAt,clock:()=> '2026-12-27T05:03:00.000Z',
       tokenFor:site=>site,
       checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
       fetchPublic:async url=>({url,status:200,json:async()=>mode==='newer public' && url.includes('manual=')
-        ? {...old(target),observed_at:'2026-12-28T04:02:59Z'} : old(url.includes('vip10')?'vip10':'growth10')}),
+        ? {...old(target),observed_at:'2026-12-27T05:02:59Z'} : old(url.includes('vip10')?'vip10':'growth10')}),
       apiFor:site=>async(endpoint,options)=>{
         const repository=owner+'/growth-guys-'+site+'-static';
         const prefix='repos/'+repository+'/';
@@ -370,7 +370,7 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       },
       executeReserved(site,{reservation,dateKey}) {
         calls.push(site);
-        if (site==='growth10' && mode==='wrapped denial')
+        if (site==='vip10' && mode==='wrapped denial')
           throw Error('timeout',{cause:{response:{status:403}}});
         if (site==='growth10' && mode==='transient timeout') throw Error('timeout after 403 ms');
         const identity={profileId:site,code:site.toUpperCase(),dateKey};
@@ -382,9 +382,9 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       }
     });
     const expected={
-      intact:['completed','completed'],'growth altered':['unconfirmed','completed'],
-      'VIP rejected':['completed','manual_publication_required'],'wrapped denial':['merchant_stop','merchant_stop'],
-      'transient timeout':['failed','completed']
+      intact:['completed','completed'],'growth altered':['completed','unconfirmed'],
+      'VIP rejected':['manual_publication_required','completed'],'wrapped denial':['merchant_stop','merchant_stop'],
+      'transient timeout':['completed','failed']
     };
     const outcome={'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
@@ -394,11 +394,11 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
     const sent=['VIP rejected','lost reply'].includes(mode);
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
-    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['manual_publication_required','completed']);
+    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['completed','manual_publication_required']);
     assert.equal(report.complete,mode==='intact');
-    assert.deepEqual(calls,mode==='wrapped denial'?['growth10']:sites);
+    assert.deepEqual(calls,mode==='wrapped denial'?['vip10']:sites);
     assert.deepEqual([...claims.keys()],calls);
-    if(mode==='VIP rejected') assert.equal(report.sites[1].workflow,'owner-manual-publish.yml');
+    if(mode==='VIP rejected') assert.equal(report.sites[0].workflow,'owner-manual-publish.yml');
   });
 }
 
@@ -434,7 +434,7 @@ test('a stalled GROWTH inventory blocks only GROWTH, even when its response arri
   const record=site=>({code:site.toUpperCase(),status:'accepted',record_reference:site+'-old',
     observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
   const pending=runInventoryCheckedPair({
-    scheduledAt:'2026-12-28T04:01:00Z',clock:()=> '2026-12-28T04:01:13Z',
+    scheduledAt:'2026-12-27T04:01:00Z',clock:()=> '2026-12-27T05:01:13Z',
     checkLane:(site,dateKey)=>({site,dateKey,pending:false,accepted:false,accessReady:true,hostVerified:true}),
     tokenFor:site=>site,
     fetchPublic:async(url,options)=>{
@@ -464,7 +464,7 @@ test('a stalled GROWTH inventory blocks only GROWTH, even when its response arri
   assert.deepEqual(beforeRelease,['vip10']);
   assert.deepEqual(reserved,['vip10']);
   assert.equal(signal.aborted,true);
-  assert.equal(report.sites[0].status,'skipped');
+  assert.equal(report.sites.find(lane=>lane.site==='growth10').status,'skipped');
   assert.equal(calls.length,5);
 });
 

@@ -2,37 +2,37 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PAIRED_COORDINATOR_POLICY, captureAttemptAllowed, executePairedLanes, publicationDuplicateAllowed, recoveryRoute } from '../lib/paired-coordinator.mjs';
 
-test('paired coordinator runs GROWTH10 then VIP10 and isolates a failed lane', async () => {
+test('paired coordinator runs VIP10 then GROWTH10 and isolates a failed lane', async () => {
   const seen = [];
-  const result = await executePairedLanes({ checkLane, dateKey: '2026-12-27', scheduledAt: '2026-12-28T04:01:00.000Z', executeLane: async site => {
+  const result = await executePairedLanes({ checkLane, dateKey: '2026-12-27', scheduledAt: '2026-12-27T04:01:00.000Z', executeLane: async site => {
     seen.push(site);
-    if (site === 'growth10') throw new Error('validator_failed');
+    if (site === 'vip10') throw new Error('validator_failed');
     return { accepted: true };
   }});
-  assert.deepEqual(seen, ['growth10', 'vip10']);
+  assert.deepEqual(seen, ['vip10', 'growth10']);
   assert.equal(result.sites[0].status, 'failed');
   assert.equal(result.sites[1].status, 'completed');
   assert.equal(result.complete, false);
-  assert.equal(result.timezone, 'America/Vancouver');
+  assert.equal(result.timezone, 'America/Toronto');
   assert.equal(result.sites[0].sequence, 1);
   assert.equal(result.sites[1].sequence, 2);
   assert.ok(Date.parse(result.sites[0].completedAt) >= Date.parse(result.sites[0].startedAt));
   assert.ok(Date.parse(result.sites[1].startedAt) >= Date.parse(result.sites[0].startedAt));
 });
 
-test('paired coordinator derives and validates the Vancouver business date from the schedule timestamp', async () => {
+test('paired coordinator derives and validates the Toronto business date from the schedule timestamp', async () => {
   const seen = [];
-  const result = await executePairedLanes({ checkLane, scheduledAt: '2026-12-28T04:01:00.000Z', executeLane: async (site, context) => {
+  const result = await executePairedLanes({ checkLane, scheduledAt: '2026-12-27T04:01:00.000Z', executeLane: async (site, context) => {
     seen.push([site, context.dateKey, context.timezone]);
     return { accepted: true };
   }});
   assert.equal(result.dateKey, '2026-12-27');
-  assert.deepEqual(seen, [['growth10', '2026-12-27', 'America/Vancouver'], ['vip10', '2026-12-27', 'America/Vancouver']]);
-  await assert.rejects(() => executePairedLanes({ checkLane, dateKey: '2026-12-28', scheduledAt: '2026-12-28T04:01:00.000Z', executeLane: async () => ({}) }), /paired_vancouver_date_mismatch/);
+  assert.deepEqual(seen, [['vip10', '2026-12-27', 'America/Toronto'], ['growth10', '2026-12-27', 'America/Toronto']]);
+  await assert.rejects(() => executePairedLanes({ checkLane, dateKey: '2026-12-28', scheduledAt: '2026-12-27T04:01:00.000Z', executeLane: async () => ({}) }), /paired_toronto_date_mismatch/);
 });
 
 test('paired coordinator rejects silent lane omission', async () => {
-  await assert.rejects(() => executePairedLanes({ checkLane, dateKey: '2026-12-27', now: '2026-12-27T12:00:00.000Z', sites: ['growth10'], executeLane: async () => ({}) }), /paired_lane_scope_required/);
+  await assert.rejects(() => executePairedLanes({ checkLane, dateKey: '2026-12-27', now: '2026-12-27T12:00:00.000Z', sites: ['vip10'], executeLane: async () => ({}) }), /paired_lane_scope_required/);
 });
 
 test('policy enforces seven captures and a five-minute GitHub-root escalation', () => {
@@ -55,7 +55,7 @@ test('manual route remains a separate owner-authorized path', () => {
   assert.equal(PAIRED_COORDINATOR_POLICY.fallbackRoute, 'vip-build-task-my-browser');
 });
 
-const scheduledAt = "2026-12-28T04:01:00.000Z";
+const scheduledAt = "2026-12-27T04:01:00.000Z";
 const dateKey = '2026-12-27';
 function checkLane(site, dateKey) {
   return {site, dateKey, accepted:false, pending:false, accessReady:true, hostVerified:true};
@@ -63,10 +63,10 @@ function checkLane(site, dateKey) {
 test('only eligible lanes start, in owner order even if supplied in reverse', async () => {
   for (const patch of [{pending:true},{accepted:true},{hostVerified:false},{accessReady:false},{dateKey:'2026-12-25'},{pending:undefined}]) {
     const calls=[];
-    const result=await executePairedLanes({scheduledAt,dateKey,sites:['vip10','growth10'],
-      checkLane:(site,date)=>({...checkLane(site,date),...(site==='growth10'?patch:{})}),
+    const result=await executePairedLanes({scheduledAt,dateKey,sites:['growth10','vip10'],
+      checkLane:(site,date)=>({...checkLane(site,date),...(site==='vip10'?patch:{})}),
       executeLane:async site=>{calls.push(site); return {status:'success'};}});
-    assert.deepEqual(calls,['vip10']);
+    assert.deepEqual(calls,['growth10']);
     assert.equal(result.complete,false);
     assert.equal(result.sites[0].status,'skipped');
   }
@@ -75,32 +75,32 @@ test('denial stops both lanes, including when the executor throws', async () => 
   for(const execute of [()=>{throw Error('HTTP 403');},()=>({reason:'merchant_security_or_access_challenge'})]){
     const calls=[];
     const result=await executePairedLanes({scheduledAt,dateKey,checkLane,executeLane:site=>{calls.push(site);return execute();}});
-    assert.deepEqual(calls,['growth10']);
+    assert.deepEqual(calls,['vip10']);
     assert.deepEqual(result.sites.map(l=>l.status),['merchant_stop','merchant_stop']);
   }
 });
 test('sufficient rejected evidence selects manual publication immediately', async () => {
   const rejected={rejected:true,evidenceSufficient:true};
-  const result=await executePairedLanes({scheduledAt,dateKey,checkLane,executeLane:site=>site==='growth10'?rejected:{accepted:true}});
+  const result=await executePairedLanes({scheduledAt,dateKey,checkLane,executeLane:site=>site==='vip10'?rejected:{accepted:true}});
   assert.equal(result.sites[0].workflow,'owner-manual-publish.yml');
   assert.equal(result.sites[1].status,'completed');
   assert.equal(result.complete,false);
   assert.equal(recoveryRoute({...rejected,blockedAt:100,now:100}).route,PAIRED_COORDINATOR_POLICY.manualRoute);
 });
 test('reject duplicate or invalid lane requests before execution', async () => {
-  for (const sites of [[],['vip10','vip10'],['unknown']]) await assert.rejects(executePairedLanes({scheduledAt,dateKey,sites}),/invalid_checkout_lanes/);
+  for (const sites of [[],['growth10','growth10'],['unknown']]) await assert.rejects(executePairedLanes({scheduledAt,dateKey,sites}),/invalid_checkout_lanes/);
 });
 
 test('inventory precedes checkout and a new VIP claim prevents duplicate execution', async () => {
   const calls = [];
-  const report = await executePairedLanes({ scheduledAt, now:'2026-12-28T11:03:25Z',
+  const report = await executePairedLanes({ scheduledAt, now:'2026-12-27T11:03:25Z',
     checkLane(site, date) {
       calls.push('check ' + site);
-      return {...checkLane(site,date), pending:calls.includes('run growth10')};
+      return {...checkLane(site,date), pending:calls.includes('run vip10')};
     },
     executeLane(site) {calls.push('run ' + site); return {accepted:true};}
   });
-  assert.deepEqual(calls,['check growth10','check vip10','run growth10','check vip10']);
+  assert.deepEqual(calls,['check vip10','check growth10','run vip10','check growth10']);
   assert.equal(report.dateKey,'2026-12-27');
   assert.equal(report.sites[1].status,'skipped');
   assert.equal(report.complete,false);
@@ -108,7 +108,7 @@ test('inventory precedes checkout and a new VIP claim prevents duplicate executi
 
 test('known VIP denial stops both sites before first merchant action', async () => {
   const report = await executePairedLanes({scheduledAt,
-    checkLane:(site,date)=>site==='vip10'?{accessDenied:true}:checkLane(site,date),
+    checkLane:(site,date)=>site==='growth10'?{accessDenied:true}:checkLane(site,date),
     executeLane:()=>assert.fail('merchant contact forbidden')
   });
   assert.deepEqual(report.sites.map(s=>s.status),['merchant_stop','merchant_stop']);
@@ -116,31 +116,31 @@ test('known VIP denial stops both sites before first merchant action', async () 
 
 import { runNightlyPair } from '../lib/paired-coordinator.mjs';
 const adapters = {
-  scheduledAt, clock:()=> '2026-12-28T04:04:00Z', checkLane,
+  scheduledAt, clock:()=> '2026-12-27T05:04:00Z', checkLane,
   reserveLane:site=>({site,dateKey,allowed:true,ref:'refs/heads/'+site}),
   executeReserved:site=>({accepted:true,profileId:site,code:site.toUpperCase(),dateKey,
-    observedAt:'2026-12-28T04:03:00Z',packageSha256:'a'.repeat(64)}),
+    observedAt:'2026-12-27T05:03:00Z',packageSha256:'a'.repeat(64)}),
   verifyAcceptance:()=>true
 };
 test('nightly pair requires a single 21:01 tick, exact reservations and independently checked evidence',async()=>{
-  await assert.rejects(runNightlyPair({...adapters,scheduledAt:'2026-12-28T05:01:00Z'}),/2101/);
+  await assert.rejects(runNightlyPair({...adapters,scheduledAt:'2026-12-27T05:01:00Z'}),/2101/);
   assert.equal((await runNightlyPair(adapters)).complete,true);
   for(const override of [
-    {reserveLane:()=>adapters.reserveLane('vip10')},
+    {reserveLane:()=>adapters.reserveLane('growth10')},
     {executeReserved:()=>({accepted:true})},
-    {executeReserved:site=>({...adapters.executeReserved(site),observedAt:'2026-12-28T04:00:00Z'})},
+    {executeReserved:site=>({...adapters.executeReserved(site),observedAt:'2026-12-27T05:00:00Z'})},
     {verifyAcceptance:()=>false},
   ]) assert.equal((await runNightlyPair({...adapters,...override})).complete,false);
 });
 test('check actual time before both reservation and execution and stop on denial',async()=>{
-  for(const time of ['2026-12-28T04:00:59Z','2026-12-28T04:15:00Z']){
+  for(const time of ['2026-12-27T05:00:59Z','2026-12-27T05:15:00Z']){
     const calls=[];
     await runNightlyPair({...adapters,clock:()=>time,reserveLane:site=>calls.push(site)});
     assert.deepEqual(calls,[]);
   }
   const seen=[];
   const result=await runNightlyPair({...adapters, reserveLane:site=>{seen.push(site);return {statusCode:403};}});
-  assert.deepEqual(seen,['growth10']);
+  assert.deepEqual(seen,['vip10']);
   assert.deepEqual(result.sites.map(l=>l.status),['merchant_stop','merchant_stop']);
 });
 
@@ -155,7 +155,7 @@ test('VIP proceeds while GROWTH manual publication is pending, then the pair col
     },
     async publishManual(site) {
       events.push('publish-'+site);
-      if (site==='growth10') return pending;
+      if (site==='vip10') return pending;
       throw Error('private API failure');
     }
   });
@@ -163,7 +163,7 @@ test('VIP proceeds while GROWTH manual publication is pending, then the pair col
   const beforeRelease=[...events];
   release('dispatch_requested_publication_unconfirmed');
   const report=await pair;
-  assert.deepEqual(beforeRelease,['growth10','publish-growth10','vip10','publish-vip10']);
+  assert.deepEqual(beforeRelease,['vip10','publish-vip10','growth10','publish-growth10']);
   assert.equal(report.sites[0].result.manualHandoff,'dispatch_requested_publication_unconfirmed');
   assert.equal(report.sites[1].result.manualHandoff,'claim_or_dispatch_uncertain_no_retry');
   assert.equal(report.complete,false);

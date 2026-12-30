@@ -53,18 +53,20 @@ if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^e
 const evidenceUrl = '/' + candidateFolder + '/' + candidate.original_screenshot.path;
 const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.source_excerpt.path;
 const explicitAutomated = manual && candidate.run_type === 'automated';
-const publicUTC = explicitAutomated && candidate.public_date_convention === 'UTC';
+const publicSafe = explicitAutomated && candidate.public_date_convention === 'America/Toronto';
 const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
+const publicVerificationDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(candidate.observed_at));
 const record = {
+  verification_date: publicVerificationDate,
   version: '1.1', status: 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
-  observed_at: candidate.observed_at, observed_timezone: publicUTC ? 'UTC' : independent ? 'America/Vancouver' : 'America/Toronto',
+  observed_at: candidate.observed_at, observed_timezone: 'America/Toronto',
   observed_time_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds',
   timestamp_uncertainty: candidate.timestamp_uncertainty,
-  ...(explicitAutomated ? { verification_date: publicUTC ? candidate.public_verification_date : candidate.verification_date, ...(publicUTC ? {} : { time_source: candidate.time_source }) } : {}),
+  ...(explicitAutomated ? { ...(publicSafe ? {} : { time_source: candidate.time_source }) } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
-  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicUTC ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
+  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicSafe ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
   scope: 'The discount was verified on the merchant checkout screen.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
   quantity: candidate.quantity, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
@@ -77,17 +79,15 @@ const record = {
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
-  ...(publicUTC ? {} : { source_task: candidate.source_task }),
+  ...(publicSafe ? {} : { source_task: candidate.source_task }),
   line_items: [{ name: candidate.product, quantity: candidate.quantity, ...(manual ? {} : { price_cad: candidate.subtotal }) }],
   publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);
-// B.C. remains UTC−07 after March 8, 2026; do not depend on stale hosted ICU data.
-const permanentVancouver = !publicUTC && independent && observed >= new Date('2026-03-08T10:00:00.000Z');
-const displayObserved = permanentVancouver ? new Date(observed.getTime() - 7 * 3600000) : observed;
-const displayZone = permanentVancouver ? 'UTC' : record.observed_timezone;
+const displayObserved = observed;
+const displayZone = 'America/Toronto';
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
-const time = (manual && !explicitAutomated ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
+const time = (manual && !explicitAutomated ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated ? {} : { second: '2-digit' }), timeZoneName: 'short' }).format(displayObserved);
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const amounts = [

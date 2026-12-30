@@ -5,7 +5,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
-import {vancouverDateKey} from '../tools/independent-runner/lib/supervisor-window.mjs';
+import {businessDate} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
 export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
   return async (site, reservation) => {
@@ -39,7 +39,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
         return 'evidence_unconfirmed';
       const stamp=data.run_type==='automated'?data.observed_at:data.notification_minute;
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
-          !Number.isFinite(Date.parse(stamp)) || vancouverDateKey(stamp)!==reservation.dateKey ||
+          !Number.isFinite(Date.parse(stamp)) || businessDate(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
       const imagePath=item.evidence_package.replace(/observation[.]json$/,data.image);
       const image=await api(root+'/contents/'+imagePath+'?ref='+sha);
