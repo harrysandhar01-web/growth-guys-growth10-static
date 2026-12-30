@@ -17,6 +17,10 @@ export function selectExistingPublication(root = 'public') {
     throw Error('no_matching_accepted_current_checkout');
   }
   const retained = read(`owner-records/${id}/record.json`);
+  // Copy corrections must never change observation identity or checkout amounts.
+  for (const key of ['observed_at', 'published_at', 'evidence_sha256', 'total_cad', 'discount_cad', 'subtotal_cad']) {
+    if (record[key] !== retained[key]) throw Error('current_source_differs_from_retained_record:' + key);
+  }
   assertCurrentCopyMatchesAccepted(record, retained);
   if (!/^\/evidence\/[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(record.evidence_url)
     || !/^[a-f0-9]{64}$/.test(record.evidence_sha256)) throw Error('retained_evidence_identity_missing');
