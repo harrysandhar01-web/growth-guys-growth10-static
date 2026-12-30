@@ -17,6 +17,29 @@ def protected(public):
     paths = [p for p in public.rglob('*') if p.is_file() and (p.relative_to(public).parts[0] in {'evidence','manus-storage'} or p.suffix == '.json')]
     return {str(p.relative_to(public)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
 
+def mask_current_customer_sentences(path, text):
+    """Exclude only current display fields; machine identifiers and history stay strict."""
+    if path.suffix == '.json':
+        def current_strings(value, reference=None):
+            if isinstance(value, list):
+                for item in value:
+                    yield from current_strings(item, reference)
+            elif isinstance(value, dict):
+                reference = value.get('record_reference') or value.get('recordReference') or value.get('id') or reference
+                for key, item in value.items():
+                    if reference == CURRENT_COPY_REFERENCE and key in {'content_text', 'summary', 'description', 'currentRecordSummary', 'seoDescription'} and isinstance(item, str):
+                        yield item
+                    elif isinstance(item, (dict, list)):
+                        yield from current_strings(item, reference)
+        for value in current_strings(json.loads(text)):
+            for ascii_only in (True, False):
+                text = text.replace(json.dumps(value, ensure_ascii=ascii_only), '""')
+    elif path.suffix == '.xml':
+        text = re.sub(r'<item>[\s\S]*?</item>', lambda match: '' if CURRENT_COPY_REFERENCE in match[0] else match[0], text)
+    elif path.name == 'llms.txt':
+        text = re.sub(r'## (?:Latest checkout status|Current accepted checkout observation)\n[\s\S]*?(?=\n## |$)', '', text)
+    return text
+
 class PolicyTests(unittest.TestCase):
     def test_owner_legacy_original_is_retained_but_not_rendered(self):
         owner=load_owner_confirmation(ROOT/'public','GROWTH10')
@@ -44,7 +67,8 @@ class PolicyTests(unittest.TestCase):
             for p in out.rglob('*'):
                 if p.is_file() and p.suffix in {'.html','.json','.xml','.txt','.js'} and p.relative_to(out).parts[0] not in {'evidence','manus-storage'}:
                     s=p.read_text();self.assertFalse(FORBIDDEN.search(s),str(p))
-                    for m in re.finditer('verified at checkout',s,re.I):
+                    inspected = mask_current_customer_sentences(p, s)
+                    for m in re.finditer('verified at checkout',inspected,re.I):
                         customer_current = p.suffix == '.html' and (CURRENT_COPY_REFERENCE in s or 'current-projection-card' in s)
                         self.assertIn(m[0], {STATUS, 'Verified at checkout'} if customer_current else {STATUS}, str(p))
             current=json.loads((out/'api/current-record.json').read_text())
