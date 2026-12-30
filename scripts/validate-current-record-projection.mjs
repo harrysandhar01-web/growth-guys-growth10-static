@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { assertCurrentCopyMatchesAccepted } from "./current-record-copy.mjs";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
@@ -27,7 +28,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
   const alias=dateOnlyCurrent ? record : j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
   if (!archived) throw Error("accepted_archive_record_missing");
-  for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
+  assertCurrentCopyMatchesAccepted(record, archived);
   const state=existsSync(joinFile(ownerDir,"owner-publication-state.json")) ? j("owner-publication-state.json") : {
     profile: {VIP10:"vip10",GROWTH10:"growth10"}[archived.code], latest: archived.record_reference, observedAt: archived.observed_at
   };

@@ -26,7 +26,7 @@ function mockFetch(record = source, changes = new Map()) {
     }
     const body = route === record.evidence_url ? evidence : route === '/' || route === '/growth10/' ? page(route) :
       route === '/verification-archive/' ? record.record_reference :
-      route === '/verification-feed.json' ? JSON.stringify({ items: [{ id: record.record_reference, date_published: record.observed_at }] }) :
+      route === '/verification-feed.json' ? JSON.stringify({ items: [{ id: record.record_reference, date_published: record.published_at, _observed_at: record.observed_at }] }) :
       route === '/sitemap.xml' ? '<urlset><url><loc>' + ORIGIN + record.record_url + '</loc></url></urlset>' : JSON.stringify({ ...record, status: 'Verified at Checkout' });
     return new Response(body);
   };

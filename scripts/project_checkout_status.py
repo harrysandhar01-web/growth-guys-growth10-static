@@ -14,6 +14,7 @@ import re
 import runpy
 import hashlib
 import os
+current_record_copy = runpy.run_path(str(Path(__file__).with_name('current_record_copy.py')))['current_record_copy']
 
 MARKER = re.compile(r'<!-- CHECKOUT_STATUS_START -->[\s\S]*?<!-- CHECKOUT_STATUS_END -->\n?')
 SCHEMA = re.compile(r'<script\b[^>]*id="checkout-status-schema"[^>]*>[\s\S]*?</script>')
@@ -32,9 +33,9 @@ def accepted_status(public):
     if current.get('observed_at'):
         archived = Path(public) / current['record_url'].lstrip('/') / 'record.json'
         record = json.loads(archived.read_text())
-        if current != dict(record, status=STATUS) or record.get('observation_type') != 'checkout':
+        if current_record_copy(current) != dict(current_record_copy(record), status=STATUS) or record.get('observation_type') != 'checkout':
             raise ValueError('accepted_commercial_archive_mismatch')
-        return current
+        return current_record_copy(current)
     if (set(current) != FIELDS or current.get('code') != 'GROWTH10'
             or current.get('status') != STATUS or current.get('timestamp_precision') != 'date'
             or current.get('observation_type') != 'checkout'
@@ -182,7 +183,7 @@ def date_only_runtime(value):
 
 def commercial_date(record):
     observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-    if record.get('observed_timezone') == 'America/Vancouver':
+    if record.get('public_date_convention') == 'America/Vancouver' or record.get('observed_timezone') == 'America/Vancouver':
         observed = (observed - timedelta(hours=7)) if observed >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc) else observed.astimezone(ZoneInfo('America/Vancouver'))
     return observed.date().isoformat()
 
@@ -236,7 +237,7 @@ def project(public, deployment=False):
         return sync_commercial_claims(public, current) if deployment else []
     if newer:
         archived = public / commercial_source['record_url'].lstrip('/') / 'record.json'
-        if json.loads(archived.read_text()) != commercial_source or commercial_source.get('observation_type') != 'checkout':
+        if current_record_copy(json.loads(archived.read_text())) != commercial_source or commercial_source.get('observation_type') != 'checkout':
             raise ValueError('new_commercial_archive_mismatch')
         evidence = public / commercial_source['evidence_url'].lstrip('/')
         if not evidence.is_file() or hashlib.sha256(evidence.read_bytes()).hexdigest() != commercial_source.get('evidence_sha256'):

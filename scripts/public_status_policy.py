@@ -17,6 +17,8 @@ IDENTITY = re.compile(r'(?:url|path|reference|slug|canonical|id|sha256|hash)$', 
 STATUS_KEYS = {'status', 'source_status', 'verificationLabel', 'verification_label', 'outcome', 'recordType'}
 PRIVATE = {'ownerConfirmed', 'ownerConfirmedAt', 'confirmation_date', 'owner_publication_request', 'private_capture_receipt', 'private_capture_receipt_sha256'}
 
+CURRENT_COPY_REFERENCE = json.loads(Path(__file__).with_name('current-record-copy-corrections.json').read_text())['record_reference']
+
 
 def checkout_records(public):
     approved = set()
@@ -62,6 +64,8 @@ def html(value, supported=True):
     value = re.sub(r'<section\b[^>]*id=[\"\']daily-status[\"\'][^>]*>[\s\S]*?</section>', '', value)
     value = text(value, supported)
     value = value.replace('Site maintenance — daily verification status not publicly updated.', '').replace('Site maintenance', '')
+    if CURRENT_COPY_REFERENCE in value or 'current-projection-card' in value:
+        value = value.replace('Verified at Checkout.', 'Verified at checkout.')
     return value
 
 

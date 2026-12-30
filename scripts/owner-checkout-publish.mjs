@@ -71,8 +71,8 @@ const record = {
   discount_amount: candidate.discount, discount_cad: candidate.discount, discount_percent: 10,
   shipping_cad: candidate.shipping, currency_fee_discount_cad: candidate.currency_fee_discount,
   bitcoin_adjustment_cad: manual ? candidate.bitcoin_adjustment : '0.00', observed_total: candidate.total, total_cad: candidate.total,
-  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null } : {}),
-  charge_usd: candidate.charge_usd, tax_cad: null, tax_scope: candidate.tax_scope,
+  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_adjustment_label ?? (candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null) } : {}),
+  charge_usd: candidate.charge_usd, ...(manual ? { displayed_usd: candidate.displayed_usd, displayed_usd_is_completed_charge: false } : {}), tax_cad: null, tax_scope: candidate.tax_scope,
   payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: candidate.payment_method_changed,
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
@@ -92,7 +92,7 @@ const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;'
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const amounts = [
   record.shipping_cad !== null ? 'CAD $' + record.shipping_cad + ' shipping' : null,
-  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_method || 'payment-method') + ' discount' : null,
+  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_adjustment_label || (record.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : 'Currency fee discount')) : null,
   manual && record.bitcoin_adjustment_cad !== null ? 'a separate CAD $' + record.bitcoin_adjustment_cad + ' Bitcoin discount' : null,
 ].filter(Boolean);
 const manualTotal = 'The merchant displayed ' + (record.estimated_total ? 'an estimated total of ' : 'a total of ') +
@@ -117,10 +117,10 @@ if (profile === 'vip10') {
   feed.records.push({ recordReference: id, recordUrl, checkedAt: record.observed_at, status: preview ? 'local_validation_only' : 'accepted', recordType: manual || independent ? 'Verified at checkout' : 'Automated checkout verification', productName: record.product_name, currency: 'CAD', code: cfg.code, cartSubtotal: record.subtotal_cad, discountAmount: record.discount_cad, displayedTotal: record.total_cad, shipping: record.shipping_cad, currencyFeeDiscount: record.currency_fee_discount_cad, evidenceUrl });
 } else {
   if (!Array.isArray(feed.items)) throw new Error('GROWTH10_feed_contract');
-  feed.items.unshift({ id, url: `https://${cfg.domain}${recordUrl}`, title: `${cfg.code}: 10% code discount verified ${date}`, date_published: record.observed_at, date_modified: now, content_text: offerText + ' ' + totalText + (manual ? ' Checked before payment.' : ' Confirmed before payment; no order submitted.'), paymentMethod: record.payment_method || null, currencyFeeDiscount: record.currency_fee_discount_cad ?? null, paymentAdjustmentLabel: record.payment_adjustment_label || (record.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null), bitcoinAdjustment: record.bitcoin_adjustment_cad ?? null, attachments: [{ url: `https://${cfg.domain}${evidenceUrl}`, title: 'Original checkout evidence' }] });
+  feed.items.unshift({ id, url: `https://${cfg.domain}${recordUrl}`, title: `${cfg.code}: 10% code discount verified ${date}`, date_published: record.published_at, date_modified: now, _observed_at: record.observed_at, content_text: offerText + ' ' + totalText + (manual ? ' Checked before payment.' : ' Confirmed before payment; no order submitted.'), paymentMethod: record.payment_method || null, currencyFeeDiscount: record.currency_fee_discount_cad ?? null, paymentAdjustmentLabel: record.payment_adjustment_label || (record.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null), bitcoinAdjustment: record.bitcoin_adjustment_cad ?? null, attachments: [{ url: `https://${cfg.domain}${evidenceUrl}`, title: 'Original checkout evidence' }] });
 }
 put('verification-feed.json', feed); put('api/verification-feed.json', feed);
-const item = `<item><guid>https://${cfg.domain}${recordUrl}</guid><title>${esc(cfg.code + ': 10% code discount verified ' + date)}</title><link>https://${cfg.domain}${recordUrl}</link><pubDate>${observed.toUTCString()}</pubDate><description>${esc(offerText + ' ' + totalText)}</description></item>`;
+const item = `<item><guid>https://${cfg.domain}${recordUrl}</guid><title>${esc(cfg.code + ': 10% code discount verified ' + date)}</title><link>https://${cfg.domain}${recordUrl}</link><pubDate>${new Date(record.published_at).toUTCString()}</pubDate><description>${esc(offerText + ' ' + totalText)}</description></item>`;
 put('feed.xml', read('feed.xml').replace('<channel>', '<channel>' + item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/, '<lastBuildDate>' + new Date(now).toUTCString() + '</lastBuildDate>'));
 const pages = profile === 'vip10' ? ['index.html','vip10/index.html','growth-guys-discount-code/index.html','does-vip10-work/index.html','verification-archive/index.html','verification-history/index.html','how-we-verify/index.html'] : ['index.html','growth10/index.html','discount-codes/index.html','verification-archive/index.html','verification-history/index.html','how-we-verify/index.html','growth10-offer-status-and-checkout-help/index.html','guides/growth-guys-growth10-promo-code-savings/index.html'];
 for (const file of pages) {

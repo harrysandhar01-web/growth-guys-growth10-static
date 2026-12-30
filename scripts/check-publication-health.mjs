@@ -107,7 +107,7 @@ export async function checkPublicationHealth({ source, mode = 'publication', now
   requireThat(readbacks.get('/verification-archive/').toString().includes(source.record_reference), 'live_archive_stale');
   let feed;
   try { feed = JSON.parse(readbacks.get('/verification-feed.json').toString()); } catch { fail('live_feed_invalid'); }
-  requireThat(Array.isArray(feed.items) && feed.items.some(row => row.id === source.record_reference && row.date_published === source.observed_at), 'live_feed_stale');
+  requireThat(Array.isArray(feed.items) && feed.items.some(row => row.id === source.record_reference && row.date_published === source.published_at && row._observed_at === source.observed_at), 'live_feed_stale');
   requireThat(readbacks.get('/sitemap.xml').toString().includes(ORIGIN + source.record_url), 'live_sitemap_stale');
   requireThat(hash(readbacks.get(source.evidence_url)) === source.evidence_sha256, 'live_original_evidence_hash_mismatch');
   if (historicalRecord) {

@@ -8,7 +8,8 @@ import subprocess
 import tempfile
 import unittest
 from owner_confirmation_projection import load_owner_confirmation, project_owner_confirmation
-from public_status_policy import STATUS, FORBIDDEN, apply, projection, runtime
+from public_status_policy import STATUS, FORBIDDEN, apply, projection, runtime, CURRENT_COPY_REFERENCE
+from current_record_copy import current_record_copy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,7 +44,9 @@ class PolicyTests(unittest.TestCase):
             for p in out.rglob('*'):
                 if p.is_file() and p.suffix in {'.html','.json','.xml','.txt','.js'} and p.relative_to(out).parts[0] not in {'evidence','manus-storage'}:
                     s=p.read_text();self.assertFalse(FORBIDDEN.search(s),str(p))
-                    for m in re.finditer('verified at checkout',s,re.I):self.assertEqual(m[0],STATUS,str(p))
+                    for m in re.finditer('verified at checkout',s,re.I):
+                        customer_current = p.suffix == '.html' and (CURRENT_COPY_REFERENCE in s or 'current-projection-card' in s)
+                        self.assertIn(m[0], {STATUS, 'Verified at checkout'} if customer_current else {STATUS}, str(p))
             current=json.loads((out/'api/current-record.json').read_text())
             source=json.loads((public/'api/current-record.json').read_text())
             status=json.loads((public/'checkout-status.json').read_text())
@@ -58,7 +61,7 @@ class PolicyTests(unittest.TestCase):
             for key in ('record_reference','observed_at','total_cad','discount_cad','evidence_url'):
                 self.assertEqual(commercial[key],source[key],key)
             detail=out/status['record_url'].strip('/')/'record.json'
-            self.assertEqual(json.loads(detail.read_text()),current)
+            self.assertEqual(current_record_copy(json.loads(detail.read_text())),current)
     def test_runtime_never_reintroduces_variations(self):
         self.assertIn('observationType==="checkout"',runtime('function Ia(a){return "Owner Confirmed"}'))
 

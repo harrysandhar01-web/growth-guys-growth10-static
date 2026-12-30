@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { assertCurrentCopyMatchesAccepted } from './current-record-copy.mjs';
 
 export function validateCurrentHTML(html, expected, label = 'current page') {
   const fail = message => assert.fail(`${label}:current_date_contradiction:${message}`);
@@ -79,7 +80,7 @@ export function validateDateOnlyTree(root) {
     const current=JSON.parse(read('api/current-record.json'));
     assert.deepEqual(expected,{...current,status:'Verified at Checkout'},'commercial_status_pointer_mismatch');
     assert.deepEqual(JSON.parse(read('api/checkout-status.json')),expected,'commercial_status_alias_mismatch');
-    assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),current,'commercial_archive_mismatch');
+    assertCurrentCopyMatchesAccepted(current, JSON.parse(read(expected.record_url.slice(1)+'record.json')));
     const llms=read('llms.txt');
     const latest=llms.match(/## Latest checkout status\n([\s\S]*?)(?=\n## |$)/)?.[1];
     assert.ok(latest?.includes(expected.record_reference)&&latest.includes(expected.observed_at),'commercial_latest_status_missing');
