@@ -3,7 +3,7 @@
   "profileId": "growth10",
   "code": "GROWTH10",
   "canonicalOrigin": "https://growthguysgrowth10.ca",
-  "generatedAt": "2026-12-30T10:45:49.484Z",
+  "generatedAt": "2026-12-31T07:57:09.748Z",
   "source": "canonical_public_html_snapshot",
   "eventKey": "growth10-checkout-20261230102554-52733623027",
   "staticRoutes": {
@@ -249,12 +249,14 @@
     "/owner-records/growth10-checkout-20261227053218-52069618961/": "/owner-records/growth10-checkout-20261227053218-52069618961/index.html",
     "/owner-records/growth10-checkout-20261229070549-52470249240/": "/owner-records/growth10-checkout-20261229070549-52470249240/index.html",
     "/owner-records/growth10-checkout-20261230042911-52679596440/": "/owner-records/growth10-checkout-20261230042911-52679596440/index.html",
-    "/owner-records/growth10-checkout-20261230102554-52733623027/": "/owner-records/growth10-checkout-20261230102554-52733623027/index.html"
+    "/owner-records/growth10-checkout-20261230102554-52733623027/": "/owner-records/growth10-checkout-20261230102554-52733623027/index.html",
+    "/owner-updates/": "/owner-updates/index.html",
+    "/owner-updates/owner-52927270650/": "/owner-updates/owner-52927270650/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-12-20T10:10:50.033Z",
-    "publicRouteCount": 233,
+    "publicRouteCount": 235,
     "publicAssetCount": 34,
     "currentRecordReference": "growth10-checkout-date-20261220",
     "sourceOrigin": "https://growthguysgrowth10.ca",
