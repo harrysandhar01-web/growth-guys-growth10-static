@@ -217,7 +217,17 @@ if (explicitLineItems) {
 const bitcoinAdjustment=(process.env.BITCOIN_ADJUSTMENT || "").trim();
 if (bitcoinAdjustment) record.bitcoin_adjustment_cad=dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"));
 else delete record.bitcoin_adjustment_cad;
-if (mode !== "correction" || mode === "republish") {
+if (candidatePackage && mode === "new") {
+  if ((shipping !== null && dollars(shipping) !== candidatePackage.shipping) ||
+      (process.env.PAYMENT_ADJUSTMENT && process.env.PAYMENT_ADJUSTMENT !== candidatePackage.currency_fee_discount) ||
+      String(candidatePackage.payment_method_changed) !== process.env.PAYMENT_METHOD_CHANGED)
+    throw Error("owner_payment_facts_do_not_match_validated_candidate");
+  record.bitcoin_adjustment_cad = candidatePackage.bitcoin_adjustment;
+  record.payment_adjustment_label = candidatePackage.payment_method === "Interac e-Transfer"
+    ? "Interac e-Transfer discount" : "Currency fee discount";
+  record.charge_usd = candidatePackage.charge_usd;
+  record.displayed_usd = candidatePackage.charge_usd;
+} else if (mode !== "correction") {
   if (shipping === null) delete record.shipping_cad;
   const paymentAdjustment=(process.env.PAYMENT_ADJUSTMENT || "").trim();
   if (paymentAdjustment) record.currency_fee_discount_cad=dollars(toCents(paymentAdjustment,"payment_adjustment"));
@@ -261,7 +271,9 @@ if (profile==="vip10"){
   feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:mode==="correction"?"Verified at checkout correction":"Documented cart result",productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),cartSubtotal:dollars(subtotal),evidenceUrl:evidence});
 }else{
   if(!Array.isArray(feed.items)) throw Error("growth10_feed_schema_changed");
-  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:record.published_at,_observed_at:record.observed_at,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
+  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:record.published_at,_observed_at:record.observed_at,date_modified:now,
+    paymentMethod:record.payment_method ?? null, currencyFeeDiscount:record.currency_fee_discount_cad ?? null,
+    paymentAdjustmentLabel:record.payment_adjustment_label ?? null, content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
 }
 put("verification-feed.json",feed);
 put("api/verification-feed.json",feed);

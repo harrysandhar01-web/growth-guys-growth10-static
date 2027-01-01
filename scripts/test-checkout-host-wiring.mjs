@@ -615,6 +615,10 @@ test('January owner projection keeps original UTC, archive and publication ident
   const archived=read('owner-records/'+id+'/record.json');
   const projected=currentRecordCopy(archived);
   assert.equal(projected.verification_date,'2027-01-01');
+  assert.equal(projected.shipping_cad,'20.00');
+  assert.equal(projected.payment_method,'Interac e-Transfer');
+  assert.equal(projected.currency_fee_discount_cad,'2.70');
+  assert.equal(projected.payment_adjustment_label,'Interac e-Transfer discount');
   assert.equal(projected.observed_at,'2027-01-01T12:05:55.451Z');
   assert.equal(projected.published_at,'2027-01-01T13:34:57.060Z');
   assert.throws(()=>currentRecordCopy({...archived,observed_at:'2027-01-01T11:48:16.194Z'}),/binding_mismatch/);
