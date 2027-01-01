@@ -277,7 +277,7 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-for (const mode of ['intact','growth altered','VIP rejected','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -290,7 +290,10 @@ for (const mode of ['intact','growth altered','VIP rejected','payment changed','
     const sha=site=>(site==='growth10'?'a':'b').repeat(40);
     const file=data=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(data)).toString('base64')});
     const old=site=>({code:site.toUpperCase(),record_reference:site+'-old',status:'accepted',
-      observed_at:'2026-12-27T04:02:00.000Z',published_at:'2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
+      observed_at:site==='growth10' && calls.includes(site) && mode.startsWith('exact ')
+        ? '2026-12-27T05:02:12.123Z' : '2026-12-27T04:02:00.000Z',
+      published_at:site==='growth10' && calls.includes(site) && mode.startsWith('exact ')
+        ? '2026-12-27T05:02:15.000Z' : '2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
     const scheduledAt='2026-12-27T04:01:00.000Z';
     const dispatches=[], manualClaims=[];
     const target=mode==='VIP rejected'?'vip10':'growth10';
@@ -299,6 +302,12 @@ for (const mode of ['intact','growth altered','VIP rejected','payment changed','
       ...(target==='vip10'?{observed_at:'2026-12-27T05:02:12.123Z'}:{})};
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
     const image=Buffer.from('offline proof');
+    if(mode.startsWith('exact ')) Object.assign(observation,{
+      observed_at:({'exact newer':'2026-12-27T05:02:12.124Z','exact older':'2026-12-27T05:02:12.122Z',
+        'exact mismatch':'2026-12-27T05:01:59.999Z','exact previous day':'2026-12-27T04:59:59.999Z'})[mode],
+      date_convention:'America/Toronto',verification_date:'2026-12-27',
+      source_image_sha256:createHash('sha256').update(image).digest('hex')
+    });
     const descriptor=path.join(dir,target+'-2026-12-27.json');
     const item={...inputs,site:target,dateKey:'2026-12-27',ownerRevision:sha(target),stagedRevision:sha(target),
       repository:mode==='wrong repository'?'other':owner+'/growth-guys-'+target+'-static',
@@ -388,14 +397,16 @@ for (const mode of ['intact','growth altered','VIP rejected','payment changed','
       'VIP rejected':['manual_publication_required','completed'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['completed','failed']
     };
-    const outcome={'payment changed':'dispatch_requested_publication_unconfirmed',
+    const outcome={'exact newer':'dispatch_requested_publication_unconfirmed','exact older':'existing_or_newer_record',
+      'exact mismatch':'wrong_observation_window','exact previous day':'wrong_observation_window',
+      'payment changed':'dispatch_requested_publication_unconfirmed',
       'missing payment fact':'payment_change_fact_required','invalid payment fact':'payment_change_fact_required',
       'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['VIP rejected','lost reply','payment changed'].includes(mode);
+    const sent=['VIP rejected','lost reply','payment changed','exact newer'].includes(mode);
     if (target==='growth10') inputs.payment_method_changed=mode==='payment changed';
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);

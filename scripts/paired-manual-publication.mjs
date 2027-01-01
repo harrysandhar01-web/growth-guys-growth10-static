@@ -44,7 +44,19 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !['automated','manual','checkout'].includes(item.runType) ||
           (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
         return 'evidence_unconfirmed';
-      const stamp=data.run_type==='automated'?data.observed_at:data.notification_minute;
+      // Match the owner's exact manual reader. Rounding to the notification
+      // minute can hide a newer observation or credit the wrong Toronto day.
+      const exactManual=data.run_type==='manual' && Object.hasOwn(data,'observed_at');
+      const stamp=data.run_type==='automated'||exactManual?data.observed_at:data.notification_minute;
+      if (exactManual) {
+        const minute=Date.parse(data.notification_minute);
+        const observed=Date.parse(stamp);
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(data.notification_minute) ||
+            !Number.isFinite(observed) || new Date(observed).toISOString()!==stamp ||
+            !(observed>=minute && observed-minute<60000) ||
+            data.date_convention!=='America/Toronto' || data.verification_date!==reservation.dateKey ||
+            data.source_image_sha256!==item.imageSha256) return 'wrong_observation_window';
+      }
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || businessDate(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
