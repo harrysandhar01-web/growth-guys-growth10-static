@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
-import { readManualCheckout, readLaptopCheckout, isLaptopCandidate } from './read-manual-checkout.mjs';
+import { readManualCheckout, readLaptopCheckout, isLaptopPublication } from './read-manual-checkout.mjs';
 import { verifyAutomatedSource } from './verify-automated-source.mjs';
 
 const configs = { vip10: { code: 'VIP10', domain: 'growthguysvip10.ca', route: 'vip10' }, growth10: { code: 'GROWTH10', domain: 'growthguysgrowth10.ca', route: 'growth10' } };
@@ -27,9 +27,7 @@ if (preview) {
 }
 const packageInput = process.env.EVIDENCE_PACKAGE;
 const previous = JSON.parse(fs.readFileSync('public/api/current-record.json', 'utf8'));
-const laptop = profile === 'growth10' && isLaptopCandidate(packageInput) && !automatedSource &&
-  process.env.PUBLICATION_MODE === 'new' && process.env.OBSERVATION_SCOPE === 'checkout-payment-screen' &&
-  process.env.GITHUB_WORKFLOW_REF === 'harrysandhar01-web/growth-guys-growth10-static/.github/workflows/owner-manual-publish-exact.yml@refs/heads/main';
+const laptop = isLaptopPublication(packageInput, process.env);
 const manual = laptop || packageInput?.startsWith('operations/manual-checkout/');
 const validation = manual ? null : validateCheckoutPackage(packageInput, profile);
 const candidate = laptop ? readLaptopCheckout(packageInput, process.env, previous) : manual

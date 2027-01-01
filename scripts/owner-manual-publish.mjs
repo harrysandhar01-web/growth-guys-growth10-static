@@ -37,11 +37,9 @@ if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
-if (profile === 'growth10' && mode === 'new' && scope === 'checkout-payment-screen' &&
-    packageInput.startsWith('evidence/') && process.env.GITHUB_WORKFLOW_REF ===
-    'harrysandhar01-web/growth-guys-growth10-static/.github/workflows/owner-manual-publish-exact.yml@refs/heads/main') {
-  const { isLaptopCandidate } = await import('./read-manual-checkout.mjs');
-  if (isLaptopCandidate(packageInput)) {
+if (packageInput.startsWith('evidence/')) {
+  const { isLaptopPublication } = await import('./read-manual-checkout.mjs');
+  if (isLaptopPublication(packageInput, process.env)) {
     await import('./owner-checkout-publish.mjs');
     process.exit(0);
   }

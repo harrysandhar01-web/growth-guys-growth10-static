@@ -548,7 +548,7 @@ test('expired paired inventory cancels a CLI read and prevents a delayed retry',
   assert.equal(launches,1);
 });
 
-import {readLaptopCheckout} from './read-manual-checkout.mjs';
+import {readLaptopCheckout,isLaptopPublication} from './read-manual-checkout.mjs';
 test('exact laptop candidate preserves displayed checkout facts and rejects conflicting owner inputs', t=>{
   const file='evidence/2027-01-01-growth10-laptop-checkout/growth10-candidate-package.json';
   const inputs={EVIDENCE_URL:'/evidence/2027-01-01-growth10-bpc157/checkout.webp',
@@ -566,7 +566,16 @@ test('exact laptop candidate preserves displayed checkout facts and rejects conf
   }
   process.chdir(root);
   const read=(overrides={},prior=previous)=>readLaptopCheckout(file,{...inputs,...overrides},prior,new Date('2027-01-01T12:00:00Z'));
+  const standard={EVIDENCE_URL:inputs.EVIDENCE_URL,PAYMENT_METHOD_CHANGED:'false',
+    GITHUB_WORKFLOW_REF:'harrysandhar01-web/growth-guys-growth10-static/.github/workflows/owner-manual-publish.yml@refs/heads/main'};
+  const standardRead=fields=>readLaptopCheckout(file,{...standard,...fields},previous,new Date('2027-01-01T12:00:00Z'));
   const result=read();
+  assert.deepEqual(standardRead({}),result);
+  assert.deepEqual(standardRead({OBSERVED_AT:'',QUANTITY:'1',DISPLAYED_SHIPPING:'20.00',PAYMENT_ADJUSTMENT:'2.70'}),result);
+  for(const change of [{QUANTITY:'2'},{DISPLAYED_SHIPPING:'0.00'},{PAYMENT_ADJUSTMENT:'3.00'},
+    {PAYMENT_ADJUSTMENT_LABEL:'Bitcoin'},{PAYMENT_METHOD_CHANGED:'true'},{OBSERVED_AT:'2027-01-01'},
+    {DISPLAYED_TOTAL:'27.00'},{GITHUB_WORKFLOW_REF:standard.GITHUB_WORKFLOW_REF.replace('main','feature')}])
+    assert.throws(()=>standardRead(change),/laptop_checkout_evidence_mismatch/);
   assert.equal(result.run_type,'automated');
   assert.equal(result.observed_at,inputs.OBSERVED_AT);
   assert.equal(result.total,'44.30');
@@ -579,4 +588,18 @@ test('exact laptop candidate preserves displayed checkout facts and rejects conf
   assert.throws(()=>read({},{...previous,observed_at:'2027-01-01T11:55:00Z'}),/advance/);
   fs.appendFileSync(image,'changed');
   assert.throws(()=>read(),/laptop_checkout_evidence_mismatch/);
+});
+
+test('laptop publication requires a main owner checkout dispatch on either supported route',()=>{
+  const file='evidence/example/growth10-candidate-package.json';
+  for(const suffix of ['','-exact']){
+    const env={SITE_PROFILE:'growth10',PUBLICATION_MODE:'new',OBSERVATION_SCOPE:'checkout-payment-screen',
+      GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_WORKFLOW_REF:
+        'harrysandhar01-web/growth-guys-growth10-static/.github/workflows/owner-manual-publish'+suffix+'.yml@refs/heads/main'};
+    assert.equal(isLaptopPublication(file,env),true);
+    for(const change of [{SITE_PROFILE:'vip10'},{PUBLICATION_MODE:'correction'},{OBSERVATION_SCOPE:'cart-only'},
+      {GITHUB_EVENT_NAME:'push'},{AUTOMATED_CHECKOUT_SOURCE:'true'},
+      {GITHUB_WORKFLOW_REF:env.GITHUB_WORKFLOW_REF.replace('main','feature')}])
+      assert.equal(isLaptopPublication(file,{...env,...change}),false);
+  }
 });
