@@ -18,6 +18,13 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
           !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(item.evidence_package) ||
           !/^[a-f0-9]{64}$/.test(item.observationSha256)) return 'submission_unconfirmed';
+      // GROWTH10 publishes this fact verbatim. Never let the workflow
+      // default an unknown observation to "no payment method changed".
+      const payment = {};
+      if (site==='growth10') {
+        if (typeof item.paymentMethodChanged!=='boolean') return 'payment_change_fact_required';
+        payment.payment_method_changed=item.paymentMethodChanged;
+      }
       const api=apiFor(await tokenFor(site));
       if ((await api('user')).login!==OWNER) return 'owner_identity_unconfirmed';
       const root='repos/'+repository;
@@ -70,7 +77,7 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
       if(receipt?.ref!==ref||receipt.object?.sha!==sha||await main()!==sha) return 'claim_unconfirmed';
       await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
-        ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
+        ref:'main',inputs:{...payment,mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
       }});
       return 'dispatch_requested_publication_unconfirmed';

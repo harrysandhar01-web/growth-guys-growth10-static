@@ -277,7 +277,7 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['intact','growth altered','VIP rejected','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -306,6 +306,8 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       runType:mode==='wrong source'?'automated':observation.run_type,
       imageSha256:createHash('sha256').update(image).digest('hex'),
       observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
+    if (target==='growth10' && mode!=='missing payment fact')
+      item.paymentMethodChanged=mode==='invalid payment fact'?'false':mode==='payment changed';
     fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
     if(mode==='unsafe permissions') fs.chmodSync(descriptor,0o644);
     if(mode==='linked submission') {
@@ -386,12 +388,15 @@ for (const mode of ['intact','growth altered','VIP rejected','lost reply','wrong
       'VIP rejected':['manual_publication_required','completed'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['completed','failed']
     };
-    const outcome={'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
+    const outcome={'payment changed':'dispatch_requested_publication_unconfirmed',
+      'missing payment fact':'payment_change_fact_required','invalid payment fact':'payment_change_fact_required',
+      'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['VIP rejected','lost reply'].includes(mode);
+    const sent=['VIP rejected','lost reply','payment changed'].includes(mode);
+    if (target==='growth10') inputs.payment_method_changed=mode==='payment changed';
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     assert.deepEqual(manualClaims,sent||mode==='duplicate claim'?[{ref:'refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication',sha:sha(target)}]:[]);
     assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['completed','manual_publication_required']);
