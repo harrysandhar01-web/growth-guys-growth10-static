@@ -1,3 +1,4 @@
+import {retainedCaptureVerifier} from './paired-evidence-reader.mjs';
 import {inspectOriginalPng} from '../tools/independent-runner/lib/screenshot-image.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,8 @@ import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {businessDate} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
-export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
+export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
+  const verifyRetainedCapture=ownerWorkspaces ? retainedCaptureVerifier(ownerWorkspaces) : null;
   return async (site, reservation) => {
     let claimed=false;
     try {
@@ -95,6 +97,10 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
             screenshot.toString('latin1',8,15)!=='WEBPVP8') return 'image_unconfirmed';
       } else if(screenshot.length<5 || screenshot.subarray(0,3).toString('hex')!=='ffd8ff' ||
           screenshot.subarray(-2).toString('hex')!=='ffd9') return 'image_unconfirmed';
+      if(automated){
+        try { verifyRetainedCapture(site,reservation,item,stamp,screenshot); }
+        catch { return 'original_capture_unconfirmed'; }
+      }
       async function readCurrent(phase) {
         const url=new URL('/api/current-record.json',origin);
         url.searchParams.set('manual',Date.now()+'-'+phase);

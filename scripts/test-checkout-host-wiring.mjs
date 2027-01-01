@@ -278,7 +278,7 @@ function writePairFixture(roots,site,reservation) {
 }
 
 import {testPng} from '../tools/independent-runner/test/fixtures/screenshot-png.mjs';
-for (const mode of ['not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -303,7 +303,9 @@ for (const mode of ['not image','truncated PNG','VIP wrong date','VIP wrong minu
       ...(target==='vip10'?{observed_at:'2026-12-27T05:02:12.123Z'}:{})};
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
     const image=mode==='not image'?Buffer.from('offline proof'):mode==='truncated PNG'?testPng().subarray(0,55):testPng();
-    if(target==='vip10'){
+    if(target==='vip10'||mode.startsWith('automated ')){
+      observation.run_type='automated';
+      observation.observed_at='2026-12-27T05:02:12.123Z';
       Object.assign(observation,{
         notification_minute:mode==='VIP wrong minute'?'2026-12-27T05:01Z':'2026-12-27T05:02Z',
         verification_date:mode==='VIP wrong date'?'2026-12-26':'2026-12-27',
@@ -329,6 +331,24 @@ for (const mode of ['not image','truncated PNG','VIP wrong date','VIP wrong minu
       observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
     if (target==='growth10' && mode!=='missing payment fact')
       item.paymentMethodChanged=mode==='invalid payment fact'?'false':mode==='payment changed';
+    if(observation.run_type==='automated'){
+      const root=path.join(ownerWorkspaces[target],'private-results',target,'42');
+      fs.mkdirSync(root,{recursive:true});
+      const observedAt=mode==='VIP retimed'?'2026-12-27T05:02:12.124Z':observation.observed_at;
+      const common={schemaVersion:2,profileId:target,code:observation.code,dateKey:item.dateKey,observedAt,
+        checkoutVerified:true,handoffEligible:true};
+      const pkg={...common,fixture:mode==='VIP fixture',observationType:'checkout',
+        payment_method_changed:mode==='automated payment mismatch',
+        provenance:{source:'browser-runner',githubActions:true,fixture:false,repository:item.repository,
+          workflow:policy.workflowPath,runId:'42',runAttempt:'1',sourceRevision:mode==='VIP wrong revision'?'c'.repeat(40):item.ownerRevision},
+        evidence:{kind:'original-screenshot',path:'checkout-1.png',transformed:false,capturedAt:observedAt,sha256:item.imageSha256}};
+      item.sourceRunId='42';
+      item.packageSha256=createHash('sha256').update(JSON.stringify(pkg)).digest('hex');
+      fs.writeFileSync(path.join(root,'runner-receipt.json'),JSON.stringify({...common,status:'handoff_ready',
+        accepted:false,publicationEligible:false,noOrderOrPayment:true,packageSha256:item.packageSha256}));
+      if(mode!=='VIP missing package') fs.writeFileSync(path.join(root,'checkout-package.json'),JSON.stringify(pkg));
+      fs.writeFileSync(path.join(root,'checkout-1.png'),mode==='VIP original changed'?Buffer.from('changed'):image);
+    }
     fs.writeFileSync(descriptor,JSON.stringify(item),{mode:0o600});
     if(mode==='unsafe permissions') fs.chmodSync(descriptor,0o644);
     if(mode==='linked submission') {
@@ -424,8 +444,10 @@ for (const mode of ['not image','truncated PNG','VIP wrong date','VIP wrong minu
       'job after claim':'reserved_owner_checkout_or_publication_pending_no_dispatch',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
       'changed package':'submission_changed','wrong source':'evidence_unconfirmed','newer public':'existing_or_newer_record'};
+    if(['VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch'].includes(mode))
+      outcome[mode]='original_capture_unconfirmed';
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['VIP rejected','lost reply','payment changed','exact newer'].includes(mode);
+    const sent=['automated growth','VIP rejected','lost reply','payment changed','exact newer'].includes(mode);
     if (target==='growth10') inputs.payment_method_changed=mode==='payment changed';
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     const ref='refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication';

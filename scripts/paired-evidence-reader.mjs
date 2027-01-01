@@ -10,7 +10,7 @@ function requireMatch(condition) {
 
 // Only consume private workspaces populated by retrieve-automated-acceptance.
 // No paths, receipts or credentials come from the executor's result.
-export function ownerEvidenceReader(workspaces) {
+function workspaceReader(workspaces) {
   const roots = Object.fromEntries(Object.keys(SITES).map(site => {
     const root = workspaces?.[site];
     requireMatch(typeof root === 'string' && path.isAbsolute(root));
@@ -38,6 +38,46 @@ export function ownerEvidenceReader(workspaces) {
         return bytes;
       } finally { fs.closeSync(fd); }
     };
+    return read;
+  };
+}
+
+// Read only the runner export in the trusted owner's workspace. Never take
+// a filesystem path from the staged observation or the checkout executor.
+export function retainedCaptureVerifier(workspaces) {
+  const reader=workspaceReader(workspaces);
+  return function verifyRetainedCapture(site,reservation,item,stamp,screenshot) {
+    const read=reader(site,reservation);
+    requireMatch(typeof item.sourceRunId==='string' && /^[1-9][0-9]{0,19}$/.test(item.sourceRunId));
+    const dir='private-results/'+site+'/'+item.sourceRunId+'/';
+    const bytes=read(dir+'checkout-package.json');
+    const receipt=JSON.parse(read(dir+'runner-receipt.json'));
+    requireMatch(hash(bytes)===item.packageSha256 && receipt.packageSha256===item.packageSha256 &&
+      receipt.status==='handoff_ready' && receipt.accepted===false &&
+      receipt.publicationEligible===false && receipt.noOrderOrPayment===true);
+    const pkg=JSON.parse(bytes);
+    for(const record of [receipt,pkg]){
+      requireMatch(record.schemaVersion===2 && record.profileId===site && record.code===SITES[site].code &&
+        record.dateKey===reservation.dateKey && record.observedAt===stamp &&
+        record.checkoutVerified===true && record.handoffEligible===true);
+    }
+    const {provenance:p,evidence:e}=pkg;
+    requireMatch(pkg.fixture===false && pkg.observationType==='checkout' &&
+      p.source==='browser-runner' && p.githubActions===true && p.fixture===false &&
+      p.repository===SITES[site].repository && p.workflow==='.github/workflows/automated-checkout-accept.yml' &&
+      p.sourceRevision===reservation.ownerRevision && p.runId===item.sourceRunId &&
+      /^[1-9][0-9]*$/.test(p.runAttempt));
+    if(site==='growth10') requireMatch(pkg.payment_method_changed===item.paymentMethodChanged);
+    requireMatch(e.kind==='original-screenshot' && e.transformed===false && e.capturedAt===stamp &&
+      e.sha256===item.imageSha256 && /^checkout-[1-7][.]png$/.test(e.path) &&
+      read(dir+e.path,10485760).equals(screenshot));
+  };
+}
+
+export function ownerEvidenceReader(workspaces) {
+  const reader=workspaceReader(workspaces);
+  return (site,reservation)=>{
+    const read=reader(site,reservation);
     const sourceBytes = read('operations/automated-source.json');
     const source = JSON.parse(sourceBytes);
     const receipt = JSON.parse(read('operations/accepted-checkout.json'));
