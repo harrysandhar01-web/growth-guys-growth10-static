@@ -277,7 +277,8 @@ function writePairFixture(roots,site,reservation) {
     return {write,source,receipt,capture,image,excerpt,evidence_package,pkg,official_validation_receipt,official};
 }
 
-for (const mode of ['intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+import {testPng} from '../tools/independent-runner/test/fixtures/screenshot-png.mjs';
+for (const mode of ['not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -296,12 +297,23 @@ for (const mode of ['intact','growth altered','VIP rejected','exact newer','exac
         ? '2026-12-27T05:02:15.000Z' : '2026-12-27T04:03:00.000Z',evidence_url:'/old.png'});
     const scheduledAt='2026-12-27T04:01:00.000Z';
     const dispatches=[], manualClaims=[];
-    const target=mode==='VIP rejected'?'vip10':'growth10';
+    const target=mode.startsWith('VIP ')?'vip10':'growth10';
     const observation={code:target.toUpperCase(),run_type:target==='vip10'?'automated':'manual',
       checkout_code_applied:true,public_safe_image:true,image:'proof.png',notification_minute:'2026-12-27T00:02-05:00',
       ...(target==='vip10'?{observed_at:'2026-12-27T05:02:12.123Z'}:{})};
     const inputs={owner_confirmed:true,owner_reason:'Retained checkout',evidence_package:'operations/manual-checkout/test/observation.json'};
-    const image=Buffer.from('offline proof');
+    const image=mode==='not image'?Buffer.from('offline proof'):mode==='truncated PNG'?testPng().subarray(0,55):testPng();
+    if(target==='vip10'){
+      Object.assign(observation,{
+        notification_minute:mode==='VIP wrong minute'?'2026-12-27T05:01Z':'2026-12-27T05:02Z',
+        verification_date:mode==='VIP wrong date'?'2026-12-26':'2026-12-27',
+        date_convention:'America/Toronto',public_safe_provenance:true,
+        public_date_convention:'America/Toronto',public_verification_date:'2026-12-27',
+        source_image_sha256:createHash('sha256').update(image).digest('hex')
+      });
+      if(mode==='VIP non UTC') observation.observed_at='2026-12-27T00:02:12.123-05:00';
+      if(mode==='VIP missing hash') delete observation.source_image_sha256;
+    }
     if(mode.startsWith('exact ')) Object.assign(observation,{
       observed_at:({'exact newer':'2026-12-27T05:02:12.124Z','exact older':'2026-12-27T05:02:12.122Z',
         'exact mismatch':'2026-12-27T05:01:59.999Z','exact previous day':'2026-12-27T04:59:59.999Z'})[mode],
@@ -397,7 +409,11 @@ for (const mode of ['intact','growth altered','VIP rejected','exact newer','exac
       'VIP rejected':['manual_publication_required','completed'],'wrapped denial':['merchant_stop','merchant_stop'],
       'transient timeout':['completed','failed']
     };
-    const outcome={'exact newer':'dispatch_requested_publication_unconfirmed','exact older':'existing_or_newer_record',
+    const outcome={
+      'not image':'image_unconfirmed','truncated PNG':'image_unconfirmed',
+      'VIP wrong date':'wrong_observation_window','VIP wrong minute':'wrong_observation_window',
+      'VIP non UTC':'wrong_observation_window','VIP missing hash':'wrong_observation_window',
+      'exact newer':'dispatch_requested_publication_unconfirmed','exact older':'existing_or_newer_record',
       'exact mismatch':'wrong_observation_window','exact previous day':'wrong_observation_window',
       'payment changed':'dispatch_requested_publication_unconfirmed',
       'missing payment fact':'payment_change_fact_required','invalid payment fact':'payment_change_fact_required',
@@ -418,7 +434,7 @@ for (const mode of ['intact','growth altered','VIP rejected','exact newer','exac
       expectedClaims.push({ref,sha:sha(target)},{ref:ref+'-'+item.imageSha256,sha:sha(target)});
     } else if(mode==='duplicate claim') expectedClaims.push({ref,sha:sha(target)});
     assert.deepEqual(manualClaims,expectedClaims);
-    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??['completed','manual_publication_required']);
+    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??sites.map(site=>site===target?'manual_publication_required':'completed'));
     assert.equal(report.complete,mode==='intact');
     assert.deepEqual(calls,mode==='wrapped denial'?['vip10']:sites);
     assert.deepEqual([...claims.keys()],calls);

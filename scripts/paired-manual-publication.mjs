@@ -1,3 +1,4 @@
+import {inspectOriginalPng} from '../tools/independent-runner/lib/screenshot-image.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
@@ -48,7 +49,8 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       // minute can hide a newer observation or credit the wrong Toronto day.
       const exactManual=data.run_type==='manual' && Object.hasOwn(data,'observed_at');
       const stamp=data.run_type==='automated'||exactManual?data.observed_at:data.notification_minute;
-      if (exactManual) {
+      const automated=data.run_type==='automated';
+      if (automated||exactManual) {
         const minute=Date.parse(data.notification_minute);
         const observed=Date.parse(stamp);
         if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(data.notification_minute) ||
@@ -57,6 +59,10 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
             data.date_convention!=='America/Toronto' || data.verification_date!==reservation.dateKey ||
             data.source_image_sha256!==item.imageSha256) return 'wrong_observation_window';
       }
+      if (automated && data.public_safe_provenance===true &&
+          (data.notification_minute!==stamp.slice(0,16)+'Z' ||
+           data.public_date_convention!=='America/Toronto' ||
+           data.public_verification_date!==reservation.dateKey)) return 'wrong_observation_window';
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || businessDate(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
@@ -72,6 +78,23 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
+      // A matching descriptor digest alone cannot establish that the bytes
+      // contain an image. Check the original without rewriting its contents.
+      const extension=path.extname(data.image).toLowerCase();
+      if(extension==='.png'){
+        try { inspectOriginalPng(screenshot); }
+        catch (error) {
+          // The browser decoder covers RGB/RGBA. Preserve other manual PNG
+          // variants for the owner reader only when the file has an end chunk.
+          if(automated || error.message!=='screenshot_format_unsupported' ||
+              screenshot.subarray(-12).toString('hex')!=='0000000049454e44ae426082') return 'image_unconfirmed';
+        }
+      } else if(extension==='.webp'){
+        if(screenshot.length<20 || screenshot.toString('latin1',0,4)!=='RIFF' ||
+            screenshot.readUInt32LE(4)!==screenshot.length-8 ||
+            screenshot.toString('latin1',8,15)!=='WEBPVP8') return 'image_unconfirmed';
+      } else if(screenshot.length<5 || screenshot.subarray(0,3).toString('hex')!=='ffd8ff' ||
+          screenshot.subarray(-2).toString('hex')!=='ffd9') return 'image_unconfirmed';
       async function readCurrent(phase) {
         const url=new URL('/api/current-record.json',origin);
         url.searchParams.set('manual',Date.now()+'-'+phase);
