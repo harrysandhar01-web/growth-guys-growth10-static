@@ -6,6 +6,20 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20270101120555-53145809776",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/",
+      "title": "GROWTH10 verified checkout record",
+      "date_published": "2027-01-01T12:05:55.451Z",
+      "date_modified": "2027-01-01T13:34:57.060Z",
+      "content_text": "BPC-157 5 mg: GROWTH10 reduced a CAD 30.00 cart by CAD 3.00 to CAD 44.30; Bitcoin discount shown CAD 0.00. No payment method was selected or changed during the observation. No purchase was made.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+          "title": "Documented original evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261230102554-52733623027",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230102554-52733623027/",
       "title": "GROWTH10: 10% code discount verified December 30, 2026",

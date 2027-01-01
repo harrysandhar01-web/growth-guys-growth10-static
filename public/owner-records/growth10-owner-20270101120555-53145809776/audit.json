@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "mode": "new",
+  "recordReference": "growth10-owner-20270101120555-53145809776",
+  "sourceRecordReference": "growth10-checkout-20261230102554-52733623027",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-30T10:25:54.361Z",
+  "observedAt": "2027-01-01T12:05:55.451Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the fresh January 1 connected-laptop GROWTH10 checkout observation after immediate recovery.",
+  "originalEvidence": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+  "publishedByRun": "53145809776",
+  "submittedAt": "2027-01-01T13:34:57.060Z"
+}
