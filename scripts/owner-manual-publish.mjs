@@ -1,3 +1,4 @@
+import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from "node:fs";
 import path from "node:path";
 import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
@@ -177,6 +178,12 @@ if (mode === "correction") {
 if (mode === "new") delete record.evidence_sha256;
 if (candidatePackage) {
   if (candidateReceipt.observed_at !== observedAt || candidateReceipt.product !== product || candidateReceipt.subtotal !== dollars(subtotal) || candidateReceipt.discount !== dollars(discount) || candidateReceipt.total !== dollars(total) || candidateReceipt.bitcoin !== (process.env.BITCOIN_ADJUSTMENT || "0.00")) throw new Error("owner_values_do_not_match_validated_candidate");
+  const directory = packageInput.slice('public'.length, packageInput.lastIndexOf('/') + 1);
+  if (evidence !== directory + candidatePackage.original_screenshot.path) throw Error('checkout_screenshot_path_mismatch');
+  record.verification_date = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(observedAt));
+  delete record.checkout_confirmation;
+  delete record.public_verification_date;
+  delete record.public_date_convention;
   record.evidence_event_key = candidatePackage.event_key;
   record.evidence_sha256 = candidatePackage.original_screenshot.sha256;
   record.shipping_cad = candidatePackage.shipping;
@@ -192,7 +199,7 @@ if (candidatePackage) {
   record.tax_scope = candidatePackage.tax_scope;
   record.payment_details_entered = candidatePackage.scope.payment_details_entered;
   record.order_submitted = candidatePackage.scope.order_submitted;
-  record.source_excerpt_url = evidence.replace(/\/$/, "").replace(/original-checkout\.webp$/, "source-excerpt.html");
+  record.source_excerpt_url = directory + candidatePackage.source_excerpt.path;
   record.publication_phase = "owner_accepted";
 }
 // Never inherit product metadata from the previous record. These fields are
@@ -240,7 +247,7 @@ const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">
 // Stage every file in memory first; invalid input must cause no partial writes.
 const out=new Map();
 const put=(f,v)=>out.set(f,typeof v==="string"?v:JSON.stringify(v,null,2)+"\n");
-put("owner-records/"+id+"/index.html",summary);
+put("owner-records/"+id+"/index.html",withCheckoutMetadata(summary,record,cfg.domain));
 put("owner-records/"+id+"/record.json",record);
 put("owner-records/"+id+"/audit.json",audit);
 put("api/current-record.json",record);
@@ -254,7 +261,7 @@ if (profile==="vip10"){
   feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:mode==="correction"?"Verified at checkout correction":"Documented cart result",productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),cartSubtotal:dollars(subtotal),evidenceUrl:evidence});
 }else{
   if(!Array.isArray(feed.items)) throw Error("growth10_feed_schema_changed");
-  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
+  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:record.published_at,_observed_at:record.observed_at,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
 }
 put("verification-feed.json",feed);
 put("api/verification-feed.json",feed);
@@ -313,6 +320,7 @@ for(const [file,content] of out) write(file,content);
 const { spawnSync } = await import("node:child_process");
 for (const [command, args, label] of [
   ["python3", ["scripts/project-existing-current-record.py"], "current-record projection"],
+  ["node", ["scripts/sync-api-aliases.mjs", "public"], "API aliases"],
   ["node", ["scripts/validate-owner-publication.mjs"], "owner publication QA"],
 ]) {
   const result = spawnSync(command, args, { stdio: "inherit" });

@@ -13,5 +13,17 @@
     "displayed_usd": "32.18",
     "displayed_usd_is_completed_charge": false,
     "copy_modified_at": "2026-12-30T04:48:48.104Z"
-  }
+  },
+  "additional": [
+    {
+      "record_reference": "growth10-owner-20270101120555-53145809776",
+      "observed_at": "2027-01-01T12:05:55.451Z",
+      "published_at": "2027-01-01T13:34:57.060Z",
+      "evidence_sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
+      "fields": {
+        "verification_date": "2027-01-01",
+        "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout-source-excerpt.html"
+      }
+    }
+  ]
 }

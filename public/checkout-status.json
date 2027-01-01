@@ -10,7 +10,7 @@
   "observed_time_precision": "milliseconds",
   "timestamp_precision": "millisecond",
   "timestamp_uncertainty": "Exact supplied capture timestamp; not visibly embedded in the screenshot.",
-  "verification_date": "2026-12-30",
+  "verification_date": "2027-01-01",
   "published_at": "2027-01-01T13:34:57.060Z",
   "method": "Verified at checkout evidence",
   "run_type": "automated",
@@ -40,7 +40,7 @@
   "payment_details_entered": false,
   "order_submitted": false,
   "evidence_url": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
-  "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+  "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout-source-excerpt.html",
   "evidence_event_key": "growth10-2027-01-01-laptop-1798805155451",
   "source_record_reference": "growth10-checkout-20261230102554-52733623027",
   "line_items": [
@@ -52,5 +52,5 @@
   "publication_phase": "owner_accepted",
   "evidence_sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
   "gateway": "gg_interac",
-  "browser_route": "Harry\u2019s connected laptop / My Browser"
+  "browser_route": "Harry’s connected laptop / My Browser"
 }

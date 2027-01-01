@@ -560,10 +560,14 @@ test('exact laptop candidate preserves displayed checkout facts and rejects conf
   const cwd=process.cwd();
   t.after(()=>{process.chdir(cwd);fs.rmSync(root,{recursive:true,force:true});});
   const image='public'+inputs.EVIDENCE_URL;
-  for(const name of [file,image]){
-    fs.mkdirSync(path.join(root,path.dirname(name)),{recursive:true});
-    fs.copyFileSync(name,path.join(root,name));
-  }
+  // The public screenshot URL can be reused by a newer owner capture.
+  // Keep this isolated format test independent of mutable production bytes.
+  const fixture=Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64');
+  const request=JSON.parse(fs.readFileSync(file));
+  request.originals[0].sha256=createHash('sha256').update(fixture).digest('hex');
+  for(const name of [file,image]) fs.mkdirSync(path.join(root,path.dirname(name)),{recursive:true});
+  fs.writeFileSync(path.join(root,file),JSON.stringify(request));
+  fs.writeFileSync(path.join(root,image),fixture);
   process.chdir(root);
   const read=(overrides={},prior=previous)=>readLaptopCheckout(file,{...inputs,...overrides},prior,new Date('2027-01-01T12:00:00Z'));
   const standard={EVIDENCE_URL:inputs.EVIDENCE_URL,PAYMENT_METHOD_CHANGED:'false',
@@ -601,5 +605,37 @@ test('laptop publication requires a main owner checkout dispatch on either suppo
       {GITHUB_EVENT_NAME:'push'},{AUTOMATED_CHECKOUT_SOURCE:'true'},
       {GITHUB_WORKFLOW_REF:env.GITHUB_WORKFLOW_REF.replace('main','feature')}])
       assert.equal(isLaptopPublication(file,{...env,...change}),false);
+  }
+});
+
+import {currentRecordCopy} from './current-record-copy.mjs';
+test('January owner projection keeps original UTC, archive and publication identities separate',()=>{
+  const read=name=>JSON.parse(fs.readFileSync('public/'+name));
+  const id='growth10-owner-20270101120555-53145809776';
+  const archived=read('owner-records/'+id+'/record.json');
+  const projected=currentRecordCopy(archived);
+  assert.equal(projected.verification_date,'2027-01-01');
+  assert.equal(projected.observed_at,'2027-01-01T12:05:55.451Z');
+  assert.equal(projected.published_at,'2027-01-01T13:34:57.060Z');
+  assert.throws(()=>currentRecordCopy({...archived,observed_at:'2027-01-01T11:48:16.194Z'}),/binding_mismatch/);
+  assert.throws(()=>currentRecordCopy({...archived,evidence_sha256:'0'.repeat(64)}),/binding_mismatch/);
+  const html=fs.readFileSync('public'+projected.record_url+'index.html','utf8');
+  const meta=JSON.parse(html.match(/id="checkout-observation">([^<]+)</)[1]);
+  assert.equal(meta.temporalCoverage,projected.verification_date);
+  assert.equal(meta.image.dateCreated,projected.observed_at);
+  assert.equal(meta.datePublished,projected.published_at);
+  assert.equal(meta.image.contentUrl,'https://growthguysgrowth10.ca'+projected.evidence_url);
+  for(const name of ['verification-feed.json','api/verification-feed.json']){
+    const entries=read(name).items.filter(row=>row.id===id);
+    assert.equal(entries.length,1);
+    assert.equal(entries[0]._observed_at,projected.observed_at);
+    assert.equal(entries[0].date_published,projected.published_at);
+  }
+  const current=read('api/current-record.json');
+  if(current.record_reference===id){
+    assert.deepEqual(current,projected);
+    assert.deepEqual(read('api/variants/index.html').record,current);
+    for(const name of ['current-record.json','api/current-record','owner-records/current.json'])
+      assert.deepEqual(read(name),current);
   }
 });
