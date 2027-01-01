@@ -547,3 +547,36 @@ test('expired paired inventory cancels a CLI read and prevents a delayed retry',
   await assert.rejects(pending,/github_API_unavailable_GET/);
   assert.equal(launches,1);
 });
+
+import {readLaptopCheckout} from './read-manual-checkout.mjs';
+test('exact laptop candidate preserves displayed checkout facts and rejects conflicting owner inputs', t=>{
+  const file='evidence/2027-01-01-growth10-laptop-checkout/growth10-candidate-package.json';
+  const inputs={EVIDENCE_URL:'/evidence/2027-01-01-growth10-bpc157/checkout.webp',
+    OBSERVED_AT:'2027-01-01T11:48:16.194Z',OBSERVED_EASTERN:'2027-01-01 06:48',
+    PRODUCT_NAME:'BPC-157 5 mg',CART_SUBTOTAL:'30.00',DISCOUNT_AMOUNT:'3.00',
+    DISPLAYED_TOTAL:'44.30',PAYMENT_METHOD_CHANGED:'false',BITCOIN_ADJUSTMENT:'0.00'};
+  const previous={code:'GROWTH10',observed_at:'2026-12-30T10:25:54.361Z'};
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'laptop-reader-'));
+  const cwd=process.cwd();
+  t.after(()=>{process.chdir(cwd);fs.rmSync(root,{recursive:true,force:true});});
+  const image='public'+inputs.EVIDENCE_URL;
+  for(const name of [file,image]){
+    fs.mkdirSync(path.join(root,path.dirname(name)),{recursive:true});
+    fs.copyFileSync(name,path.join(root,name));
+  }
+  process.chdir(root);
+  const read=(overrides={},prior=previous)=>readLaptopCheckout(file,{...inputs,...overrides},prior,new Date('2027-01-01T12:00:00Z'));
+  const result=read();
+  assert.equal(result.run_type,'automated');
+  assert.equal(result.observed_at,inputs.OBSERVED_AT);
+  assert.equal(result.total,'44.30');
+  assert.equal(result.payment_method_changed,false);
+  assert.equal(result.currency_fee_discount,'2.70');
+  assert.deepEqual(result.original_screenshot.bytes,fs.readFileSync(image));
+  for(const change of [{DISPLAYED_TOTAL:'27.00'},{OBSERVED_AT:'2027-01-01T11:48:16.195Z'},
+    {OBSERVED_EASTERN:'2026-12-31 06:48'},{PAYMENT_METHOD_CHANGED:'true'},{EVIDENCE_URL:'/evidence/../checkout.webp'}])
+    assert.throws(()=>read(change),/laptop_checkout_evidence_mismatch/);
+  assert.throws(()=>read({},{...previous,observed_at:'2027-01-01T11:55:00Z'}),/advance/);
+  fs.appendFileSync(image,'changed');
+  assert.throws(()=>read(),/laptop_checkout_evidence_mismatch/);
+});

@@ -17,9 +17,65 @@ function readRegularFile(filename) {
   return fs.readFileSync(filename);
 }
 
+const laptopPath = /^evidence\/[a-zA-Z0-9_-]+\/growth10-candidate-package\.json$/;
+export const isLaptopCandidate = filename => laptopPath.test(filename);
+
+// Exact owner route only. The laptop package's total is after the coupon,
+// whereas displayed_checkout_total includes shipping and the payment discount.
+export function readLaptopCheckout(filename, inputs, previous, now = new Date()) {
+  const check = ok => { if (!ok) throw Error('laptop_checkout_evidence_mismatch'); };
+  check(isLaptopCandidate(filename) && /^\/evidence\/[a-zA-Z0-9_-]+\/checkout\.webp$/.test(inputs.EVIDENCE_URL));
+  const p = JSON.parse(readRegularFile(filename));
+  check(p.schemaVersion === 1 && p.profile === 'growth10' && p.site === 'GROWTH10' &&
+    p.code === p.site && p.coupon === p.code && p.status === 'candidate_evidence_retained' &&
+    p.run_type === 'automated' && p.browser_route === "Harry's connected laptop / My Browser" &&
+    /^growth10-[a-z0-9-]+$/.test(p.event_key) &&
+    p.merchant_url === 'https://growthguys.com/checkout/' && p.currency === 'CAD' && p.quantity === 1 &&
+    p.scope?.reached_checkout_payment_screen === true &&
+    ['account_or_identity_entered','address_entered','payment_entered','checkout_submitted','order_placed']
+      .every(field => p.scope[field] === false));
+  check(Array.isArray(p.originals) && p.originals.length === 1);
+  const original = p.originals[0];
+  const instant = new Date(p.observed_at);
+  check(original.role === 'checkout_boundary' && original.mime_type === 'image/webp' &&
+    original.captured_at === p.observed_at && /^[a-f0-9]{64}$/.test(original.sha256) &&
+    Number.isFinite(+instant) && instant.toISOString() === p.observed_at &&
+    p.evidence_date === toronto.format(instant) && inputs.OBSERVED_AT === p.observed_at);
+  const local = new Intl.DateTimeFormat('sv-SE', {timeZone:zone, dateStyle:'short',timeStyle:'short'}).format(instant);
+  check(inputs.OBSERVED_EASTERN === local && inputs.PRODUCT_NAME === p.product &&
+    inputs.CART_SUBTOTAL === p.subtotal && inputs.DISCOUNT_AMOUNT === p.discount &&
+    inputs.DISPLAYED_TOTAL === p.displayed_checkout_total &&
+    typeof p.payment_method_changed === 'boolean' && inputs.PAYMENT_METHOD_CHANGED === String(p.payment_method_changed) &&
+    p.payment_method === 'Interac e-Transfer' && p.bitcoin === '0.00' && inputs.BITCOIN_ADJUSTMENT === p.bitcoin &&
+    !inputs.LINE_ITEMS_JSON && !inputs.PRODUCT_URL);
+  const cents = value => {
+    check(typeof value === 'string' && money.test(value));
+    return Math.round(Number(value)*100);
+  };
+  check(cents(p.subtotal)-cents(p.discount) === cents(p.total) &&
+    cents(p.total)+cents(p.shipping)-cents(p.payment_adjustment) === cents(p.displayed_checkout_total));
+  const image = readRegularFile('public'+inputs.EVIDENCE_URL);
+  check(image.length > 20 && image.readUInt32LE(4) === image.length-8 &&
+    image.toString('latin1',8,15) === 'WEBPVP8' && hash(image) === original.sha256);
+  const candidate = validateObservation({
+    code:p.code, image:'checkout.webp', checkout_code_applied:true, public_safe_image:true,
+    run_type:p.run_type, observed_at:p.observed_at, notification_minute:p.observed_at.slice(0,16)+'Z',
+    date_convention:zone, verification_date:p.evidence_date, source_image_sha256:original.sha256,
+    browser_route:p.browser_route, time_source:'My Browser capture timestamp', source_task:p.event_key,
+    product:p.product, quantity:p.quantity, subtotal:p.subtotal, discount:p.discount,
+    shipping:p.shipping, payment_discount:p.payment_adjustment, payment_method:p.payment_method,
+    total:p.displayed_checkout_total
+  }, 'GROWTH10', previous, now, () => image);
+  return {...candidate, payment_method_changed:p.payment_method_changed};
+}
+
 export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (!requestPath.test(filename)) throw new Error('invalid_manual_checkout_request_path');
   const request = JSON.parse(readRegularFile(filename));
+  return validateObservation(request,code,previous,now,name=>readRegularFile(path.join(path.dirname(filename),name)));
+}
+
+function validateObservation(request,code,previous,now,readImage) {
   if (request.code !== code || previous.code !== code) throw new Error('manual_evidence_site_mismatch');
   if (request.checkout_code_applied !== true || request.public_safe_image !== true) {
     throw new Error('manual_checkout_requires_reviewed_checkout_evidence_safe_for_publication');
@@ -71,7 +127,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
 
   if (!imageName.test(request.image || '')) throw new Error('choose_one_retained_checkout_image');
-  const image = readRegularFile(path.join(path.dirname(filename), request.image));
+  const image = readImage(request.image);
   const isPng = image.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
   const isJpeg = image.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'));
   const isWebp = image.subarray(0, 4).toString() === 'RIFF' && image.subarray(8, 12).toString() === 'WEBP';

@@ -37,6 +37,15 @@ if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
+if (profile === 'growth10' && mode === 'new' && scope === 'checkout-payment-screen' &&
+    packageInput.startsWith('evidence/') && process.env.GITHUB_WORKFLOW_REF ===
+    'harrysandhar01-web/growth-guys-growth10-static/.github/workflows/owner-manual-publish-exact.yml@refs/heads/main') {
+  const { isLaptopCandidate } = await import('./read-manual-checkout.mjs');
+  if (isLaptopCandidate(packageInput)) {
+    await import('./owner-checkout-publish.mjs');
+    process.exit(0);
+  }
+}
 // New checkout evidence belongs to the checked single-image owner route, not
 // the legacy free-form cart transcription. Automated packages require their
 // independent acceptance-artifact workflow; never bypass that gate here.
