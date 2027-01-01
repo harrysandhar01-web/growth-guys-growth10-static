@@ -72,11 +72,15 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
-      const url=new URL('/api/current-record.json',origin);
-      url.searchParams.set('manual',String(Date.now()));
-      const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
-      if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
-      const current=await response.json();
+      async function readCurrent(phase) {
+        const url=new URL('/api/current-record.json',origin);
+        url.searchParams.set('manual',Date.now()+'-'+phase);
+        const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(response.status!==200||response.url!==url.href) return null;
+        return response.json();
+      }
+      const current=await readCurrent('initial');
+      if(!current) return 'public_unconfirmed';
       if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
           current.evidence_sha256===digest)
         return 'existing_or_newer_record';
@@ -88,6 +92,17 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       claimed=true;
       const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
       if(receipt?.ref!==ref||receipt.object?.sha!==sha||await main()!==sha) return 'claim_unconfirmed';
+      // The supervisor can race the date reservation. Both paths must win
+      // the same atomic screenshot claim before sending the workflow request.
+      const shared=ref+'-'+digest;
+      const proof=await api(root+'/git/refs',{method:'POST',body:{ref:shared,sha}});
+      if(proof?.ref!==shared||proof.object?.sha!==sha) return 'claim_unconfirmed';
+      const latest=await readCurrent('reserved');
+      const fields=['code','record_reference','observed_at','published_at','evidence_url','evidence_sha256','status'];
+      if(!latest||fields.some(key=>latest[key]!==current[key])) return 'reserved_record_changed_no_dispatch';
+      const conflict=await ownerLaneBlocker(api,site,latest,null);
+      if(conflict) return 'reserved_'+conflict+'_no_dispatch';
+      if(await main()!==sha) return 'owner_revision_changed';
       await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{...payment,mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
