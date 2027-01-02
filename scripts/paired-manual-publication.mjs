@@ -52,8 +52,8 @@ export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubm
       const file=await api(root+'/contents/'+item.evidence_package+'?ref='+sha);
       if(file.type!=='file'||file.encoding!=='base64') return 'submission_unconfirmed';
       const bytes=decodeContent(file.content);
-      if (retained && (file.path!==item.evidence_package || bytes.length!==file.size ||
-          bytes.length>1048576 || !bytes.length)) return 'submission_unconfirmed';
+      if (file.path!==item.evidence_package || bytes.length!==file.size ||
+          bytes.length>1048576 || !bytes.length) return 'submission_unconfirmed';
       if(createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
       const data=readEvidenceJson(bytes);
       if(site==='growth10' && Object.hasOwn(data,'payment_method_changed') &&
@@ -64,18 +64,16 @@ export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubm
         return 'evidence_unconfirmed';
       // Match the owner's exact manual reader. Rounding to the notification
       // minute can hide a newer observation or credit the wrong Toronto day.
-      const exactManual=data.run_type==='manual' && Object.hasOwn(data,'observed_at');
-      const stamp=data.run_type==='automated'||exactManual?data.observed_at:data.notification_minute;
+      const stamp=data.observed_at;
       const automated=data.run_type==='automated';
-      if (automated||exactManual) {
-        const minute=Date.parse(data.notification_minute);
-        const observed=Date.parse(stamp);
-        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(data.notification_minute) ||
-            !Number.isFinite(observed) || new Date(observed).toISOString()!==stamp ||
-            !(observed>=minute && observed-minute<60000) ||
-            data.date_convention!=='America/Toronto' || data.verification_date!==reservation.dateKey ||
-            data.source_image_sha256!==item.imageSha256) return 'wrong_observation_window';
-      }
+      if(!automated && data.run_type!=='manual') return 'wrong_observation_window';
+      const minute=Date.parse(data.notification_minute);
+      const observed=Date.parse(stamp);
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(data.notification_minute) ||
+          !Number.isFinite(observed) || new Date(observed).toISOString()!==stamp ||
+          !(observed>=minute && observed-minute<60000) ||
+          data.date_convention!=='America/Toronto' || data.verification_date!==reservation.dateKey ||
+          data.source_image_sha256!==item.imageSha256) return 'wrong_observation_window';
       if (automated && data.public_safe_provenance===true &&
           (data.notification_minute!==stamp.slice(0,16)+'Z' ||
            data.public_date_convention!=='America/Toronto' ||
@@ -119,7 +117,7 @@ export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubm
       // The read-only service remains authoritative even after a restart.
       // Stage only after checking the pinned GitHub files and original capture.
       if(retained) {
-        if(!(automated || exactManual) || !isDeepStrictEqual(item,await readStaged()))
+        if(!isDeepStrictEqual(item,await readStaged()))
           return 'submission_unconfirmed';
         retainDescriptor(retentionDirectory,site,reservation,item);
       }
@@ -140,6 +138,12 @@ export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubm
       if(await main()!==sha) return 'owner_revision_changed';
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
+      const owns=async (name,revision)=>{
+        const result=await api(root+'/git/ref/'+name.slice('refs/'.length));
+        return result?.ref===name && result.object?.type==='commit' && result.object.sha===revision;
+      };
+      if(!await owns(reservation.ref,reservation.ownerRevision)) return 'claim_unconfirmed';
+      if(!await manualClaimAbsent(api,site,reservation.dateKey)) return 'claim_or_dispatch_uncertain_no_retry';
       if (!await unchanged()) return 'submission_changed';
       claimed=true;
       const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
@@ -155,7 +159,9 @@ export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubm
       const conflict=await ownerLaneBlocker(api,site,latest,null);
       if(conflict) return 'reserved_'+conflict+'_no_dispatch';
       if(await main()!==sha) return 'owner_revision_changed';
-      if (!await unchanged()) return 'claim_or_dispatch_uncertain_no_retry';
+      if (!await owns(reservation.ref,reservation.ownerRevision) || !await owns(ref,sha) ||
+          !await owns(shared,sha) || await main()!==sha || !await unchanged())
+        return 'claim_or_dispatch_uncertain_no_retry';
       await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{...payment,mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}

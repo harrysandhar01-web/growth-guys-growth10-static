@@ -313,7 +313,7 @@ function writePairFixture(roots,site,reservation) {
 }
 
 import {testPng} from '../tools/independent-runner/test/fixtures/screenshot-png.mjs';
-for (const mode of ['exact restart','exact protected','exact withdrawn','exact conflict','conflicting payment','duplicate field','invalid encoding','changed before claim','withdrawn after claim','VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['minute only','lost receipt','stale reservation','prior dispatch','exact restart','exact protected','exact withdrawn','exact conflict','conflicting payment','duplicate field','invalid encoding','changed before claim','withdrawn after claim','VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -351,6 +351,10 @@ for (const mode of ['exact restart','exact protected','exact withdrawn','exact c
       if(mode==='VIP non UTC') observation.observed_at='2026-12-27T00:02:12.123-05:00';
       if(mode==='VIP missing hash') delete observation.source_image_sha256;
     }
+    if(observation.run_type==='manual' && mode!=='minute only') Object.assign(observation,{
+      observed_at:'2026-12-27T05:02:12.123Z',date_convention:'America/Toronto',
+      verification_date:'2026-12-27',source_image_sha256:createHash('sha256').update(image).digest('hex')
+    });
     if(mode.startsWith('exact ')) Object.assign(observation,{
       observed_at:({'exact newer':'2026-12-27T05:02:12.124Z','exact older':'2026-12-27T05:02:12.122Z',
         'exact mismatch':'2026-12-27T05:01:59.999Z','exact previous day':'2026-12-27T04:59:59.999Z'})[mode],
@@ -434,10 +438,9 @@ for (const mode of ['exact restart','exact protected','exact withdrawn','exact c
         if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site))
         {
           if(mode==='changed before claim') fs.writeFileSync(descriptor,JSON.stringify({...item,owner_reason:'changed'}));
-          if(protectedMode) return {...file(observation),path:inputs.evidence_package,size:Buffer.byteLength(serialized)};
-          if(mode==='duplicate field') return {...file(observation),content:Buffer.from(serialized).toString('base64')};
-          if(mode==='invalid encoding') return {...file(observation),content:'!'+file(observation).content};
-          return file(mode==='changed package'?{}:observation);
+          const bytes=Buffer.from(mode==='changed package'?'{}':serialized);
+          return {...file(observation),path:inputs.evidence_package,size:bytes.length,
+            content:(mode==='invalid encoding'?'!':'')+bytes.toString('base64')};
         }
         if(options?.method==='POST' && endpoint===prefix+'actions/workflows/owner-manual-publish.yml/dispatches'){
           dispatches.push({site,...options.body});
@@ -464,7 +467,14 @@ for (const mode of ['exact restart','exact protected','exact withdrawn','exact c
         if (route.startsWith('contents/public/')) return file(old(site));
         if (route.startsWith('contents/operations/')) return file({...old(site),profile:site,status:'authoritative_acceptance'});
         if (route==='git/ref/heads/main') return {ref:'refs/heads/main',object};
-        if (route.endsWith('/manual-publication')) throw Object.assign(Error('absent'),{status:404});
+        if (route.includes('/manual-publication')) {
+          const name='refs/'+route.slice('git/ref/'.length);
+          if(mode==='prior dispatch' && calls.includes(site) && site===target) return {ref:name,object};
+          if(manualClaims.some(claim=>claim.ref===name) && mode!=='lost receipt') return {ref:name,object};
+          throw Object.assign(Error('absent'),{status:404});
+        }
+        if(mode==='stale reservation' && calls.includes(site) && route.endsWith('/missed-run-0'))
+          return {ref:claims.get(site).ref,object:{...object,sha:'f'.repeat(40)}};
         if (route.startsWith('git/ref/heads/automation-recovery/')) {
           if (!claims.has(site)) throw Object.assign(Error('absent'),{status:404});
           return claims.get(site);
@@ -506,6 +516,9 @@ for (const mode of ['exact restart','exact protected','exact withdrawn','exact c
       'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'screenshot claimed':'claim_or_dispatch_uncertain_no_retry',
+      'minute only':'wrong_observation_window',
+      'lost receipt':'claim_or_dispatch_uncertain_no_retry','stale reservation':'claim_unconfirmed',
+      'prior dispatch':'claim_or_dispatch_uncertain_no_retry',
       'exact restart':'dispatch_requested_publication_unconfirmed',
       'exact protected':'dispatch_requested_publication_unconfirmed','exact withdrawn':'claim_or_dispatch_uncertain_no_retry','exact conflict':'submission_unconfirmed',
       'conflicting payment':'evidence_unconfirmed','duplicate field':'submission_unconfirmed','invalid encoding':'submission_unconfirmed',
@@ -524,7 +537,7 @@ for (const mode of ['exact restart','exact protected','exact withdrawn','exact c
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     const ref='refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication';
     const expectedClaims=[];
-    if(sent||['exact withdrawn','withdrawn after claim','screenshot claimed','record after claim','job after claim'].includes(mode)){
+    if(sent||['lost receipt','exact withdrawn','withdrawn after claim','screenshot claimed','record after claim','job after claim'].includes(mode)){
       expectedClaims.push({ref,sha:sha(target)},{ref:ref+'-'+item.imageSha256,sha:sha(target)});
     } else if(mode==='duplicate claim') expectedClaims.push({ref,sha:sha(target)});
     assert.deepEqual(manualClaims,expectedClaims);
@@ -868,3 +881,31 @@ test('owner runner files match the reviewed source manifest including site overr
   }
   assert.deepEqual(mismatches,[]);
 });
+
+import { recheckManualCapture } from '../tools/independent-runner/lib/manual-live-identity.mjs';
+
+for (const profile of ['growth10', 'vip10']) {
+  test(profile + ': prevent manual browser replay after admission while preserving handoff', async () => {
+    const repository = 'harrysandhar01-web/growth-guys-' + profile + '-static';
+    const identity = { profile, repository, dateKey: '2026-12-28' };
+    const root = 'repos/' + repository;
+    const base = root + '/git/ref/heads/automation-recovery/' + profile + '/2026-12-28/';
+    const check = (claim, observed = '2026-12-28T04:01:00Z') => recheckManualCapture(identity, async (url, options) => {
+      assert.equal(options, undefined);
+      if (url === root + '/contents/public/api/current-record.json?ref=main') {
+        const bytes = Buffer.from(JSON.stringify({ code: profile.toUpperCase(), observed_at: observed, status: 'Verified at checkout' }));
+        return { encoding: 'base64', size: bytes.length, content: bytes.toString('base64') };
+      }
+      assert.ok([base + 'missed-run-0', base + 'manual-publication'].includes(url));
+      if (url === base + claim) return { ref: claim };
+      throw Object.assign(Error('lookup failure'), { status: claim === 'unknown' ? 503 : 404 });
+    });
+    await check('none');
+    await assert.rejects(check('missed-run-0'), /scheduled_date_already_reserved/);
+    await assert.rejects(check('manual-publication'), /publication_already_reserved/);
+    await assert.rejects(check('unknown'), /lookup failure/);
+    await assert.rejects(check('none', '2026-12-29T04:01:00Z'), /accepted_since_admission/);
+    const cli = fs.readFileSync(new URL('../tools/independent-runner/scripts/manual-live-identity.mjs', import.meta.url), 'utf8');
+    assert.match(cli, /if \(action === 'verify-host'\) \{[^}]*await recheckManualCapture/);
+  });
+}
