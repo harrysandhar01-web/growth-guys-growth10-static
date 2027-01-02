@@ -43,6 +43,16 @@ test('altered accepted amounts cannot recover', () => fixture(root => {
   update(root, { total_cad: '0.00' });
   assert.throws(() => selectExistingPublication(root), /accepted_archive_current_mismatch:total_cad/);
 }));
+test('recovery binds checkout terms to the original before applying any copy overlay', () => fixture(root => {
+  for (const field of ['observed_at','published_at','evidence_sha256','evidence_event_key','evidence_url',
+      'total_cad','discount_cad','subtotal_cad','shipping_cad','tax_cad','currency_fee_discount_cad',
+      'bitcoin_adjustment_cad','payment_method','payment_method_changed']) {
+    const changed = field.endsWith('_at') ? '2001-01-01T00:00:00.000Z' : 'changed';
+    update(root,{[field]:changed});
+    assert.throws(()=>selectExistingPublication(root),new RegExp('accepted_archive_current_mismatch:'+field));
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,current.record_url,'record.json'))),current);
+  }
+}));
 test('corrupt original screenshot cannot recover', () => fixture(root => {
   fs.writeFileSync(path.join(root, current.evidence_url.slice(1)), 'corrupt fixture');
   assert.throws(() => selectExistingPublication(root), /retained_original_evidence_hash_mismatch/);
