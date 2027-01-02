@@ -2,12 +2,25 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-owner-20270101120555-53145809776",
-  "current_observed_at": "2027-01-01T12:05:55.451Z",
+  "current_record_reference": "growth10-owner-20270102092314-53278405877",
+  "current_observed_at": "2027-01-02T09:23:14.104Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 65,
+  "evidence_count": 66,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c",
+      "bytes": 34706,
+      "record_references": [
+        "growth10-owner-20270102092314-53278405877"
+      ],
+      "declared_hashes": [
+        "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c"
+      ],
+      "declared_hash_match": true
+    },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp",
       "availability": "file_present_in_snapshot",

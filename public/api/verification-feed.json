@@ -6,6 +6,21 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20270102092314-53278405877",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/",
+      "title": "GROWTH10 verified checkout record",
+      "date_published": "2027-01-02T09:27:57.840Z",
+      "_observed_at": "2027-01-02T09:23:14.104Z",
+      "date_modified": "2027-01-02T09:27:57.840Z",
+      "content_text": "GHK-Cu 50 mg: GROWTH10 reduced a CAD 30.00 cart by CAD 3.00 to CAD 44.30. Interac e-Transfer was selected. No purchase was made.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp",
+          "title": "Documented original evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-owner-20270101120555-53145809776",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/",
       "title": "GROWTH10: 10% code discount verified January 1, 2027",

@@ -32,9 +32,7 @@ Distinguish dated checkout evidence from editorial calculations. A pricing recor
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Latest checkout status
-Verified at checkout. GROWTH10; Product: BPC-157 5 mg; Quantity: 1; Item price: CAD 30.00; Discount: CAD 3.00 (10%); Shipping: CAD 20.00; Interac e-Transfer discount: CAD 2.70; Total: CAD 44.30; Verified: January 1, 2027.
-Record reference: growth10-owner-20270101120555-53145809776
-Observed at: 2027-01-01T12:05:55.451Z
-Published at: 2027-01-01T13:34:57.060Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/
-Evidence: https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp
+GROWTH10: Verified at Checkout on January 2, 2027.
+Observed at: 2027-01-02T09:23:14.104Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/
+Evidence: https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp
