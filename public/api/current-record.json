@@ -49,8 +49,8 @@
       "quantity": 1
     }
   ],
-  "publication_phase": "owner_accepted",
+  "publication_phase": "published",
   "evidence_sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
   "gateway": "gg_interac",
-  "browser_route": "Harry\u2019s connected laptop / My Browser"
+  "browser_route": "Harry’s connected laptop / My Browser"
 }
