@@ -608,8 +608,9 @@ test('laptop publication requires a main owner checkout dispatch on either suppo
   }
 });
 
+import {projectExistingDetail} from './project-existing-detail.mjs';
 import {currentRecordCopy} from './current-record-copy.mjs';
-test('January owner projection keeps original UTC, archive and publication identities separate',()=>{
+test('January owner projection keeps original UTC, archive and publication identities separate',t=>{
   const read=name=>JSON.parse(fs.readFileSync('public/'+name));
   const id='growth10-owner-20270101120555-53145809776';
   const archived=read('owner-records/'+id+'/record.json');
@@ -618,12 +619,21 @@ test('January owner projection keeps original UTC, archive and publication ident
   assert.equal(projected.shipping_cad,'20.00');
   assert.equal(projected.payment_method,'Interac e-Transfer');
   assert.equal(projected.currency_fee_discount_cad,'2.70');
-  assert.equal(projected.payment_adjustment_label,'Interac e-Transfer discount');
   assert.equal(projected.observed_at,'2027-01-01T12:05:55.451Z');
   assert.equal(projected.published_at,'2027-01-01T13:34:57.060Z');
   assert.throws(()=>currentRecordCopy({...archived,observed_at:'2027-01-01T11:48:16.194Z'}),/binding_mismatch/);
   assert.throws(()=>currentRecordCopy({...archived,evidence_sha256:'0'.repeat(64)}),/binding_mismatch/);
-  const html=fs.readFileSync('public'+projected.record_url+'index.html','utf8');
+  // Archive markup stays immutable. Exercise the real Pages-only projection.
+  const tree=fs.mkdtempSync(path.join(os.tmpdir(),'archive-'));
+  t.after(()=>fs.rmSync(tree,{recursive:true,force:true}));
+  fs.cpSync('public'+projected.record_url,tree+projected.record_url,{recursive:true});
+  fs.mkdirSync(path.join(tree,'api'));
+  fs.copyFileSync('public/api/verification-history.json',tree+'/api/verification-history.json');
+  projectExistingDetail(tree,id);
+  const pageRecord=JSON.parse(fs.readFileSync(tree+projected.record_url+'record.json'));
+  assert.equal(pageRecord.payment_adjustment_label,'Interac e-Transfer discount');
+  assert.deepEqual(pageRecord,{...projected,payment_adjustment_label:'Interac e-Transfer discount'});
+  const html=fs.readFileSync(tree+projected.record_url+'index.html','utf8');
   const meta=JSON.parse(html.match(/id="checkout-observation">([^<]+)</)[1]);
   assert.equal(meta.temporalCoverage,projected.verification_date);
   assert.equal(meta.image.dateCreated,projected.observed_at);

@@ -20,14 +20,7 @@
       "observed_at": "2027-01-01T12:05:55.451Z",
       "published_at": "2027-01-01T13:34:57.060Z",
       "evidence_sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
-      "fields": {
-        "verification_date": "2027-01-01",
-        "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout-source-excerpt.html",
-        "shipping_cad": "20.00",
-        "currency_fee_discount_cad": "2.70",
-        "payment_method": "Interac e-Transfer",
-        "payment_adjustment_label": "Interac e-Transfer discount"
-      }
+      "fields": {}
     }
   ]
 }

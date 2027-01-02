@@ -2,12 +2,165 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-owner-20261224054715-51521746069",
-  "current_observed_at": "2026-12-24T05:47:15.356Z",
+  "current_record_reference": "growth10-owner-20270102092314-53278405877",
+  "current_observed_at": "2027-01-02T09:23:14.104Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 84,
+  "record_count": 92,
   "records": [
+    {
+      "record_reference": "growth10-owner-20270102092314-53278405877",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/",
+      "observed_at": "2027-01-02T09:23:14.104Z",
+      "published_at": "2027-01-02T09:27:57.840Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20270101120555-53145809776",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/",
+      "observed_at": "2027-01-01T12:05:55.451Z",
+      "published_at": "2027-01-01T13:34:57.060Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "observed_on": "2027-01-01",
+      "timestamp_precision": "millisecond",
+      "observed_timezone": "America/Toronto",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261230102554-52733623027",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230102554-52733623027/",
+      "observed_at": "2026-12-30T10:25:54.361Z",
+      "published_at": "2026-12-30T10:45:49.484Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-30",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230102554-52733623027/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261230042911-52679596440",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/",
+      "observed_at": "2026-12-30T04:29:11.557Z",
+      "published_at": "2026-12-30T04:31:56.556Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Card",
+      "payment_adjustment_cad": "0.68",
+      "payment_adjustment_label": "Currency fee discount (2.5%)",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-30",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261229070549-52470249240",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/",
+      "observed_at": "2026-12-29T07:05:49.949Z",
+      "published_at": "2026-12-29T07:09:14.020Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Card",
+      "payment_adjustment_cad": "1.35",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-29",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261227053218-52069618961",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261227053218-52069618961/",
+      "observed_at": "2026-12-27T05:32:18.425Z",
+      "published_at": "2026-12-27T06:35:22.003Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "5.40",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/cart-totals.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/checkout-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261226044334-51898700668",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261226044334-51898700668/",
+      "observed_at": "2026-12-26T04:43:34.557Z",
+      "published_at": "2026-12-26T04:47:05.225Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-25",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "America/Vancouver",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261225050740-51729922551",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/",
+      "observed_at": "2026-12-25T05:07:40.000Z",
+      "published_at": "2026-12-25T05:12:06.962Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp",
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/checkout-excerpt.html"
+      ]
+    },
     {
       "record_reference": "growth10-owner-20261224054715-51521746069",
       "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/",
@@ -15,8 +168,8 @@
       "published_at": "2026-12-24T05:54:46.566Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "payment_method": null,
       "payment_adjustment_cad": null,
       "payment_adjustment_label": null,

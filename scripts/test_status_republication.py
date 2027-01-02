@@ -59,6 +59,17 @@ class RepublishedStatus(unittest.TestCase):
             self.check(self.prior)
             self.latest = original
 
+    def test_event_bound_status_cannot_be_rekeyed_or_repriced(self):
+        for name in self.aliases:
+            self.write(name, dict(self.prior, evidence_event_key='event', total_cad='44.30'))
+        from project_checkout_status import supersedes_status
+        original = dict(self.prior, evidence_event_key='event', total_cad='44.30')
+        later = dict(original, published_at=self.latest['published_at'])
+        self.assertTrue(supersedes_status(later, original))
+        for key in ('evidence_event_key', 'record_reference', 'shipping_cad', 'total_cad',
+                    'payment_method', 'payment_method_changed', 'evidence_url'):
+            self.assertFalse(supersedes_status(dict(later, **{key:'changed'}), original), key)
+
     def test_archive_and_original_bytes_are_required(self):
         self.prepare()
         self.write('new/record.json', dict(self.latest, payment_method='changed'))
