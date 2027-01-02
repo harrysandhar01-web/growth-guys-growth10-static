@@ -56,7 +56,7 @@ export function assertRecoveryContext(env, self) {
   return profile;
 }
 
-export async function ownerLaneBlocker(api, profile, publicRecord, checkpointRunId) {
+export async function ownerLaneBlocker(api, profile, publicRecord, checkpointRunId, candidateDigest) {
   const root = 'repos/' + SITES[profile].repository;
   try {
     const states = ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
@@ -85,6 +85,13 @@ export async function ownerLaneBlocker(api, profile, publicRecord, checkpointRun
         owner.status.toLowerCase() !== publicRecord.status.toLowerCase() ||
         !['code', 'record_reference', 'observed_at', 'published_at', 'evidence_url']
           .every(key => owner[key] === publicRecord[key])) return 'owner_public_record_disagreement';
+    // Public Pages strips private evidence hashes. Compare the candidate
+    // against the same owner record whose public fields were just verified.
+    if (candidateDigest !== undefined) {
+      if (typeof owner.evidence_sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(owner.evidence_sha256))
+        return 'owner_digest_unconfirmed';
+      if (owner.evidence_sha256.toLowerCase() === candidateDigest) return 'existing_or_newer_record';
+    }
     return null;
   } catch {
     return 'owner_lane_inventory_unavailable';

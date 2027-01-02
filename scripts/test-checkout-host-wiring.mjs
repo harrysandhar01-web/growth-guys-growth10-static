@@ -81,7 +81,7 @@ for (const scenario of ['clear','pending','accepted','newer','partial','unavaila
 
 import {runReservedOwnerPair} from './paired-owner-inventory.mjs';
 
-for (const scenario of ['clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
+for (const scenario of ['manual reserved','manual uncertain','manual race','host revoked','clear','finished','incomplete history','arrived during claim','manual evidence','claimed','race','lost reply','ref changed','main changed','expired','disabled','denied']) {
   test('shared owner reservation: '+scenario,async()=>{
     const writes=[], started=[], refs=new Map();
     const dateKey='2026-12-27', scheduledAt='2026-12-27T04:01:00Z';
@@ -96,7 +96,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
       checkLane(site) {
         if (site==='vip10' && ++checks===2 && scenario==='denied') return {statusCode:403};
         return {site,dateKey,pending:false,accepted:false,accessReady:true,
-          hostVerified:site!=='growth10'||scenario!=='disabled',ownerRevision:sha(site)};
+          hostVerified:site!=='growth10'||(scenario!=='disabled' && !(scenario==='host revoked' && refs.has(site))),ownerRevision:sha(site)};
       },
       fetchPublic:async url=>({status:200,url,json:async()=>record(url.includes('vip10')?'vip10':'growth10')}),
       apiFor:site=>async(endpoint,options)=>{
@@ -128,6 +128,11 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
           if (site==='vip10' && scenario==='expired') now='2026-12-27T05:15:00Z';
           return ref(site,'main',growth && scenario==='main changed'?'c'.repeat(40):sha(site));
         }
+        if (endpoint===root+'git/ref/heads/automation-recovery/'+site+'/'+dateKey+'/manual-publication') {
+          if (growth && scenario==='manual uncertain') throw Object.assign(Error('permission'),{status:403});
+          if (growth && (scenario==='manual reserved'||(scenario==='manual race' && refs.has(site)))) return ref(site,name);
+          throw Object.assign(Error('absent'),{status:404});
+        }
         if (endpoint!==root+'git/ref/heads/'+name) throw Error('wrong endpoint');
         if (growth && scenario==='claimed') return ref(site,name);
         if (!refs.has(site)) throw Object.assign(Error('absent'),{status:404});
@@ -140,7 +145,7 @@ for (const scenario of ['clear','finished','incomplete history','arrived during 
     const both=['vip10','growth10'];
     const expected=neither?[]:scenario==='clear'?both:['vip10'];
     assert.deepEqual(started,expected.map(site=>[site,sha(site)]));
-    const attempted=neither?[]:['clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
+    const attempted=neither?[]:['manual race','host revoked','clear','race','lost reply','ref changed','arrived during claim'].includes(scenario)?both:['vip10'];
     assert.deepEqual(writes,attempted.map(site=>({
       endpoint:'repos/harrysandhar01-web/growth-guys-'+site+'-static/git/refs',method:'POST',
       body:{ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0',sha:sha(site)}
@@ -278,7 +283,7 @@ function writePairFixture(roots,site,reservation) {
 }
 
 import {testPng} from '../tools/independent-runner/test/fixtures/screenshot-png.mjs';
-for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['conflicting payment','duplicate field','invalid encoding','changed before claim','withdrawn after claim','VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -322,13 +327,17 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
       date_convention:'America/Toronto',verification_date:'2026-12-27',
       source_image_sha256:createHash('sha256').update(image).digest('hex')
     });
+    if(mode==='conflicting payment') observation.payment_method_changed=true;
+    const serialized=mode==='duplicate field'
+      ? '{"co\\u0064e":"VIP10",'+JSON.stringify(observation).slice(1)
+      : JSON.stringify(observation);
     const descriptor=path.join(dir,target+'-2026-12-27.json');
     const item={...inputs,site:target,dateKey:'2026-12-27',ownerRevision:sha(target),stagedRevision:sha(target),
       repository:mode==='wrong repository'?'other':owner+'/growth-guys-'+target+'-static',
       reservationRef:'refs/heads/automation-recovery/'+target+'/2026-12-27/missed-run-0',
       runType:mode==='wrong source'?'automated':observation.run_type,
       imageSha256:createHash('sha256').update(image).digest('hex'),
-      observationSha256:createHash('sha256').update(JSON.stringify(observation)).digest('hex')};
+      observationSha256:createHash('sha256').update(serialized).digest('hex')};
     if (target==='growth10' && mode!=='missing payment fact')
       item.paymentMethodChanged=mode==='invalid payment fact'?'false':mode==='payment changed';
     if(observation.run_type==='automated'){
@@ -374,7 +383,12 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
             encoding:site==='vip10'?'none':'base64',content:mode==='altered image'?'AA==':blob.content};
         if(endpoint===prefix+'git/blobs/'+blob.sha && options?.raw) return Buffer.from(JSON.stringify(blob));
         if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site))
+        {
+          if(mode==='changed before claim') fs.writeFileSync(descriptor,JSON.stringify({...item,owner_reason:'changed'}));
+          if(mode==='duplicate field') return {...file(observation),content:Buffer.from(serialized).toString('base64')};
+          if(mode==='invalid encoding') return {...file(observation),content:'!'+file(observation).content};
           return file(mode==='changed package'?{}:observation);
+        }
         if(options?.method==='POST' && endpoint===prefix+'actions/workflows/owner-manual-publish.yml/dispatches'){
           dispatches.push({site,...options.body});
           if(mode==='lost reply') throw Error('timeout');
@@ -382,6 +396,7 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
         }
         if(options?.method==='POST' && endpoint===prefix+'git/refs' && options.body.ref.includes('/manual-publication')){
           manualClaims.push(options.body);
+          if(mode==='withdrawn after claim' && manualClaims.length===2) fs.unlinkSync(descriptor);
           if(mode==='duplicate claim'||(manualClaims.length===2 && mode==='screenshot claimed')) throw Error('422');
           return {ref:options.body.ref,object:{sha:sha(site)}};
         }
@@ -399,6 +414,7 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
         if (route.startsWith('contents/public/')) return file(old(site));
         if (route.startsWith('contents/operations/')) return file({...old(site),profile:site,status:'authoritative_acceptance'});
         if (route==='git/ref/heads/main') return {ref:'refs/heads/main',object};
+        if (route.endsWith('/manual-publication')) throw Object.assign(Error('absent'),{status:404});
         if (route.startsWith('git/ref/heads/automation-recovery/')) {
           if (!claims.has(site)) throw Object.assign(Error('absent'),{status:404});
           return claims.get(site);
@@ -440,6 +456,8 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
       'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'screenshot claimed':'claim_or_dispatch_uncertain_no_retry',
+      'conflicting payment':'evidence_unconfirmed','duplicate field':'submission_unconfirmed','invalid encoding':'submission_unconfirmed',
+      'changed before claim':'submission_changed','withdrawn after claim':'claim_or_dispatch_uncertain_no_retry',
       'record after claim':'reserved_record_changed_no_dispatch',
       'job after claim':'reserved_owner_checkout_or_publication_pending_no_dispatch',
       'duplicate claim':'claim_or_dispatch_uncertain_no_retry','wrong owner':'owner_identity_unconfirmed',
@@ -452,11 +470,21 @@ for (const mode of ['VIP original changed','VIP wrong revision','VIP fixture','V
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     const ref='refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication';
     const expectedClaims=[];
-    if(sent||['screenshot claimed','record after claim','job after claim'].includes(mode)){
+    if(sent||['withdrawn after claim','screenshot claimed','record after claim','job after claim'].includes(mode)){
       expectedClaims.push({ref,sha:sha(target)},{ref:ref+'-'+item.imageSha256,sha:sha(target)});
     } else if(mode==='duplicate claim') expectedClaims.push({ref,sha:sha(target)});
     assert.deepEqual(manualClaims,expectedClaims);
-    assert.deepEqual(report.sites.map(row=>row.status),expected[mode]??sites.map(site=>site===target?'manual_publication_required':'completed'));
+    assert.deepEqual(report.sites.map(row=>row.preHandoffStatus??row.status),expected[mode]??sites.map(site=>site===target?'manual_publication_required':'completed'));
+    if (outcome[mode]) {
+      const status = {
+        dispatch_requested_publication_unconfirmed:'manual_publication_requested',
+        claim_unconfirmed:'manual_publication_unconfirmed_no_retry',
+        claim_or_dispatch_uncertain_no_retry:'manual_publication_unconfirmed_no_retry',
+        existing_or_newer_record:'existing_or_newer_record',
+        owner_checkout_or_publication_pending:'owner_checkout_or_publication_pending'
+      }[outcome[mode]] ?? 'manual_publication_reconciliation_required';
+      assert.equal(report.sites[sites.indexOf(target)].status,status);
+    }
     assert.equal(report.complete,mode==='intact');
     assert.deepEqual(calls,mode==='wrapped denial'?['vip10']:sites);
     assert.deepEqual([...claims.keys()],calls);

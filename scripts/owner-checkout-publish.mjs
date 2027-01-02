@@ -1,3 +1,4 @@
+import { retainedAssets, retainedPackage } from './retained-checkout-assets.mjs';
 import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,8 @@ const now = new Date().toISOString();
 const runId = preview ? '0' : process.env.GITHUB_RUN_ID;
 const id = `${profile}-checkout-${candidate.observed_at.replace(/[-:TZ.]/g, '').slice(0,14)}-${runId}`;
 const recordUrl = `/owner-records/${id}/`;
-const candidateFolder = manual ? 'evidence/' + id : path.relative(path.resolve('public'), path.dirname(path.resolve(packageInput)));
+const retained = profile === 'growth10' && !automatedSource && retainedPackage.test(packageInput);
+const candidateFolder = retained ? path.dirname(packageInput) : manual ? 'evidence/' + id : path.relative(path.resolve('public'), path.dirname(path.resolve(packageInput)));
 if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^evidence\/[a-zA-Z0-9_.\/-]+$/.test(candidateFolder)) throw new Error('candidate_must_be_same_site_evidence');
 const evidenceUrl = '/' + candidateFolder + '/' + candidate.original_screenshot.path;
 const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.source_excerpt.path;
@@ -110,6 +112,9 @@ const put = (file, value) => out.set(file, typeof value === 'string' || Buffer.i
 const state = { latest: id, profile, code: cfg.code, observedAt: record.observed_at, submittedAt: now, mode: 'new', previousReference: previous.record_reference, evidenceEventKey: candidate.event_key, publicationPhase: record.publication_phase };
 const audit = { schemaVersion: 2, profile, code: cfg.code, mode: 'new', observationType: 'checkout', runType: record.run_type, browserRoute: candidate.browser_route, recordReference: id, sourceRecordReference: previous.record_reference, observedAt: record.observed_at, originalEvidence: evidenceUrl, originalEvidenceSha256: record.evidence_sha256, sourceHtmlSha256: candidate.source_excerpt?.original_html_sha256, validation, owner: preview ? null : process.env.GITHUB_ACTOR, ownerConfirmed: !preview, reason: preview ? 'Local validation preview; not owner acceptance or publication.' : process.env.OWNER_REASON, publishedByRun: preview ? null : runId, submittedAt: now, publicationPhase: record.publication_phase };
 if (automatedSource) { audit.automatedSource = automatedSource; audit.owner = automatedSource.owner; audit.reason = 'Exact authenticated owner acceptance source and artifact independently verified.'; }
+// Create missing verified assets before rotating any pointer. Never replace an
+// existing original, including files that appeared after the initial check.
+const originals = retained ? retainedAssets(packageInput, candidate, validation) : new Map();
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);
@@ -154,6 +159,11 @@ if (preview) {
   fs.cpSync(path.join(sourceRoot, 'public'), path.join(root, 'public'), { recursive: true });
   fs.cpSync(path.join(sourceRoot, 'scripts'), path.join(root, 'scripts'), { recursive: true });
   fs.writeFileSync(path.join(root, 'LOCAL_VALIDATION_ONLY.json'), JSON.stringify({ phase: 'local-validation-only', ownerAccepted: false, published: false, sourceEvidenceEvent: candidate.event_key }, null, 2) + '\n');
+}
+for (const [relative, content] of originals) {
+  const file = path.join(root, 'public', relative);
+  fs.mkdirSync(path.dirname(file), {recursive:true});
+  fs.writeFileSync(file, content, {flag:'wx', flush:true});
 }
 for (const [relative, content] of out) {
   const file = path.join(root, 'public', relative); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content);

@@ -1,5 +1,6 @@
+import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
-import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
+import {manualClaimAbsent,manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
@@ -127,27 +128,32 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     const start = Date.parse(scheduledAt);
     const end = Date.parse(captureAt(dateKey,15));
     try {
-      const api = apiFor(await tokenFor(site));
+      const api = apiFor(await boundedOwnerRead(tokenFor(site)));
       const scoped = async (endpoint, options) => {
-        if (endpoint === read && !options) return api(read);
+        if (endpoint === read && !options) return boundedOwnerRead(api(read));
         if (endpoint !== root + 'refs' || options?.method !== 'POST' ||
             options.body?.ref !== 'refs/' + name || options.body.sha !== sha)
           throw Error('unexpected_owner_reservation');
-        if (!exact(await api(main), 'heads/main')) throw Error('owner_revision_changed');
+        if (!await manualClaimAbsent(api,site,dateKey)) throw Error('manual_publication_reserved');
+        if (!exact(await boundedOwnerRead(api(main)), 'heads/main')) throw Error('owner_revision_changed');
         const time = new Date(clock()).getTime();
         if (!(time >= start && time < end)) throw Error('reservation_window_closed');
         return api(endpoint, options);
       };
       const claim = await reserveSiteRecovery({api:scoped,profile:site,dateKey,kind:'missed-run',sourceRunId:'0',sha});
-      if (!claim.allowed || !exact(await api(read),name) || !exact(await api(main),'heads/main'))
+      if (!claim.allowed || !exact(await boundedOwnerRead(api(read)),name) || !exact(await boundedOwnerRead(api(main)),'heads/main'))
         return {allowed:false};
       // The atomic ref excludes other recovery workers. Check independent
       // owner jobs and public evidence once more without rejecting our own ref.
       // Retain this claim on uncertainty, including a job arriving during POST.
-      const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
-      const latest = await recheck(site,dateKey);
+      const latest = await checkLane(site,dateKey);
+      if (latest?.accessDenied === true || [latest, latest?.reason, latest?.code].some(value =>
+        classifyBrowserFailure(value)?.code === 'merchant_security_or_access_challenge')) return {accessDenied:true};
+      if (latest?.site!==site || latest.dateKey!==dateKey || latest.ownerRevision!==sha ||
+          latest.hostVerified!==true || latest.accessReady!==true || latest.accepted!==false ||
+          !await manualClaimAbsent(api,site,dateKey)) return {allowed:false};
       if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
-          !exact(await api(main),'heads/main')) return {allowed:false};
+          !exact(await boundedOwnerRead(api(main)),'heads/main')) return {allowed:false};
       return {site,dateKey,ref:claim.ref,ownerRevision:sha,allowed:true};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.

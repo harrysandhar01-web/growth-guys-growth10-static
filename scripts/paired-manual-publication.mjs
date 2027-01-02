@@ -1,3 +1,5 @@
+import {boundedOwnerRead} from './paired-read.mjs';
+import {isDeepStrictEqual} from 'node:util';
 import {retainedCaptureVerifier} from './paired-evidence-reader.mjs';
 import {inspectOriginalPng} from '../tools/independent-runner/lib/screenshot-image.mjs';
 import fs from 'node:fs';
@@ -15,7 +17,9 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
     let claimed=false;
     try {
       const {repository,origin,code}=SITES[site];
-      const item=await readManualSubmission(site,{...reservation});
+      const readStaged=()=>boundedOwnerRead(readManualSubmission(site,{...reservation}));
+      const item=structuredClone(await readStaged());
+      const unchanged=async()=>isDeepStrictEqual(item,await readStaged());
       if (item?.site!==site || item.dateKey!==reservation.dateKey || item.reservationRef!==reservation.ref ||
           item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
@@ -28,7 +32,12 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
         if (typeof item.paymentMethodChanged!=='boolean') return 'payment_change_fact_required';
         payment.payment_method_changed=item.paymentMethodChanged;
       }
-      const api=apiFor(await tokenFor(site));
+      const request=apiFor(await boundedOwnerRead(tokenFor(site)));
+      // Never retry a claim or dispatch after a read has timed out.
+      const api=(endpoint, options)=>{
+        if (options?.method && options.method !== 'GET') throw Error('expected_owner_read');
+        return boundedOwnerRead(request(endpoint, options));
+      };
       if ((await api('user')).login!==OWNER) return 'owner_identity_unconfirmed';
       const root='repos/'+repository;
       const main=async()=> {
@@ -40,9 +49,11 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
       if (sha!==item.stagedRevision) return 'owner_revision_changed';
       const file=await api(root+'/contents/'+item.evidence_package+'?ref='+sha);
       if(file.type!=='file'||file.encoding!=='base64') return 'submission_unconfirmed';
-      const bytes=Buffer.from(file.content,'base64');
+      const bytes=decodeContent(file.content);
       if(createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
-      const data=JSON.parse(bytes);
+      const data=readEvidenceJson(bytes);
+      if(site==='growth10' && Object.hasOwn(data,'payment_method_changed') &&
+          data.payment_method_changed!==item.paymentMethodChanged) return 'evidence_unconfirmed';
       if(data.code!==code || data.checkout_code_applied!==true || data.public_safe_image!==true ||
           !['automated','manual','checkout'].includes(item.runType) ||
           (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
@@ -74,9 +85,9 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
           !/^[a-f0-9]{40}$/.test(image.sha)) return 'image_unconfirmed';
       // GitHub contents omits inline data above 1 MiB. Fetch the pinned blob.
       const blob=image.encoding==='none'
-        ? JSON.parse(await api(root+'/git/blobs/'+image.sha,{raw:true})) : image;
+        ? readEvidenceJson(await api(root+'/git/blobs/'+image.sha,{raw:true})) : image;
       if (blob.encoding!=='base64' || blob.sha!==image.sha) return 'image_unconfirmed';
-      const screenshot=Buffer.from(blob.content,'base64');
+      const screenshot=decodeContent(blob.content);
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
@@ -106,7 +117,7 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
         url.searchParams.set('manual',Date.now()+'-'+phase);
         const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
         if(response.status!==200||response.url!==url.href) return null;
-        return response.json();
+        return boundedOwnerRead(response.json());
       }
       const current=await readCurrent('initial');
       if(!current) return 'public_unconfirmed';
@@ -118,13 +129,14 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
       if(await main()!==sha) return 'owner_revision_changed';
       // One launch per site/date, shared by retries. Never clear an uncertain claim.
       const ref='refs/heads/automation-recovery/'+site+'/'+reservation.dateKey+'/manual-publication';
+      if (!await unchanged()) return 'submission_changed';
       claimed=true;
-      const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
+      const receipt=await request(root+'/git/refs',{method:'POST',body:{ref,sha}});
       if(receipt?.ref!==ref||receipt.object?.sha!==sha||await main()!==sha) return 'claim_unconfirmed';
       // The supervisor can race the date reservation. Both paths must win
       // the same atomic screenshot claim before sending the workflow request.
       const shared=ref+'-'+digest;
-      const proof=await api(root+'/git/refs',{method:'POST',body:{ref:shared,sha}});
+      const proof=await request(root+'/git/refs',{method:'POST',body:{ref:shared,sha}});
       if(proof?.ref!==shared||proof.object?.sha!==sha) return 'claim_unconfirmed';
       const latest=await readCurrent('reserved');
       const fields=['code','record_reference','observed_at','published_at','evidence_url','evidence_sha256','status'];
@@ -132,7 +144,8 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
       const conflict=await ownerLaneBlocker(api,site,latest,null);
       if(conflict) return 'reserved_'+conflict+'_no_dispatch';
       if(await main()!==sha) return 'owner_revision_changed';
-      await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
+      if (!await unchanged()) return 'claim_or_dispatch_uncertain_no_retry';
+      await request(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
         ref:'main',inputs:{...payment,mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
       }});
@@ -162,10 +175,50 @@ export function stagedSubmissionReader(directory) {
       if (!privateOwner(stat) || !stat.isFile() || stat.nlink!==1 || stat.size>16384) return null;
       const bytes=Buffer.alloc(stat.size);
       if (fs.readSync(fd,bytes)!==stat.size || fs.fstatSync(fd).size!==stat.size) return null;
-      const item=JSON.parse(bytes);
+      const item=readEvidenceJson(bytes);
       if (item.repository!==SITES[site].repository || item.ownerRevision!==reservation.ownerRevision ||
           !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;
       return item;
     } finally { fs.closeSync(fd); }
   };
+}
+
+export async function manualClaimAbsent(api, site, dateKey) {
+  const route='repos/'+SITES[site].repository+'/git/ref/heads/automation-recovery/'+site+'/'+dateKey+'/manual-publication';
+  try {
+    await boundedOwnerRead(api(route));
+    return false;
+  } catch (error) {
+    if (error?.status===404) return true;
+    throw error;
+  }
+}
+
+// Validate syntax first, then inspect every object key before relying on
+// JSON.parse's last value. Escaped and literal spellings are the same key.
+function readEvidenceJson(bytes) {
+  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+  const value=JSON.parse(text);
+  const scopes=[];
+  for(const [token] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"\s*:?|[{}]/g)){
+    if(token==='{') scopes.push(new Set());
+    else if(token==='}') scopes.pop();
+    else if(token.endsWith(':')){
+      const keys=scopes.at(-1);
+      const key=JSON.parse(token.slice(0,-1));
+      if(keys.has(key)) throw Error('ambiguous_evidence_field');
+      keys.add(key);
+    }
+  }
+  return value;
+}
+
+// GitHub line-wraps Base64. Buffer.from alone silently discards corrupt
+// characters or padding, which can hide a malformed evidence response.
+function decodeContent(content) {
+  if(typeof content!=='string') throw Error('invalid_evidence_encoding');
+  const compact=content.replace(/[ \t\r\n]/g,'');
+  const bytes=Buffer.from(compact,'base64');
+  if(bytes.toString('base64')!==compact) throw Error('invalid_evidence_encoding');
+  return bytes;
 }

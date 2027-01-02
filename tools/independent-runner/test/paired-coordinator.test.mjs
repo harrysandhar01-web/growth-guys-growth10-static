@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {retainScreenshot} from '../lib/checkout-runner-integrity.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PAIRED_COORDINATOR_POLICY, captureAttemptAllowed, executePairedLanes, publicationDuplicateAllowed, recoveryRoute } from '../lib/paired-coordinator.mjs';
@@ -164,8 +168,146 @@ test('VIP proceeds while GROWTH manual publication is pending, then the pair col
   release('dispatch_requested_publication_unconfirmed');
   const report=await pair;
   assert.deepEqual(beforeRelease,['vip10','publish-vip10','growth10','publish-growth10']);
+  assert.deepEqual(report.sites.map(row=>row.status),['manual_publication_requested','manual_publication_unconfirmed_no_retry']);
   assert.equal(report.sites[0].result.manualHandoff,'dispatch_requested_publication_unconfirmed');
   assert.equal(report.sites[1].result.manualHandoff,'claim_or_dispatch_uncertain_no_retry');
   assert.equal(report.complete,false);
   assert.ok(!JSON.stringify(report).includes('private API failure'));
 });
+
+test('slow VIP evidence verification cannot consume the GROWTH checkout window', async()=>{
+  let release;
+  const waiting=new Promise(resolve=>{ release=resolve; });
+  const events=[];
+  let settled=false;
+  const pair=runNightlyPair({...adapters,
+    executeReserved(site) {
+      events.push('checkout '+site);
+      return adapters.executeReserved(site);
+    },
+    async verifyAcceptance(site) {
+      events.push('verify '+site);
+      if (site==='vip10') return waiting;
+      return true;
+    }
+  }).then(report=>{settled=true;return report;});
+  await new Promise(resolve=>setImmediate(resolve));
+  const beforeRelease=[...events];
+  const early=settled;
+  release(false);
+  const report=await pair;
+  assert.deepEqual(beforeRelease,['checkout vip10','verify vip10','checkout growth10','verify growth10']);
+  assert.equal(early,false);
+  assert.deepEqual(report.sites.map(row=>row.status),['unconfirmed','completed']);
+  assert.equal(report.complete,false);
+});
+
+test('pending checkout and verifier errors never become acceptance or manual dispatch',async()=>{
+  const verified=[];
+  const manual=[];
+  const report=await runNightlyPair({...adapters,
+    executeReserved:site=>({...adapters.executeReserved(site),pending:site==='vip10'}),
+    verifyAcceptance(site) {
+      verified.push(site);
+      if(site==='growth10') throw Error('private receipt detail');
+      return true;
+    },
+    publishManual:site=>manual.push(site)
+  });
+  assert.deepEqual(verified,['growth10']);
+  assert.deepEqual(manual,[]);
+  assert.deepEqual(report.sites.map(row=>row.status),['unconfirmed','unconfirmed']);
+  assert.equal(report.complete,false);
+  assert.ok(!JSON.stringify(report).includes('private receipt detail'));
+});
+
+test('nightly timing excludes blocked reservations and measures each adapter entry separately',async()=>{
+  let now='2026-12-27T05:01:00Z';
+  const report=await runNightlyPair({...adapters,clock:()=>now,
+    reserveLane(site) {
+      now=site==='vip10'?'2026-12-27T05:01:02.200Z':'2026-12-27T05:01:08.750Z';
+      return adapters.reserveLane(site);
+    },
+    executeReserved(site) {
+      if(site==='vip10') throw Error('adapter unavailable');
+      return {...adapters.executeReserved(site),pending:true};
+    }
+  });
+  assert.deepEqual(report.sites.map(s=>[s.adapterStartedAt,s.adapterDelayMs,s.status]),[
+    ['2026-12-27T05:01:02.200Z',2200,'failed'],
+    ['2026-12-27T05:01:08.750Z',8750,'unconfirmed']
+  ]);
+  assert.equal(report.complete,false);
+});
+
+test('reservation crossing deadline never records an adapter start for either site',async()=>{
+  let now='2026-12-27T05:01:00Z';
+  const calls=[];
+  const report=await runNightlyPair({...adapters,clock:()=>now,
+    reserveLane(site) {
+      now='2026-12-27T05:15:00Z';
+      return adapters.reserveLane(site);
+    },
+    executeReserved:site=>calls.push(site)
+  });
+  assert.deepEqual(calls,[]);
+  assert.deepEqual(report.sites.map(s=>s.result.reason),['reservation_outside_window','outside_start_window']);
+  for(const lane of report.sites) {
+    assert.equal(lane.adapterStartedAt,null);
+    assert.equal(lane.adapterDelayMs,null);
+  }
+});
+
+test('aggregate denial stops GROWTH even with a cyclic timeout cause',async()=>{
+  const timeout=Error('timeout after 403 ms');
+  timeout.cause=timeout;
+  const calls=[];
+  const report=await runNightlyPair({...adapters,executeReserved(site){
+    calls.push(site);
+    throw new AggregateError([timeout,{status:'failed',response:{status:403}}],'network');
+  }});
+  assert.deepEqual(calls,['vip10']);
+  assert.deepEqual(report.sites.map(s=>s.status),['merchant_stop','merchant_stop']);
+});
+
+for (const [label,error] of [
+  ['encoded stop',{code:'known_HTTP403_security_stop_no_retry',message:'timeout'}],
+  ['masked status',Object.assign(Error('timeout'),{status:'failed',response:{status:'403'}})],
+  ['nested denial',Error('timeout',{cause:Error('network',{cause:{statusCode:429}})})],
+  ['aggregate denial',new AggregateError([Error('timeout'),{response:{status:401}}],'timeout')]
+]) {
+  test('screenshot stops immediately on '+label,async t=>{
+    const outputRoot=fs.mkdtempSync(path.join(os.tmpdir(),'capture-stop-'));
+    t.after(()=>fs.rmSync(outputRoot,{recursive:true,force:true}));
+    let calls=0, delays=0;
+    await assert.rejects(retainScreenshot({outputRoot,maxAttempts:7,allowed:()=>true,
+      page:{screenshot:async()=>{calls++;throw error;}},log:()=>{},delay:async()=>{delays++;}}),
+      {code:'merchant_security_or_access_challenge',retryable:false});
+    assert.equal(calls,1);
+    assert.equal(delays,0);
+  });
+}
+
+for (const [label,error,expected] of [
+  ['full disk',Object.assign(Error('write /private/path'),{code:'ENOSPC'}),'evidence_storage_full'],
+  ['quota',Error('page.screenshot: EDQUOT, write /private/path'),'evidence_storage_full'],
+  ['wrapped permission error',Error('timeout',{cause:{code:'EACCES'}}),'evidence_storage_unwritable'],
+  ['read-only output',Object.assign(Error('write /private/path'),{code:'EROFS'}),'evidence_storage_unwritable'],
+  ['denial alongside storage failure',Object.assign(Error('write /private/path'),{code:'ENOSPC',cause:{status:403}}),'merchant_security_or_access_challenge']
+]) {
+  test('capture preserves partial evidence and stops on '+label,async t=>{
+    const outputRoot=fs.mkdtempSync(path.join(os.tmpdir(),'storage-stop-'));
+    t.after(()=>fs.rmSync(outputRoot,{recursive:true,force:true}));
+    const attempts=[],events=[];
+    let delays=0;
+    await assert.rejects(retainScreenshot({outputRoot,maxAttempts:7,startAttempt:3,
+      allowed:()=>true,onAttempt:n=>attempts.push(n),delay:async()=>{delays++;},
+      log:(event,fields)=>events.push([event,fields]),
+      page:{screenshot:async({path:file})=>{fs.writeFileSync(file,'partial');throw error;}}
+    }),{code:expected,retryable:false});
+    assert.deepEqual(attempts,[3]);
+    assert.equal(delays,0);
+    assert.equal(fs.readFileSync(path.join(outputRoot,'checkout-3.png'),'utf8'),'partial');
+    assert.deepEqual(events,[['evidence_capture_stopped',{attempt:3,error:expected,originalPreserved:true}]]);
+  });
+}
