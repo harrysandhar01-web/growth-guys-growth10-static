@@ -170,6 +170,10 @@ def date_only_runtime(value):
     # Keep the accepted source date literal in the provider used by all badges,
     # summaries and time elements; no timezone-derived day-16 or invented time.
     value = value.replace('verifiedIso:i?.toISOString()??null', 'verifiedIso:window.__CHECKOUT_STATUS__?.verification_date??i?.toISOString()??null')
+    # The newer commercial provider prefers a preformatted observation label.
+    # A historical date-only view has neither an instant nor a display time.
+    value = value.replace('verifiedLabel:n.data?.observedDisplayLabel??(i?zG(i):null)',
+                          'verifiedLabel:window.__CHECKOUT_STATUS__?.verification_date?new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(window.__CHECKOUT_STATUS__.verification_date+"T00:00:00Z")):(n.data?.observedDisplayLabel??(i?zG(i):null))')
     value = value.replace('verifiedLabel:i?zG(i):null', 'verifiedLabel:window.__CHECKOUT_STATUS__?new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(window.__CHECKOUT_STATUS__.verification_date+"T00:00:00Z")):i?zG(i):null')
     value = value.replace('publishedIso:s?.toISOString()??null', 'publishedIso:window.__CHECKOUT_STATUS__?null:s?.toISOString()??null')
     value = value.replace('Current documented cart record — ', 'Current checkout record — ')

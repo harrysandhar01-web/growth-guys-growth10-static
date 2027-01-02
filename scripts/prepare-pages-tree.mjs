@@ -1,3 +1,4 @@
+import { projectExistingDetail } from './project-existing-detail.mjs';
 import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -348,6 +349,7 @@ if (fs.existsSync(manifestFile) && fs.existsSync(path.join(destination, 'sitemap
 const currentRecordJson = path.join(destination, 'api', 'current-record.json');
 const currentRecordAlias = path.join(destination, 'api', 'current-record');
 if (fs.existsSync(currentRecordJson)) {
+  projectExistingDetail(destination);
   // GitHub Pages cannot have a file and directory at this same path. Only the
   // deployment projection becomes a directory; accepted source bytes stay intact.
   fs.rmSync(currentRecordAlias, { recursive: true, force: true });
