@@ -1,0 +1,19 @@
+{
+  "code": "GROWTH10",
+  "notification_minute": "2026-12-16T00:23-05:00",
+  "image": "checkout.jpg",
+  "product": "hCG",
+  "quantity": 3,
+  "subtotal": "240.00",
+  "discount": "24.00",
+  "shipping": "20.00",
+  "payment_discount": "21.60",
+  "payment_method": "Interac e-Transfer",
+  "total": "214.40",
+  "estimated_total": false,
+  "checkout_code_applied": true,
+  "public_safe_image": true,
+  "source_image_sha256": "333a49580d06f31fff437cd32a311a0ecf18d4643ceea972f896d6822f60b5fc",
+  "source_timezone_basis": "Phone clock shown as 9:23 PM Vancouver; owner identified this record as December 16 Toronto date.",
+  "no_order_submitted": true
+}

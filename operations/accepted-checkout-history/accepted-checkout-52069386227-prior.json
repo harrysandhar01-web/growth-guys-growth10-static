@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-25-laptop-1798175260000",
+  "observed_at": "2026-12-25T05:07:40.000Z",
+  "evidence_package": "public/evidence/growth10-2026-12-25-bpc157/checkout-package.json",
+  "package_sha256": "def12f1f77c6f100779d14e72893781d2e49aaa3916410eb5bd78ceaabe03efe",
+  "screenshot_sha256": "b9b6de76750d9462765fada543d3fd7f5c2b32d3a4cf9cd6a055091fd0274ebb",
+  "official_validation_receipt": "public/evidence/growth10-2026-12-25-bpc157/checkout-validation.json",
+  "official_validation_package_sha256": "def12f1f77c6f100779d14e72893781d2e49aaa3916410eb5bd78ceaabe03efe",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "51729870117",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "8b5bbdb19e6284a572abb10267d8a38111cb71b6",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Authenticated owner acceptance of the retained successful GROWTH10 checkout observation for BPC-157 5mg.",
+  "accepted_at": "2026-12-25T05:11:21.746Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}

@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-sanitizer-'));
+try {
+  const source = path.join(tmp, 'public');
+  const out = path.join(tmp, 'deploy');
+  fs.cpSync('public', source, { recursive: true });
+  fs.rmSync(path.join(source, 'checkout-status.json'), { force: true });
+  const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
+  const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
+  assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');
+  const privateFields = {
+    source_task: 'private-task-fixture', evidence_event_key: 'private-event-fixture',
+    source_record_reference: 'private-source-record-fixture', source_excerpt_url: '/private/source.html',
+    evidence_sha256: 'private-evidence-hash-fixture', record_source: 'private-builder-fixture',
+    event_key: 'private-index-event-fixture', declared_sha256: 'private-index-hash-fixture',
+    sha256: 'private-file-hash-fixture', hash: 'private-hash-fixture', source: 'private-source-fixture'
+  };
+  Object.assign(current, privateFields, { private_nested: { declared_hashes: ['private-list-fixture'], declared_hash_match: true } });
+  fs.writeFileSync(path.join(source, 'api/current-record.json'), JSON.stringify(current, null, 2));
+  fs.writeFileSync(path.join(source, 'api/current-record'), JSON.stringify(current, null, 2));
+  const stale = { ...current, record_reference: 'stale-alias-regression-fixture' };
+  fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
+  fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
+    verification_date: '2000-01-01', checkout_confirmation: { verification_date: '2000-01-01' },
+    ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
+    status: stale.status, record: stale }));
+  const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
+    'api/variants/index.html'].map(file => [file, fs.readFileSync(path.join(source, file))]));
+  const privateHydration = { method: 'private-method', paymentMethodSelected: true,
+    paymentMethodChanged: true, scope: 'private-scope', unknownPrivateToken: 'private-token' };
+  const archiveQuery = '{"queryKey":[["verification","archive"]], "state":{"data":[{"method":"historical-byte-preserved","observedAt":"2001-01-01"}]}}';
+  const hydrationHtml = '<script>window.__RQ_STATE__ = {"json":{"queries":[{"queryKey":[["verification","latest"]],"state":{"data":'
+    + JSON.stringify({ ...privateHydration, code: 'GROWTH10', verifiedAt: current.observed_at,
+      finalTotalMinor: 21440, currentRecordAnswer: 'Original public facts',
+      lineItems: [{ productName: 'fixture', quantity: 3, unknownPrivateToken: 'nested-private' }],
+      pageMetadata: { title: 'Fixture', path: '/', description: 'Fixture facts', unknownPrivateToken: 'nested-private' } })
+    + '}},' + archiveQuery + ']},"meta":{"original":"unchanged"}};</script>';
+  fs.writeFileSync(path.join(source, 'hydration-local-fixture.html'), hydrationHtml);
+  const candidateFolder = 'synthetic-unaccepted-candidate';
+  fs.mkdirSync(path.join(source, 'evidence', candidateFolder), { recursive: true });
+  fs.writeFileSync(path.join(source, 'evidence', candidateFolder, 'candidate.txt'), 'must not ship');
+  fs.writeFileSync(path.join(source, 'candidate.json'), JSON.stringify({ evidence_url: `/evidence/${candidateFolder}/candidate.txt` }));
+  const manifest = JSON.parse(fs.readFileSync(path.join(source, 'deployment-manifest.json'), 'utf8'));
+  manifest.self_reference = `/evidence/${candidateFolder}/candidate.txt`;
+  fs.writeFileSync(path.join(source, 'deployment-manifest.json'), JSON.stringify(manifest));
+  execFileSync(process.execPath, ['scripts/prepare-pages-tree.mjs', source, out], { stdio: 'pipe' });
+  assert.equal(fs.existsSync(path.join(out, 'evidence', acceptedFolder)), true, 'accepted current evidence was removed');
+  assert.equal(fs.existsSync(path.join(out, 'evidence', candidateFolder)), false, 'unaccepted candidate leaked');
+  const sourceCurrent = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
+  const sourceAlias = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record'), 'utf8'));
+  const deployedCurrent = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8'));
+  const deployedAlias = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record/index.html'), 'utf8'));
+  const publicHydrationHtml = fs.readFileSync(path.join(out, 'hydration-local-fixture.html'), 'utf8');
+  assert.ok(publicHydrationHtml.includes(archiveQuery), 'archive query bytes changed');
+  assert.equal(fs.readFileSync(path.join(source, 'hydration-local-fixture.html'), 'utf8'), hydrationHtml, 'source hydration changed');
+  const publicHydration = JSON.parse(publicHydrationHtml.match(/window\.__RQ_STATE__\s*=\s*([\s\S]*?);<\/script>/)[1]);
+  const latest = publicHydration.json.queries[0].state.data;
+  for (const key of Object.keys(privateHydration)) assert.equal(Object.hasOwn(latest, key), false, `${key} leaked in hydration`);
+  assert.deepEqual(latest.lineItems, [{ productName: 'fixture', quantity: 3 }]);
+  assert.deepEqual(latest.pageMetadata, { title: 'Fixture', path: '/', description: 'Fixture facts' });
+  assert.equal(latest.finalTotalMinor, 21440);
+  assert.equal(latest.verifiedAt, current.observed_at);
+  assert.equal(latest.currentRecordAnswer, 'Original public facts');
+  assert.deepEqual(publicHydration.meta, { original: 'unchanged' });
+  for (const [file, bytes] of sourceBytes) {
+    assert.deepEqual(fs.readFileSync(path.join(source, file)), bytes, `source ${file} changed`);
+  }
+  assert.ok(fs.statSync(path.join(out, 'api/current-record')).isDirectory(), 'slash alias must be a directory');
+  for (const file of ['api/current-record/index.html', 'current-record.json']) {
+    assert.deepEqual(fs.readFileSync(path.join(out, file)), fs.readFileSync(path.join(out, 'api/current-record.json')),
+      `${file} must match sanitized current-record bytes`);
+  }
+  const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.equal(deployedVariants.verification_date, deployedCurrent.verification_date);
+  assert.deepEqual(deployedVariants.checkout_confirmation, deployedCurrent.checkout_confirmation);
+  assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
+  assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
+  assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');
+  assert.ok(deployedVariants.aliases.includes('/api/current-record/'), 'slash alias missing from public contract');
+  for (const key of Object.keys(privateFields)) assert.equal(Object.hasOwn(deployedVariants, key), false, `variants ${key} leaked`);
+  for (const [key, value] of Object.entries(privateFields)) {
+    assert.equal(sourceCurrent[key], value, `source provenance ${key} was altered`);
+    assert.equal(sourceAlias[key], value, `extensionless source provenance ${key} was altered`);
+    assert.equal(Object.hasOwn(deployedCurrent, key), false, `private field ${key} leaked into deployment`);
+    assert.equal(Object.hasOwn(deployedAlias, key), false, `private field ${key} leaked through extensionless API alias`);
+  }
+  assert.deepEqual(deployedAlias, deployedCurrent, 'extensionless current-record alias must match sanitized JSON projection');
+  assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hashes'), false, 'nested private hash list leaked');
+  assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hash_match'), false, 'nested private hash flag leaked');
+  assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
+  assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
+  assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
+  for (const key of ['method', 'scope', 'browser_route', 'run_type']) {
+    assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
+  }
+  assert.equal(deployedCurrent.payment_method, current.payment_method, 'merchant payment label lost');
+  const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
+  for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
+    assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);
+  }
+  for (const file of fs.readdirSync(out, { recursive: true })) {
+    if (String(file).endsWith('.html')) {
+      const html = fs.readFileSync(path.join(out, file), 'utf8').toLowerCase();
+      for (const term of ['workflow', 'laptop verification', 'connected-laptop', 'operator']) {
+        assert.equal(html.includes(term), false, `${term} wording leaked into ${file}`);
+      }
+    }
+  }
+  const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json'), 'utf8'));
+  assert.ok(receipt.retained_evidence_folder_count >= 1);
+  assert.ok(receipt.removed_unreferenced_evidence_folder_count >= 1);
+  assert.equal(receipt.canonical_origin, 'https://growthguysgrowth10.ca');
+  assert.ok(receipt.redacted_projection_fields.source_task > 0, 'redaction receipt missing field counts');
+  assert.equal(fs.existsSync(path.join(out, 'PAGES_SANITIZATION_RECEIPT.json')), false, 'private sanitizer receipt leaked into public Pages root');
+  console.log('pages sanitizer retained accepted evidence and excluded candidate/self-reference metadata');
+} finally { fs.rmSync(tmp, { recursive: true, force: true }); }

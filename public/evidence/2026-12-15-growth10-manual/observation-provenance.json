@@ -1,0 +1,21 @@
+{
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "currency": "CAD",
+  "status": "Owner-supplied checkout evidence; pending publication",
+  "observed_date": "2026-12-15",
+  "observed_timezone": "America/Vancouver",
+  "observed_local_minute": "2026-12-15 01:08",
+  "timestamp_precision": "minute-rounded",
+  "timestamp_uncertainty": "Owner supplied date and timezone; screenshot clock shows 1:08 with no AM/PM or seconds; original image retained unchanged.",
+  "source_image": "original-checkout.jpg",
+  "sha256": "44832dff8f44d254fa556f6c2ed402523d8f8a78e8678bb216f777980a159def",
+  "product": "Eloralintide",
+  "quantity": 3,
+  "subtotal": "450.00",
+  "discount": "45.00",
+  "payment_adjustment": "40.50",
+  "shipping": "0.00",
+  "total": "364.50",
+  "notes": "Pre-payment checkout/payment-screen boundary; no personal or payment details entered and no order submitted."
+}

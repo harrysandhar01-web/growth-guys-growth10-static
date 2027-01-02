@@ -1,0 +1,18 @@
+{
+  "status": "validated_checkout_candidate",
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-08-laptop-1796735433086",
+  "observed_at": "2026-12-08T13:10:33.086Z",
+  "authoritative_previous_record_reference": "growth10-checkout-20261207172800-47987428762",
+  "supplied_previous_record_reference": "growth10-checkout-20261207172800-47987428762",
+  "lineage_reconciled": false,
+  "package_sha256": "2d20e91764f0ed26eaad97b439dbf0bd04badf3db3ee8f0f40ab27b7ec9161a3",
+  "screenshot_sha256": "017d9007d75d5e3be8461d75a409f2af4ab2cdc3d8eeaa68263ba242832ae23b",
+  "subtotal": "50.00",
+  "discount": "5.00",
+  "shipping": "20.00",
+  "currency_fee_discount": "4.50",
+  "total": "60.50",
+  "validated_at": "2026-12-08T13:11:42.234Z"
+}

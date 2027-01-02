@@ -1,0 +1,22 @@
+{
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "observed_local": "2026-12-04 09:36",
+  "observed_timezone": "America/Vancouver",
+  "observed_eastern": "2026-12-04 12:36",
+  "observed_at": "2026-12-04T17:36:00Z",
+  "timestamp_precision": "minute",
+  "checkout_code_applied": true,
+  "product": "5-Amino-1MQ 50 mg",
+  "quantity": 4,
+  "subtotal": "320.00",
+  "discount": "32.00",
+  "payment_method": "Interac e-Transfer",
+  "payment_discount": "28.80",
+  "shipping": "calculated at checkout",
+  "total": "259.20",
+  "estimated_total": true,
+  "image": "../../../public/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
+  "sha256": "ddca850d59c07c967b03348b3d9465d646289edb0845980b4cf5340f6b78f660",
+  "owner_instruction": "Publish the retained December 4 evidence through the authenticated manual route."
+}

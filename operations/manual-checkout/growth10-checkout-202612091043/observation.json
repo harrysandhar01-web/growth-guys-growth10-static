@@ -1,0 +1,16 @@
+{
+  "code": "GROWTH10",
+  "notification_minute": "2026-12-09T09:43-08:00",
+  "image": "checkout.jpg",
+  "product": "HMG01",
+  "quantity": 2,
+  "subtotal": "100.00",
+  "discount": "10.00",
+  "shipping": "20.00",
+  "payment_discount": "9.00",
+  "payment_method": "Interac e-Transfer",
+  "total": "101.00",
+  "estimated_total": false,
+  "checkout_code_applied": true,
+  "public_safe_image": true
+}

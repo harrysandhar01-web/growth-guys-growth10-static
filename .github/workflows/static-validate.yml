@@ -2,6 +2,12 @@ name: Validate static staging output
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      public_browser:
+        description: Read-only live mobile and desktop browser check; no merchant contact
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -9,6 +15,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Test integrated site-owned recovery without merchant contact
+        env:
+          RUNNER_PROFILE: growth10
+          SITE_SOURCE_ROOT: ${{ github.workspace }}
+        run: |
+          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
+          node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
+          node --test tools/independent-runner/test/checkout-connectivity-readiness.test.mjs
+          node --test tools/independent-runner/test/paired-coordinator.test.mjs
+      - name: Rehearse accepted corrections against pinned historical records
+        run: |
+          git fetch --no-tags --depth=1 origin c1443dfc6f06e4325404b4b3730ce85eb5a2d1c9 217e12819f10062d83cb4fd16a46f0e18214ef99
+          python3 -B -m unittest discover -s scripts -p test_status_republication.py
+          node --test scripts/test-current-copy-repair.mjs
+          node scripts/test-accepted-republish.mjs
+      - name: Verify the prior owner receipt stays separate from new artifacts
+        run: node --test scripts/test-checkout-workspace.mjs
+      - name: Test IndexNow ownership retry and immutable state contracts
+        run: node --test scripts/test-indexnow.mjs
+      - name: Test exact self-hosted media and important guide discoverability
+        run: |
+          node --test scripts/test-self-host-current-media.mjs
+          node --test scripts/test-current-readability.mjs
+          python3 -B scripts/test-guides-hub-links.py
+      - name: Test original minimum-spend guide and evidence separation
+        run: python3 -B scripts/test-growth10-minimum-spend-guide.py
+      - name: Test exact current-route analytics removal and prepared-tree preservation
+        run: python3 -B scripts/test-current-manus-analytics.py
+      - name: Test exact current-route self-hosted fonts and prepared-tree preservation
+        run: node --test scripts/test-self-host-current-fonts.mjs
+      - name: Test exact original instrumentation removal, app preservation and regeneration
+        run: python3 -B scripts/test-current-manus-instrumentation.py
+      - name: Test immutable publication-only recovery and publisher safety
+        run: node --test scripts/test-publication-safety.mjs scripts/test-retained-checkout-assets.mjs
+      - name: Test isolated cart publication, duplicate protection and archive submission
+        run: node --test scripts/test-cart-observation.mjs scripts/test-owner-manual-indexnow.mjs
+      - name: Test current dates, public hydration, identity and runtime fixtures
+        run: |
+          python3 -B scripts/test-seo-current-dates.py
+          python3 -B scripts/repair-current-checkout-runtime.py --test
       - name: Validate required static files and manifest
         run: |
           test -s public/index.html
@@ -20,7 +68,55 @@ jobs:
           test -s public/static-route-map.json
           test -f public/.nojekyll
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/deployment-manifest.json')); if(m.deploymentState !== 'built_not_deployed') throw new Error('unexpected deployment state'); if(m.code !== 'GROWTH10' || !m.canonicalOrigin) throw new Error('incomplete manifest');"
-      - name: Validate canonical public-route snapshot
-        run: node scripts/validate-canonical-snapshot.mjs public
-      - name: Fail if homepage advertises a date different from authoritative API\n        run: node scripts/assert-current-record-parity.mjs public\n      - name: Validate current record projection in visible pages
-        run: node scripts/validate-current-record-projection.mjs public
+      - name: Validate raw source canonical routes and current record
+        run: |
+          node scripts/validate-canonical-snapshot.mjs public
+          node scripts/validate-current-record-projection.mjs public
+      - name: Generate optional public history and evidence indexes
+        continue-on-error: true
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Prepare the GitHub Pages output
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Validate canonical routes, SEO, and checkout evidence in the Pages output
+        run: |
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/test-pages-sanitizer.mjs
+          node --test scripts/test-public-projection-contract.mjs
+          python3 -B scripts/test-homepage-proof.py public .pages-deploy
+          python3 -B scripts/test-growth10-static-privacy.py .pages-deploy
+          python3 -B scripts/test-growth10-minimum-spend-guide.py .pages-deploy
+      - name: Verify single-image manual checkout publication in a private preview
+        run: node scripts/test-manual-checkout-publication.mjs
+
+  public-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.public_browser == true && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Prepare expected public projection without changing accepted source
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Install reproducible read-only browser dependency
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Test isolated control measurement and safe contrast classification
+        run: node scripts/test-production-browser-isolated.mjs --self-test
+      - name: Check real public mobile and desktop behavior
+        env:
+          SITE_CODE: GROWTH10
+        run: node scripts/verify-production-browser.mjs
+      - name: Retain original public browser screenshots and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-public-browser-${{ github.run_id }}
+          path: private-results/public-browser/
+          retention-days: 90
+          if-no-files-found: error

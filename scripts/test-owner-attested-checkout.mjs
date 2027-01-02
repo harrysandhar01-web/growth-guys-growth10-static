@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { publishOwnerAttestedCheckout } from './publish-owner-attested-checkout.mjs';
+const context = { actions:'true', actor:'harrysandhar01-web', ref:'refs/heads/main', repository:'harrysandhar01-web/growth-guys-growth10-static', now:'2026-12-18T10:00:00Z' };
+const inputs = { code:'GROWTH10', verification_date:'2026-12-17', checkout_confirmed:true };
+function fixture(fn) { const dir=fs.mkdtempSync(path.join(os.tmpdir(),'checkout-date-')); try { fs.mkdirSync(path.join(dir,'public'));fs.writeFileSync(path.join(dir,'public/CNAME'),'growthguysgrowth10.ca');fn(dir); } finally {fs.rmSync(dir,{recursive:true,force:true});} }
+test('three inputs accept actual checkout without any image, runner or validator; no invented money',()=>fixture(dir=>{const x=publishOwnerAttestedCheckout(dir,inputs,context);assert.equal(x.changed,true);assert.equal(x.record.status,'Verified at Checkout');assert.equal(x.record.timestamp_precision,'date');for(const key of ['product_name','subtotal_cad','total_cad','payment_method','evidence_url','source','owner','observed_at'])assert.equal(Object.hasOwn(x.record,key),false);assert.equal(publishOwnerAttestedCheckout(dir,inputs,context).changed,false);}));
+test('invalid auth, site, false confirmation, wrong code and impossible/future dates reject',()=>fixture(dir=>{for(const bad of [{...context,actor:'other'},{...context,ref:'refs/heads/not-main'},{...context,actions:'false'},{...context,repository:'other/repo'}])assert.throws(()=>publishOwnerAttestedCheckout(dir,inputs,bad));for(const bad of [{...inputs,code:'VIP10'},{...inputs,checkout_confirmed:false},{...inputs,verification_date:'2026-02-30'},{...inputs,verification_date:'2027-01-01'},{...inputs,verification_date:'2026-12-17T05:23:00Z'}])assert.throws(()=>publishOwnerAttestedCheckout(dir,bad,context));}));
+test('same date conflict and older replacement are rejected',()=>fixture(dir=>{publishOwnerAttestedCheckout(dir,inputs,context);assert.throws(()=>publishOwnerAttestedCheckout(dir,{...inputs,verification_date:'2026-12-16'},context));const f=path.join(dir,'public/owner-records/growth10-checkout-date-20261217/record.json');fs.writeFileSync(f,'{}');assert.throws(()=>publishOwnerAttestedCheckout(dir,inputs,context));}));
+test('existing optional original image is neither required nor edited by ingress',()=>fixture(dir=>{const f=path.join(dir,'public/old-photo.jpg');fs.writeFileSync(f,Buffer.from([255,216,255,1,2,3]));const b=fs.readFileSync(f);publishOwnerAttestedCheckout(dir,inputs,context);assert.deepEqual(fs.readFileSync(f),b);}));

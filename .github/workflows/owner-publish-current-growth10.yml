@@ -1,0 +1,95 @@
+name: Owner publish current GROWTH10
+"on":
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Confirm authenticated owner and main branch
+        env:
+          ACTOR: ${{ github.actor }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$ACTOR" != "harrysandhar01-web" || "$REF" != "refs/heads/main" ]]; then
+            echo "::error::Publication requires the authorized owner on main; actor=$ACTOR ref=$REF"
+            exit 1
+          fi
+  publish:
+    needs: authorize
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Select existing accepted current record without a fresh checkout
+        id: current
+        run: node scripts/select-existing-publication.mjs public
+      - name: Regenerate public projections from the same accepted record
+        id: projection
+        run: |
+          python3 scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
+          python3 scripts/owner_confirmation_projection.py public
+          node scripts/validate-owner-publication.mjs
+          node scripts/build-public-record-indexes.mjs
+      - uses: actions/configure-pages@v5
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Confirm current record and all public variants
+        id: live
+        env:
+          SITE_CODE: GROWTH10
+          SITE_ORIGIN: https://growthguysgrowth10.ca
+        run: node scripts/confirm-live-publication.mjs
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.current.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
+
+      - name: Record publication execution outcome without claiming acceptance
+        if: always()
+        env:
+          EXECUTION_STATUS: ${{ job.status }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const e=process.env;
+          fs.writeFileSync('publication-execution.json',JSON.stringify({site:'GROWTH10',stage:'publication_workflow',execution_status:e.EXECUTION_STATUS,workflow_run_id:e.GITHUB_RUN_ID,workflow:e.GITHUB_WORKFLOW,source_revision:e.GITHUB_SHA,recorded_at:new Date().toISOString(),production_acceptance:'not_inferred_from_execution_status'},null,2)+'\n');
+          NODE
+      - name: Retain private diagnostic receipts after any publication outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth10-publication-diagnostics-${{ github.run_id }}
+          path: |
+            publication-execution.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
+          if-no-files-found: error
+          retention-days: 90

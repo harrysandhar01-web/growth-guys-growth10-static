@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-27-laptop-1798349538425",
+  "observed_at": "2026-12-27T05:32:18.425Z",
+  "evidence_package": "public/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/checkout-package.json",
+  "package_sha256": "181352e0664cc271cb49ecd3aef548261fafaf678ab806165c186a0d58bda8e1",
+  "screenshot_sha256": "24c3486a33a7c7a416974f45e0fb07797e8118d4ba381f0fa4713ecfb53a6d6d",
+  "official_validation_receipt": "public/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/validation-receipt-public.json",
+  "official_validation_package_sha256": "181352e0664cc271cb49ecd3aef548261fafaf678ab806165c186a0d58bda8e1",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "52069570097",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "dff888d2b2ee24150e54376c341b6e5881b87365",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Accept the exact validated GROWTH10 package on the standard public evidence publication path; content and hashes match the genuine laptop observation.",
+  "accepted_at": "2026-12-27T06:34:35.985Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}

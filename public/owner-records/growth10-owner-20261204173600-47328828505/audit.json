@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "mode": "new",
+  "recordReference": "growth10-owner-20261204173600-47328828505",
+  "sourceRecordReference": "growth10-owner-20261204173600-47328553167",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-04T17:36:00.000Z",
+  "observedAt": "2026-12-04T17:36:00.000Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the genuine retained December 4 GROWTH10 checkout screenshot under the controlling single-item evidence directive.",
+  "originalEvidence": "/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
+  "publishedByRun": "47328828505",
+  "submittedAt": "2026-12-04T11:50:53.561Z"
+}

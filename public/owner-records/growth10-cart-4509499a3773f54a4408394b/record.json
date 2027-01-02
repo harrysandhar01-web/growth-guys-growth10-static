@@ -1,0 +1,23 @@
+{
+  "code": "GROWTH10",
+  "record_reference": "growth10-cart-4509499a3773f54a4408394b",
+  "record_url": "/owner-records/growth10-cart-4509499a3773f54a4408394b/",
+  "canonical_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-13",
+  "observed_at": null,
+  "timestamp_precision": "date",
+  "published_at": "2026-12-13T09:04:02.856Z",
+  "currency": "CAD",
+  "product_name": "Tirzepatide 10 mg",
+  "subtotal_cad": "50.00",
+  "discount_cad": "5.00",
+  "total_cad": "40.50",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": null,
+  "payment_adjustment_cad": "4.50",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "evidence_url": "/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg",
+  "evidence_sha256": "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287"
+}

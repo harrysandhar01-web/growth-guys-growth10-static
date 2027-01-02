@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2026-12-08-laptop-1796735433086",
+  "observed_at": "2026-12-08T13:10:33.086Z",
+  "evidence_package": "public/evidence/2026-12-08-growth10-tirzepatide-checkout/checkout-package.json",
+  "package_sha256": "2d20e91764f0ed26eaad97b439dbf0bd04badf3db3ee8f0f40ab27b7ec9161a3",
+  "screenshot_sha256": "017d9007d75d5e3be8461d75a409f2af4ab2cdc3d8eeaa68263ba242832ae23b",
+  "official_validation_receipt": "public/evidence/2026-12-08-growth10-tirzepatide-checkout/official-validator-receipt.json",
+  "official_validation_package_sha256": "2d20e91764f0ed26eaad97b439dbf0bd04badf3db3ee8f0f40ab27b7ec9161a3",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "48067561151",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "b66e52c017a171895a0f77b20244e498eac36efd",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "I authorize publication of the fresh December 8 GROWTH10 checkout observation with the original My Browser evidence.",
+  "accepted_at": "2026-12-08T13:12:10.714Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}

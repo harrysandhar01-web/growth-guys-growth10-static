@@ -1,0 +1,23 @@
+{
+  "code": "GROWTH10",
+  "record_reference": "growth10-cart-ad6fe72c2e5d936699f62d60",
+  "record_url": "/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/",
+  "canonical_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-ad6fe72c2e5d936699f62d60/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-06",
+  "observed_at": "2026-12-06T17:15:00.000Z",
+  "timestamp_precision": "minute",
+  "published_at": "2026-12-06T18:55:25.751Z",
+  "currency": "CAD",
+  "product_name": "Human Menopausal Gonadotropin (HMG) 75 IU - HMG01",
+  "subtotal_cad": "200.00",
+  "discount_cad": "20.00",
+  "total_cad": "180.00",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": null,
+  "payment_adjustment_cad": null,
+  "payment_adjustment_label": null,
+  "evidence_url": "/evidence/2026-12-06-growth10-hmg-75iu/23698.jpg",
+  "evidence_sha256": "ad6fe72c2e5d936699f62d607ee2b6cb9062e453352193017d2ae943c96fc4ab"
+}

@@ -1,0 +1,63 @@
+{
+  "publications": [
+    {
+      "publicationKey": "growth10-editorial-20261209180700-38935142df0a",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/growth10-quantity-and-discount-context/",
+      "title": "GROWTH10 and Cart Quantity: Why Context Changes the Discount Result",
+      "contentSha256": "38935142df0a18fb9f46275fb4aa8408311e64615c7bfe5c7ebad8b40c412c2a",
+      "publishedAt": "2026-12-09T18:07:00.755Z",
+      "actor": "owner",
+      "reason": "Publish the December 9 GROWTH10 quantity and discount context guide."
+    },
+    {
+      "publicationKey": "growth10-editorial-20261208180412-6045ad308e4f",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/compare-vip10-growth10-cart-results/",
+      "title": "How to Compare VIP10 and GROWTH10 Cart Results",
+      "contentSha256": "6045ad308e4f12aff37ef80b2d7773c742b0d04c38799bc2841b430073067aec",
+      "publishedAt": "2026-12-08T18:04:12.914Z",
+      "actor": "owner",
+      "reason": "Publish original comparison guide for separate VIP10 and GROWTH10 cart records."
+    },
+    {
+      "publicationKey": "growth10-editorial-202611281557-3961c9b33133",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/",
+      "title": "VIP10 vs GROWTH10: How to Compare Coupon Codes, Checkout Totals, and COA Evidence",
+      "contentSha256": "3961c9b33133bb9dd8ae5ac856b1db5ad21ce5b08b762fe1ce60744cd1882768",
+      "publishedAt": "2026-11-28T22:57:23.565Z",
+      "actor": "owner",
+      "reason": "Publish original evidence-led competitor comparison editorial."
+    },
+    {
+      "publicationKey": "growth10-editorial-20261217190810-13cd630577ee",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/growth10-minimum-spend-message/",
+      "title": "GROWTH10 Minimum Spend: Read the Checkout Message",
+      "contentSha256": "13cd630577ee781837c42b480b947cc662888f9bcb96ddce0c6f9a1749560867",
+      "publishedAt": "2026-12-17T19:08:10.923Z",
+      "actor": "owner",
+      "reason": "Resume the retained original minimum-spend guide through the authorized morning content lane.",
+      "verificationArtifactsPreserved": true
+    },
+    {
+      "publicationKey": "growth10-editorial-20261218-5c4e5355128e",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/daily-code-review/",
+      "title": "GROWTH10 Daily Code Review | Growth Guys Guide",
+      "contentSha256": "5c4e5355128ef6a101346ee3ae5ad29525dcc17c692776e06eb2d635ed627c08",
+      "publishedAt": "2026-12-18T11:44:25Z",
+      "publishedAtBasis": "GitHub Pages successful deployment status",
+      "actor": "harrysandhar01-web",
+      "reason": "Separate daily code review guide",
+      "verificationArtifactsPreserved": true,
+      "readbackSha256": "5c4e5355128ef6a101346ee3ae5ad29525dcc17c692776e06eb2d635ed627c08"
+    }
+  ]
+}

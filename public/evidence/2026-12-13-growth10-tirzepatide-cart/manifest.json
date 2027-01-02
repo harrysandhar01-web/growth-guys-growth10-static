@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "observation_date": "2026-12-13",
+  "observation_precision": "date-only",
+  "observation_scope": "cart-only",
+  "status": "Cart observation",
+  "product": "Tirzepatide 10 mg",
+  "quantity": 1,
+  "currency": "CAD",
+  "cart_subtotal": "50.00",
+  "code_discount": "5.00",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "payment_adjustment": "4.50",
+  "estimated_total": "40.50",
+  "shipping": "Calculated at checkout",
+  "screenshot_sha256": "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287",
+  "screenshot_filename": "growth10-cart.jpg",
+  "source_time_note": "Phone status bar displayed 1:59; timezone and exact capture timestamp not retained.",
+  "integrity_note": "Original supplied screenshot copied without transformation. No checkout submission or payment occurred."
+}
