@@ -2,12 +2,261 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-checkout-20261216052300-49726806857",
-  "current_observed_at": "2026-12-16T05:23:00.000Z",
+  "current_record_reference": "growth10-owner-20270102092314-53278405877",
+  "current_observed_at": "2027-01-02T09:23:14.104Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 77,
+  "record_count": 92,
   "records": [
+    {
+      "record_reference": "growth10-owner-20270102092314-53278405877",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/",
+      "observed_at": "2027-01-02T09:23:14.104Z",
+      "published_at": "2027-01-02T09:27:57.840Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20270101120555-53145809776",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/",
+      "observed_at": "2027-01-01T12:05:55.451Z",
+      "published_at": "2027-01-01T13:34:57.060Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "observed_on": "2027-01-01",
+      "timestamp_precision": "millisecond",
+      "observed_timezone": "America/Toronto",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261230102554-52733623027",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230102554-52733623027/",
+      "observed_at": "2026-12-30T10:25:54.361Z",
+      "published_at": "2026-12-30T10:45:49.484Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-30",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230102554-52733623027/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261230042911-52679596440",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/",
+      "observed_at": "2026-12-30T04:29:11.557Z",
+      "published_at": "2026-12-30T04:31:56.556Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Card",
+      "payment_adjustment_cad": "0.68",
+      "payment_adjustment_label": "Currency fee discount (2.5%)",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-30",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261229070549-52470249240",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/",
+      "observed_at": "2026-12-29T07:05:49.949Z",
+      "published_at": "2026-12-29T07:09:14.020Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Card",
+      "payment_adjustment_cad": "1.35",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-29",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261227053218-52069618961",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261227053218-52069618961/",
+      "observed_at": "2026-12-27T05:32:18.425Z",
+      "published_at": "2026-12-27T06:35:22.003Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "5.40",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/cart-totals.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/checkout-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261226044334-51898700668",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261226044334-51898700668/",
+      "observed_at": "2026-12-26T04:43:34.557Z",
+      "published_at": "2026-12-26T04:47:05.225Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "2.70",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-25",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "America/Vancouver",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261225050740-51729922551",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/",
+      "observed_at": "2026-12-25T05:07:40.000Z",
+      "published_at": "2026-12-25T05:12:06.962Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp",
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/checkout-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-owner-20261224054715-51521746069",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/",
+      "observed_at": "2026-12-24T05:47:15.356Z",
+      "published_at": "2026-12-24T05:54:46.566Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp",
+        "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261223152819-51370083880",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261223152819-51370083880/",
+      "observed_at": "2026-12-23T15:28:19.940Z",
+      "published_at": "2026-12-23T15:33:50.848Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp",
+        "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261222053010-50981787971",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/",
+      "observed_at": "2026-12-22T05:30:10.274Z",
+      "published_at": "2026-12-22T05:32:24.144Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "7.20",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-22",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-checkout-20261219040401-50445435719",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/",
+      "observed_at": "2026-12-19T04:04:01.950Z",
+      "published_at": "2026-12-19T04:50:45.451Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Bitcoin",
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "8.10",
+      "observed_on": "2026-12-19",
+      "timestamp_precision": "milliseconds",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-678a0054cbfa07f3f9d39410",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-678a0054cbfa07f3f9d39410/",
+      "observed_at": "2026-12-17T08:29:00.000Z",
+      "published_at": "2026-12-17T08:44:20.474Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-17",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-17-growth10-tirzepatide/growth10-cart-original.jpg"
+      ]
+    },
     {
       "record_reference": "growth10-checkout-20261216052300-49726806857",
       "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/",
@@ -15,8 +264,12 @@
       "published_at": "2026-12-16T05:29:25.868Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "21.60",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg"
       ]
@@ -30,21 +283,12 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": "40.50",
+      "payment_adjustment_label": "Interac e-Transfer discount (10%)",
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-15-growth10-manual/original-checkout.jpg"
-      ]
-    },
-    {
-      "record_reference": "growth10-cart-4509499a3773f54a4408394b",
-      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
-      "observed_at": "2026-12-13T09:04:02.856Z",
-      "published_at": "2026-12-13T09:04:02.856Z",
-      "source_status": "Cart observation",
-      "observation_scope": "cart",
-      "record_source": "existing_public_record",
-      "current": false,
-      "evidence_urls": [
-        "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg"
       ]
     },
     {
@@ -56,6 +300,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": "37.80",
+      "payment_adjustment_label": "Interac adjustment",
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg"
       ]
@@ -69,6 +317,13 @@
       "observation_scope": "cart",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-10",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-09-growth10-hcg/growth10-cart.jpg"
       ]
@@ -82,6 +337,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "9.00",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261209174300-48366610036/checkout.jpg"
       ]
@@ -95,6 +354,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "4.50",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-12-08-growth10-tirzepatide-checkout/source-excerpt.html"
@@ -109,6 +372,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "19.80",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261207172800-47987428762/checkout.jpg"
       ]
@@ -122,6 +389,13 @@
       "observation_scope": "cart",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-06",
+      "timestamp_precision": "minute",
+      "observed_timezone": "UTC",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-06-growth10-hmg-75iu/23698.jpg"
       ]
@@ -135,6 +409,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
         "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
@@ -149,22 +427,13 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-04-growth10-5-amino-1mq/original-checkout.jpg",
         "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
-      ]
-    },
-    {
-      "record_reference": "growth10-cart-4086648c4645ec9b223e84ef",
-      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4086648c4645ec9b223e84ef/",
-      "observed_at": "2026-12-02T13:11:03.670Z",
-      "published_at": "2026-12-02T13:11:03.670Z",
-      "source_status": "Cart observation",
-      "observation_scope": "cart",
-      "record_source": "existing_public_record",
-      "current": false,
-      "evidence_urls": [
-        "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg"
       ]
     },
     {
@@ -176,6 +445,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "57.60",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/source-excerpt.html"
@@ -190,6 +463,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "14.40",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-30-mazdutide/checkout-summary.html"
@@ -204,6 +481,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929714526/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929714526/source-excerpt.html"
@@ -218,6 +499,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929083984/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-29-growth10-laptop-interac-1795929083984/source-excerpt.html"
@@ -232,6 +517,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.60",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-28-growth10-laptop-interac-1795839291960/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-28-growth10-laptop-interac-1795839291960/source-excerpt.html"
@@ -246,6 +535,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "3.96",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-27-growth10-laptop-interac-1795812482106/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-27-growth10-laptop-interac-1795812482106/source-excerpt.html"
@@ -260,6 +553,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Credit or Visa Debit",
+      "payment_adjustment_cad": "2.52",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/growth10-2026-11-27-laptop-1795811675626/original-checkout.webp",
         "https://growthguysgrowth10.ca/evidence/growth10-2026-11-27-laptop-1795811675626/source-excerpt.html"
@@ -274,6 +571,10 @@
       "observation_scope": "checkout",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": "Credit or Visa Debit",
+      "payment_adjustment_cad": "1.24",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "0.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-26-growth10-laptop-checkout/growth10-final-checkout-original.webp",
         "https://growthguysgrowth10.ca/evidence/2026-11-26-growth10-laptop-checkout/growth10-checkout-summary-excerpt.html"
@@ -288,6 +589,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "14.40",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
       ]
@@ -301,6 +606,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "14.40",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
       ]
@@ -314,6 +623,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "14.40",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-25-growth10-retatrutide/growth10-final-checkout-applied-code.webp"
       ]
@@ -327,6 +640,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": "9.00",
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-24-growth10-tirzepatide/growth10-final-checkout-applied-code.webp"
       ]
@@ -340,6 +657,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-20-growth10-cart-only-recovery/growth10-cart-code-applied.webp"
       ]
@@ -353,6 +674,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-20-growth10-cart-only/growth10-cart-code-applied.webp"
       ]
@@ -366,6 +691,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-19-growth10-cart-only/growth10-cart-code-applied.webp"
       ]
@@ -379,6 +708,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-18-growth10-cart-only/growth10-cart-code-applied.webp"
       ]
@@ -392,6 +725,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-17-growth10-cart-only/growth10-cart-code-applied.webp"
       ]
@@ -405,6 +742,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-16-growth10-cart-only/growth10-cart-code-applied.webp"
       ]
@@ -418,6 +759,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-14-growth10-bitcoin-checkout/final-bitcoin-checkout.webp"
       ]
@@ -431,6 +776,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-13/growth10-cart-final.webp"
       ]
@@ -444,6 +793,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-11/growth10-cart-final.webp"
       ]
@@ -457,6 +810,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-09/growth10-final-cart.webp"
       ]
@@ -470,6 +827,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-08/growth10-final-cart.webp"
       ]
@@ -483,6 +844,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-07/growth10-final-cart.webp"
       ]
@@ -496,6 +861,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-06/growth10-cart-final.webp"
       ]
@@ -509,6 +878,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-06/growth10-original-cart.webp"
       ]
@@ -522,6 +895,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-05/growth10-original-cart.webp"
       ]
@@ -535,6 +912,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-04/growth10-original-cart.png"
       ]
@@ -548,6 +929,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": [
         "https://growthguysgrowth10.ca/evidence/2026-11-03/growth10-original-cart.webp"
       ]
@@ -561,6 +946,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -572,6 +961,10 @@
       "observation_scope": "Documented pre-payment checkout record; no purchase was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -583,6 +976,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -594,6 +991,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -605,6 +1006,10 @@
       "observation_scope": "Documented pre-payment checkout record; no order was made.",
       "record_source": "existing_public_record",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -616,6 +1021,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -627,6 +1036,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -638,6 +1051,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -649,6 +1066,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -660,6 +1081,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -671,6 +1096,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -682,6 +1111,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -693,6 +1126,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -704,6 +1141,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -715,6 +1156,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -726,6 +1171,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -737,6 +1186,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -748,6 +1201,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -759,6 +1216,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -770,6 +1231,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -781,6 +1246,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -792,6 +1261,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -803,6 +1276,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -814,6 +1291,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -825,6 +1306,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -836,6 +1321,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -847,6 +1336,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -858,6 +1351,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -869,6 +1366,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -880,6 +1381,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -891,6 +1396,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -902,6 +1411,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -913,6 +1426,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -924,6 +1441,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -935,6 +1456,10 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
     },
     {
@@ -946,7 +1471,91 @@
       "observation_scope": null,
       "record_source": "existing_public_verification_feed",
       "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
       "evidence_urls": []
+    },
+    {
+      "record_reference": "growth10-cart-3dce498c9096f1e132b86d94",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-3dce498c9096f1e132b86d94/",
+      "observed_at": null,
+      "published_at": "2026-12-20T09:42:16.582Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": "Interac e-Transfer discount (10%)",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-20",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/manual-cart-20261220-growth10/original.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4086648c4645ec9b223e84ef",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4086648c4645ec9b223e84ef/",
+      "observed_at": null,
+      "published_at": "2026-12-02T13:11:03.670Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-02",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-4509499a3773f54a4408394b",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-4509499a3773f54a4408394b/",
+      "observed_at": null,
+      "published_at": "2026-12-13T09:04:02.856Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-13",
+      "timestamp_precision": "date",
+      "observed_timezone": "UTC",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg"
+      ]
+    },
+    {
+      "record_reference": "growth10-cart-bf475901928cba74a7f8b227",
+      "record_url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-bf475901928cba74a7f8b227/",
+      "observed_at": null,
+      "published_at": "2026-12-18T05:33:45.139Z",
+      "source_status": "Cart observation",
+      "observation_scope": "cart",
+      "record_source": "existing_public_record",
+      "current": false,
+      "payment_method": null,
+      "payment_adjustment_cad": null,
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "observed_on": "2026-12-18",
+      "timestamp_precision": "date",
+      "observed_timezone": "America/Toronto",
+      "evidence_urls": [
+        "https://growthguysgrowth10.ca/evidence/manual-cart-20261218-growth10/original.jpg"
+      ]
     }
   ]
 }

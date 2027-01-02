@@ -9,6 +9,7 @@ try {
   const source = path.join(tmp, 'public');
   const out = path.join(tmp, 'deploy');
   fs.cpSync('public', source, { recursive: true });
+  fs.rmSync(path.join(source, 'checkout-status.json'), { force: true });
   const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
   assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');
@@ -25,6 +26,7 @@ try {
   const stale = { ...current, record_reference: 'stale-alias-regression-fixture' };
   fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
   fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
+    verification_date: '2000-01-01', checkout_confirmation: { verification_date: '2000-01-01' },
     ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
     status: stale.status, record: stale }));
   const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
@@ -74,6 +76,8 @@ try {
       `${file} must match sanitized current-record bytes`);
   }
   const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.equal(deployedVariants.verification_date, deployedCurrent.verification_date);
+  assert.deepEqual(deployedVariants.checkout_confirmation, deployedCurrent.checkout_confirmation);
   assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
   assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
   assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');
@@ -91,9 +95,10 @@ try {
   assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
   assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
   assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
-  for (const key of ['method', 'scope', 'browser_route', 'run_type', 'payment_method']) {
+  for (const key of ['method', 'scope', 'browser_route', 'run_type']) {
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
   }
+  assert.equal(deployedCurrent.payment_method, current.payment_method, 'merchant payment label lost');
   const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
   for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
     assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);

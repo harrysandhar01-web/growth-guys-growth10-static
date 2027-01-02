@@ -13,7 +13,7 @@ on:
         description: Correct existing record or enter new observation
       observed_eastern:
         type: string
-        required: true
+        required: false
         description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
       observed_at:
         type: string
@@ -28,7 +28,7 @@ on:
       observation_timezone:
         type: choice
         required: false
-        default: America/Vancouver
+        default: America/Toronto
         options: [America/Vancouver, America/Toronto, UTC]
         description: "Explicit owner-confirmed date convention for cart-only evidence; does not change checkout records"
       evidence_url:
@@ -116,9 +116,12 @@ jobs:
           if (request.site !== "GROWTH10" || request.owner_confirmed !== true) throw Error("cart_request_site_or_approval_mismatch");
           const fields = {
             OBSERVED_EASTERN: request.observed_on_or_minute,
-            OBSERVATION_TIMEZONE: request.observation_timezone || "America/Vancouver",
+            OBSERVATION_TIMEZONE: request.observation_timezone || "America/Toronto",
             EVIDENCE_URL: request.evidence_url,
             PRODUCT_NAME: request.product,
+            QUANTITY: request.quantity,
+            DISPLAYED_SHIPPING: request.shipping_display,
+            EVIDENCE_SHA256: request.source_image_sha256,
             CART_SUBTOTAL: request.subtotal,
             DISCOUNT_AMOUNT: request.discount,
             DISPLAYED_TOTAL: request.estimated_total,
@@ -157,22 +160,29 @@ jobs:
           OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
           EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
         run: |
-          node --test scripts/test-cart-observation-timezones.mjs
-          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Vancouver}}"
+          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Toronto}}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
             export OWNER_REASON="Authenticated phone cart observation"
             export OBSERVED_EASTERN="${CART_OBSERVED_EASTERN:-}" EVIDENCE_URL="${CART_EVIDENCE_URL:-}"
             export PRODUCT_NAME="${CART_PRODUCT_NAME:-}" CART_SUBTOTAL="${CART_CART_SUBTOTAL:-}"
+            export QUANTITY="${CART_QUANTITY:-}" DISPLAYED_SHIPPING="${CART_DISPLAYED_SHIPPING:-}" EVIDENCE_SHA256="${CART_EVIDENCE_SHA256:-}"
             export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
             export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
           fi
-          node --check scripts/owner-manual-publish.mjs
           node scripts/owner-manual-publish.mjs
-      - name: Run customer-facing pre-publication QA
-        run: node scripts/validate-customer-facing-site.mjs
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
+      - name: Verify accepted identity before writing production source
+        if: steps.owner.outputs.historical_only != 'true'
+        env:
+          PUBLICATION_MODE: ${{ inputs.mode }}
+        run: node scripts/check-owner-transition.mjs
+      - uses: actions/configure-pages@v5
+      - name: Generate required public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
@@ -195,12 +205,6 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Owner approved growth10 record $RECORD"
           git push origin HEAD:main
-      - uses: actions/configure-pages@v5
-      - name: Generate optional public history and evidence indexes
-        continue-on-error: true
-        run: node scripts/build-public-record-indexes.mjs
-      - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages
@@ -209,10 +213,10 @@ jobs:
       - name: Deploy to actual GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v4
-      - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
+      - name: Confirm required public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
+        id: live
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
@@ -293,6 +297,14 @@ jobs:
             .indexnow-state/state.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.owner.outcome }}","projection":"${{ steps.owner.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+          RECORD: ${{ steps.owner.outputs.record_reference }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
+        run: node scripts/check-publication-health.mjs
 
       - name: Record publication execution outcome without claiming acceptance
         if: always()

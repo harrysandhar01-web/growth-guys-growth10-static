@@ -56,7 +56,7 @@ try:
             assert 'Independent editorial analysis' not in html, route
             if route == '/':
                 h1 = identity.plain(re.search(r'<h1[^>]*>(.*?)</h1>', html, re.S)[1])
-                assert h1 == 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified Daily at Checkout', h1
+                assert h1 == 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified at Checkout', h1
             if route == '/about/':
                 assert 'Distinguishing site self' in html and 'Brand name and primary domain' in html, 'substantive identity guide disappeared'
             print('PASS isolated Chromium:', route, 'route metadata, publisher identity, no priced Offer, supported H1 and preserved identity guide')

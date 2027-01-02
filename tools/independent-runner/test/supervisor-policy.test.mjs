@@ -5,8 +5,11 @@ import { SUPERVISOR_POLICY, captureAttemptAllowed, siteAttemptAllowed } from "..
 test("supervisor verification window is paired and bounded", () => {
   assert.deepEqual(SUPERVISOR_POLICY.verificationWindow.pairedSites, ["vip10", "growth10"]);
   assert.equal(SUPERVISOR_POLICY.verificationWindow.start, "21:01");
-  assert.equal(SUPERVISOR_POLICY.verificationWindow.deadline, "21:15");
+  assert.equal(SUPERVISOR_POLICY.verificationWindow.deadline, "00:15");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.maxSiteAttempts, 6);
+  assert.equal(SUPERVISOR_POLICY.verificationWindow.escalationAfterMs, 300000);
+  assert.equal(SUPERVISOR_POLICY.verificationWindow.manualRoute, "github-root-authenticated-owner");
+  assert.equal(SUPERVISOR_POLICY.verificationWindow.laptopFallbackRoute, "vip-build-task-my-browser");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.noDuplicateMerchantObservation, true);
 });
 
@@ -18,12 +21,12 @@ test("site attempt gate allows six attempts and then stops", () => {
   assert.equal(siteAttemptAllowed({ ...base, attempts: [] }, "growth10", "2026-12-09").allowed, false);
 });
 
-test("image capture recovery is limited to five same-page attempts", () => {
+test("image capture recovery is limited to seven same-page attempts", () => {
   assert.equal(SUPERVISOR_POLICY.imageCapture.samePageOnly, true);
-  assert.equal(SUPERVISOR_POLICY.imageCapture.maxAttemptsPerObservation, 5);
+  assert.equal(SUPERVISOR_POLICY.imageCapture.maxAttemptsPerObservation, 7);
   assert.equal(captureAttemptAllowed(1), true);
-  assert.equal(captureAttemptAllowed(5), true);
-  assert.equal(captureAttemptAllowed(6), false);
+  assert.equal(captureAttemptAllowed(7), true);
+  assert.equal(captureAttemptAllowed(8), false);
 });
 
 test("content lane is independent and every three calendar days", () => {

@@ -44,6 +44,20 @@
       "actor": "owner",
       "reason": "Resume the retained original minimum-spend guide through the authorized morning content lane.",
       "verificationArtifactsPreserved": true
+    },
+    {
+      "publicationKey": "growth10-editorial-20261218-5c4e5355128e",
+      "site": "GROWTH10",
+      "domain": "growthguysgrowth10.ca",
+      "route": "/guides/daily-code-review/",
+      "title": "GROWTH10 Daily Code Review | Growth Guys Guide",
+      "contentSha256": "5c4e5355128ef6a101346ee3ae5ad29525dcc17c692776e06eb2d635ed627c08",
+      "publishedAt": "2026-12-18T11:44:25Z",
+      "publishedAtBasis": "GitHub Pages successful deployment status",
+      "actor": "harrysandhar01-web",
+      "reason": "Separate daily code review guide",
+      "verificationArtifactsPreserved": true,
+      "readbackSha256": "5c4e5355128ef6a101346ee3ae5ad29525dcc17c692776e06eb2d635ed627c08"
     }
   ]
 }

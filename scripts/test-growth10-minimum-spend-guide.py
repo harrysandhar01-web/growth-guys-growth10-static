@@ -101,7 +101,8 @@ class GuideTests(unittest.TestCase):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9'}
         urls = [u for u in tree.findall('s:url', ns) if u.findtext('s:loc', namespaces=ns) == CANONICAL]
         self.assertEqual(len(urls), 1)
-        self.assertEqual(urls[0].findtext('s:lastmod', namespaces=ns), PAGE.time)
+        committed=json.loads((Path(__file__).resolve().parents[1]/'operations/seo/page-modification-dates.json').read_text()).get('pages',{}).get('/guides/growth10-minimum-spend-message/',PAGE.time)
+        self.assertEqual(urls[0].findtext('s:lastmod', namespaces=ns), committed)
     def test_editorial_ledger_is_separate(self):
         ledger = json.loads((ROOT / 'editorial-publications.json').read_text())
         entries = [e for e in ledger['publications'] if e.get('route') == ROUTE]

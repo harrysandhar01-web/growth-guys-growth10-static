@@ -1,13 +1,14 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repoRoot, 'public');
+// A failed or retried readback must not leave an earlier success receipt usable.
+fs.rmSync(path.join(repoRoot, 'deployment-readback-receipt.json'), { force: true });
 const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json'), 'utf8'));
 const origin = process.env.SITE_ORIGIN;
 const code = process.env.SITE_CODE;
@@ -15,19 +16,16 @@ const slug = String(code || '').toLowerCase();
 assertConfiguration();
 assert(expected.code === code && expected.record_reference && expected.record_url, 'source identity missing');
 
-// Build an isolated sanitized projection. This avoids exposing private source fields
-// in comparisons and does not modify public/, .pages-deploy, or the working tree.
-const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-live-readback-'));
-const sourceRoot = path.join(temporaryRoot, 'source');
-const projectionRoot = path.join(temporaryRoot, 'pages');
-try {
-  fs.cpSync(publicRoot, sourceRoot, { recursive: true });
-  try {
-    execFileSync(process.execPath, [path.join(repoRoot, 'scripts/build-public-record-indexes.mjs'), sourceRoot], { stdio: 'ignore' });
-  } catch (error) {
-    console.warn(JSON.stringify({ stage: 'optional_index_projection', status: 'unavailable', error: String(error.message).slice(0, 300) }));
-  }
-  execFileSync(process.execPath, [path.join(repoRoot, 'scripts/prepare-pages-tree.mjs'), sourceRoot, projectionRoot], { stdio: 'ignore' });
+// Every publishing workflow uploads this exact sanitized tree. Rebuilding it
+// changes the manifest timestamp and can reintroduce excluded private files.
+const projectionRoot = path.join(repoRoot, '.pages-deploy');
+assert(fs.lstatSync(projectionRoot).isDirectory(), 'prepared deployment tree required');
+const deployed = JSON.parse(fs.readFileSync(path.join(projectionRoot, 'api/current-record.json'), 'utf8'));
+assert(deployed.record_reference === expected.record_reference ||
+  (deployed.timestamp_precision === 'date' && !deployed.observed_at &&
+   JSON.parse(fs.readFileSync(path.join(projectionRoot, 'api/commercial-record.json'), 'utf8')).record_reference === expected.record_reference),
+  'prepared deployment does not match accepted record');
+{
   const recordDir = expected.record_url.endsWith('/') ? expected.record_url : expected.record_url + '/';
   const failures = [];
   const results = [];
@@ -121,12 +119,14 @@ try {
       site: code,
       canonical_origin: origin,
       publication_status: 'live_publication_confirmed',
+      latest_checkout_status: fs.existsSync(path.join(publicRoot, 'checkout-status.json')) ? JSON.parse(fs.readFileSync(path.join(publicRoot, 'checkout-status.json'))) : null,
       current_record_reference: expected.record_reference,
       observed_at: expected.observed_at,
       published_at: expected.published_at || null,
       confirmed_at: new Date().toISOString(),
-      source_commit: process.env.GITHUB_SHA || null,
+      source_commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim(),
       workflow_run_id: process.env.GITHUB_RUN_ID || null,
+      workflow_run_attempt: process.env.GITHUB_RUN_ATTEMPT || '1',
       deployment_url: process.env.PAGES_DEPLOY_URL || null,
       workflow_run_url: process.env.GITHUB_RUN_ID
         ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null,
@@ -175,8 +175,6 @@ try {
       results.push({ route: job.route, variant: label, type: job.type, cache_busted: job.cacheBusted, status: 'failed', error: detail });
     }
   }
-} finally {
-  fs.rmSync(temporaryRoot, { recursive: true, force: true });
 }
 
 function assertConfiguration() {
@@ -270,7 +268,14 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   const check = (ok, route, name) => { if (!ok) failures.push({ route, variant: 'semantic', error: name }); };
   const html = route => bodies.get(route)?.toString('utf8') || '';
   const json = route => { try { return JSON.parse(bodies.get(route)?.toString('utf8') || 'null'); } catch { return null; } };
-  const current = json('/api/current-record.json');
+  const attestation = fs.existsSync(path.join(publicRoot, 'checkout-status.json')) ? JSON.parse(fs.readFileSync(path.join(publicRoot, 'checkout-status.json'))) : null;
+  const dateOnly = attestation?.timestamp_precision === 'date' && !attestation.observed_at;
+  const current = dateOnly ? json('/api/commercial-record.json') : json('/api/current-record.json');
+  if (attestation && !dateOnly) {
+    const live = json('/checkout-status.json');
+    check(stableJson(live) === stableJson({...current,status:'Verified at Checkout'}), '/checkout-status.json', 'commercial checkout status mismatch');
+  }
+  if (dateOnly) { const live = json('/api/current-record.json'); check(stableJson(live) === stableJson(attestation), '/api/current-record.json', 'latest attestation mismatch'); }
   const record = json(`${recordDir}record.json`);
   const feed = json('/verification-feed.json');
   for (const [route, value] of [['/api/current-record.json', current], [`${recordDir}record.json`, record], ['/verification-feed.json', feed]]) {
@@ -284,14 +289,15 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
   for (const [route, projection] of [['/api/current-record.json', current], [`${recordDir}record.json`, record]]) {
     if (!projection) continue;
     for (const field of privateFields) check(!Object.hasOwn(projection, field), route, `private projection field exposed: ${field}`);
-    for (const field of ['code', 'record_reference', 'observed_at', 'product_name', 'total_cad', 'evidence_url']) {
-      check(projection[field] === expected[field], route, `record field mismatch: ${field}`);
+    for (const field of ['code', 'record_reference', 'observed_at', 'observed_timezone', 'verification_date', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'shipping_cad', 'bitcoin_adjustment_cad', 'currency_fee_discount_cad', 'payment_method', 'total_cad', 'evidence_url']) {
+      const retainedExpected = route.endsWith('/record.json') ? JSON.parse(fs.readFileSync(path.join(publicRoot, recordDir, 'record.json'))) : expected;
+      check(projection[field] === retainedExpected[field], route, `record field mismatch: ${field}`);
     }
   }
   const home = html('/');
   const archive = html('/verification-archive/');
   check(home.includes(expected.record_reference) && home.includes(expected.product_name) && home.includes(expected.total_cad), '/', 'homepage public record projection mismatch');
-  check(home.split('</head>')[0]?.includes(expected.record_reference) && home.includes(`${origin}/`), '/', 'homepage metadata projection mismatch');
+  check(home.split('</head>')[0]?.includes(attestation?.record_reference || expected.record_reference) && home.includes(`${origin}/`), '/', 'homepage metadata projection mismatch');
   check(archive.includes(expected.record_reference), '/verification-archive/', 'archive is missing current record reference');
   const feedRows = feed?.records || feed?.items || [];
   check(Array.isArray(feedRows) && feedRows.some(item => (item.recordReference || item.id) === expected.record_reference), '/verification-feed.json', 'feed is missing current record');

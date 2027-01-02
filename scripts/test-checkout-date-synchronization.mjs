@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {publishOwnerAttestedCheckout} from './publish-owner-attested-checkout.mjs';
+import {validateDateOnlyTree} from './validate-date-only-current.mjs';
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const read=p=>JSON.parse(fs.readFileSync(p));
+const repo=process.cwd();
+function fixture(fn){const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'growth10-dec20-sync-'));try{fs.cpSync('public',path.join(tmp,'public'),{recursive:true});fn(tmp);}finally{fs.rmSync(tmp,{recursive:true,force:true});}}
+const context={actions:'true',actor:'harrysandhar01-web',ref:'refs/heads/main',repository:'harrysandhar01-web/growth-guys-growth10-static',now:'2026-12-20T10:02:00Z'};
+const inputs={code:'GROWTH10',verification_date:'2026-12-20',checkout_confirmed:true};
+const edited='2026-12-20T10:02:01.123Z';
+const command=(script,...args)=>execFileSync(process.execPath,[path.join(repo,'scripts',script),...args],{stdio:'pipe'});
+test('date20 explicit owner, no image or commercial fields; all derived current slots synchronized and originals immutable',()=>fixture(tmp=>{
+ const pub=path.join(tmp,'public'),pages=path.join(tmp,'pages');
+ const protectedFiles=fs.readdirSync(path.join(pub,'owner-records'),{recursive:true}).filter(p=>p.endsWith('/record.json')).map(p=>path.join(pub,'owner-records',p));
+ for(const p of fs.readdirSync(path.join(pub,'evidence'),{recursive:true}))if(fs.statSync(path.join(pub,'evidence',p)).isFile())protectedFiles.push(path.join(pub,'evidence',p));
+ const before=new Map(protectedFiles.map(p=>[p,sha(p)]));
+ const commercial=fs.readFileSync(path.join(pub,'api/current-record.json'));
+ // The established public status casing policy is unchanged by this synchronizer.
+ const originalRSS=(fs.readFileSync(path.join(pub,'feed.xml'),'utf8').match(/<item>[\s\S]*?<\/item>/g)||[]).map(item=>item.replace(/Verified at checkout/g,'Verified at Checkout'));
+ const acceptance=publishOwnerAttestedCheckout(tmp,inputs,context);
+ const accepted=acceptance.record;
+ const expectedEdit=acceptance.changed?edited:read(path.join(pub,'deployment-manifest.json')).currentProjectionModifiedAt;
+ assert.deepEqual(Object.keys(accepted).sort(),['code','status','verification_date','timestamp_precision','record_reference','record_url','observation_type'].sort());
+ execFileSync('python3',['-B','-c','import runpy,sys;runpy.run_path(sys.argv[1])["project"](sys.argv[2])',path.join(repo,'scripts/project_checkout_status.py'),pub],{env:{...process.env,...(acceptance.changed?{CHECKOUT_PUBLICATION_TIME:edited}:{})},stdio:'pipe'});
+	 command('build-public-record-indexes.mjs',pub);
+	 command('prepare-pages-tree.mjs',pub,pages);
+	 const dateValidation=validateDateOnlyTree(pages);
+	 assert.equal(dateValidation.status,'commercial_current_consistent');
+	 assert.equal(dateValidation.observed_at,read(path.join(pages,'api/current-record.json')).observed_at);
+	 command('validate-canonical-snapshot.mjs',pages);
+	 command('validate-seo-snapshot.mjs',pages);
+	 command('validate-current-record-projection.mjs',pages);
+	 for(const [p,h] of before)assert.equal(sha(p),h,p);
+	 assert.deepEqual(fs.readFileSync(path.join(pub,'api/current-record.json')),commercial);
+	 const current=read(path.join(pages,'api/current-record.json'));
+	 assert.equal(current.record_reference,read(path.join(pub,'api/current-record.json')).record_reference);
+	 assert.equal(current.verification_date,undefined);
+	 const history=read(path.join(pages,'api/verification-history.json'));
+	 const cart=history.records.find(r=>r.record_reference==='growth10-cart-3dce498c9096f1e132b86d94');
+	 assert.equal(cart.observed_at,null);assert.equal(cart.observed_on,'2026-12-20');assert.equal(cart.timestamp_precision,'date');assert.equal(cart.observed_timezone,'UTC');
+	 for(const relative of ['index.html','growth10/index.html']){
+	  const html=fs.readFileSync(path.join(pages,relative),'utf8');
+	  assert.ok(html.includes(current.record_reference));
+	  assert.ok(html.includes('Verified at Checkout'));
+	  assert.doesNotMatch(html,/Tesamorelin 10 mg|GROWTH10: \$9\.00 CAD off \(10%\)/);
+	 }
+	 assert.ok(fs.readFileSync(path.join(pages,'sitemap.xml'),'utf8').includes('<loc>https://growthguysgrowth10.ca/verification-archive/</loc>'));
+	 const rss=fs.readFileSync(path.join(pages,'feed.xml'),'utf8');for(const item of originalRSS)assert.ok(rss.includes(item),'historical RSS item unchanged');
+	 assert.ok(rss.includes('<lastBuildDate>'));
+ const manifest=read(path.join(pages,'deployment-manifest.json'));
+ assert.equal(manifest.canonicalSnapshot.currentRecordReference,accepted.record_reference);
+ assert.equal(manifest.canonicalSnapshot.currentRecordVerificationDate,'2026-12-20');
+ assert.equal(Object.hasOwn(manifest.canonicalSnapshot,'currentRecordObservedAt'),false);
+	 const routes=read(path.join(pages,'static-route-map.json'));
+	 assert.equal(routes['/'],'/index.html');
+	 assert.ok(routes['/owner-records/growth10-cart-3dce498c9096f1e132b86d94/']);
+	 assert.ok(routes[accepted.record_url]);
+	 const repeated=publishOwnerAttestedCheckout(tmp,inputs,context);
+	 assert.equal(repeated.record.record_reference,accepted.record_reference);
+}));
+test('date20 owner ingress retains invalid/crosscode/future/older/duplicate guards',()=>fixture(tmp=>{
+ for(const bad of [{...inputs,code:'VIP10'},{...inputs,checkout_confirmed:false},{...inputs,verification_date:'2026-02-30'},{...inputs,verification_date:'2026-12-21'}])assert.throws(()=>publishOwnerAttestedCheckout(tmp,bad,context));
+ publishOwnerAttestedCheckout(tmp,inputs,context);
+ assert.throws(()=>publishOwnerAttestedCheckout(tmp,{...inputs,verification_date:'2026-12-19'},context));
+ const archive=path.join(tmp,'public/owner-records/growth10-checkout-date-20261220/record.json');fs.writeFileSync(archive,'{}');
+ assert.throws(()=>publishOwnerAttestedCheckout(tmp,inputs,context),/same_date_conflict/);
+}));

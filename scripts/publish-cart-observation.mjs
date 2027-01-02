@@ -19,6 +19,8 @@ export function publishCartObservation(profile, { code, domain }) {
     throw Error("cart_screenshot_must_be_a_regular_site_file");
   }
   const digest = createHash("sha256").update(fs.readFileSync(evidenceFile)).digest("hex");
+  const declaredDigest = (process.env.EVIDENCE_SHA256 || "").trim();
+  if (declaredDigest && declaredDigest !== digest) throw Error("cart_original_declared_hash_mismatch");
   const when = (process.env.OBSERVED_EASTERN || "").trim();
   const match = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(Z|[+-]\d{2}:\d{2}))?$/.exec(when);
   if (!match) throw Error("use_observation_date_or_phone_minute_with_offset");
@@ -70,6 +72,19 @@ export function publishCartObservation(profile, { code, domain }) {
   const recordDir = recordUrl.slice(1);
   const existing = fs.existsSync(file(recordDir + "record.json"));
   if (existing) {
+    const retained = json(recordDir + "record.json");
+    if (retained.code !== code || retained.record_reference !== id || retained.record_url !== recordUrl ||
+        retained.status !== "Cart observation" || retained.observation_type !== "cart" ||
+        retained.evidence_url !== evidence || retained.evidence_sha256 !== digest ||
+        retained.observed_on !== observedOn || retained.observed_at !== observedAt ||
+        retained.timestamp_precision !== precision || retained.observed_timezone !== observationTimezone) {
+      throw Error("retained_cart_original_identity_mismatch");
+    }
+    for (const name of [recordDir + "index.html", "verification-archive/index.html", "verification-feed.json", "feed.xml", "sitemap.xml"]) {
+      if (!read(name).includes(name === recordDir + "index.html" ? evidence : (name === "verification-feed.json" ? id : recordUrl))) {
+        throw Error("retained_cart_publication_projection_missing:" + name);
+      }
+    }
     console.log("CART_OBSERVATION_ALREADY_STAGED " + id);
   } else {
     const now = new Date().toISOString();
@@ -95,7 +110,7 @@ export function publishCartObservation(profile, { code, domain }) {
       ["Estimated cart total", total && "CAD $" + total],
     ].filter(([, value]) => value).map(([label, value]) => "<dt>" + escape(label) + "</dt><dd>" + escape(value) + "</dd>").join("");
     const title = code + " cart observation";
-    const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' — ' + dateLabel + '</title><link rel="canonical" href="' + canonical + '"></head><body><p><a href="/verification-archive/">Verification archive</a></p><h1>' + title + '</h1><p>Observed ' + escape(timeLabel) + '.</p><dl>' + rows + '</dl><p>The promo code was shown in the cart, before continuing to payment.</p><p><a href="' + evidence + '">View cart screenshot</a></p></body></html>\n';
+    const page = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' — ' + dateLabel + '</title><meta name="description" content="' + escape(code + ' cart observation for ' + product + ' on ' + datedLabel + '; the code was shown before payment.') + '"><meta property="og:url" content="' + canonical + '"><link rel="canonical" href="' + canonical + '"></head><body><p><a href="/verification-archive/">Verification archive</a></p><h1>' + title + '</h1><p>Observed ' + escape(timeLabel) + '.</p><dl>' + rows + '</dl><p>The promo code was shown in the cart, before continuing to payment.</p><p><a href="' + evidence + '">View cart screenshot</a></p></body></html>\n';
 
     const feed = json("verification-feed.json");
     if (Array.isArray(feed.records)) {

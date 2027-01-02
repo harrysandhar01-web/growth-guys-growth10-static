@@ -23,8 +23,9 @@ function update(root, values) {
 
 test('publication-only recovery selects original accepted record without changing source or evidence', () => {
   const result = selectExistingPublication();
-  assert.equal(result.record_reference, 'growth10-checkout-20261216052300-49726806857');
-  assert.equal(result.observed_at, '2026-12-16T05:23:00.000Z');
+  assert.equal(result.record_reference, current.record_reference);
+  assert.equal(result.observed_at, current.observed_at);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join('public', current.record_url, 'record.json'))), current);
   assert.equal(result.fresh_checkout, false);
   assert.deepEqual(fs.readFileSync('public/api/current-record.json'), original);
 });
@@ -40,7 +41,17 @@ test('stale current identity cannot overwrite state-selected record', () => fixt
 }));
 test('altered accepted amounts cannot recover', () => fixture(root => {
   update(root, { total_cad: '0.00' });
-  assert.throws(() => selectExistingPublication(root), /current_source_differs_from_retained_record/);
+  assert.throws(() => selectExistingPublication(root), /accepted_archive_current_mismatch:total_cad/);
+}));
+test('recovery binds checkout terms to the original before applying any copy overlay', () => fixture(root => {
+  for (const field of ['observed_at','published_at','evidence_sha256','evidence_event_key','evidence_url',
+      'total_cad','discount_cad','subtotal_cad','shipping_cad','tax_cad','currency_fee_discount_cad',
+      'bitcoin_adjustment_cad','payment_method','payment_method_changed']) {
+    const changed = field.endsWith('_at') ? '2001-01-01T00:00:00.000Z' : 'changed';
+    update(root,{[field]:changed});
+    assert.throws(()=>selectExistingPublication(root),new RegExp('accepted_archive_current_mismatch:'+field));
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,current.record_url,'record.json'))),current);
+  }
 }));
 test('corrupt original screenshot cannot recover', () => fixture(root => {
   fs.writeFileSync(path.join(root, current.evidence_url.slice(1)), 'corrupt fixture');
@@ -57,8 +68,27 @@ test('historical and new operational audits are excluded only from deployment', 
   assert.deepEqual(fs.readFileSync(path.join(root, historical)), before);
   assert.deepEqual(fs.readFileSync(path.join(deploy, current.evidence_url.slice(1))), fs.readFileSync(path.join(root, current.evidence_url.slice(1))));
   const deployed = JSON.parse(fs.readFileSync(path.join(deploy, 'api/current-record.json')));
-  assert.equal(deployed.record_reference, current.record_reference);
-  assert.equal(deployed.observed_at, current.observed_at);
+  const status = path.join(root, 'checkout-status.json');
+  if (fs.existsSync(status)) {
+    const projected = JSON.parse(fs.readFileSync(path.join(deploy, 'checkout-status.json')));
+    if (projected.timestamp_precision === 'date') {
+      assert.deepEqual(deployed, projected);
+      assert.ok(!Object.hasOwn(deployed, 'observed_at'));
+    } else {
+      assert.equal(deployed.record_reference, current.record_reference);
+      assert.equal(deployed.observed_at, current.observed_at);
+      for (const key of ['code', 'verification_date', 'evidence_url', 'subtotal_cad', 'discount_cad', 'total_cad']) {
+        assert.deepEqual(deployed[key], current[key], key);
+      }
+      for (const key of ['evidence_sha256', 'evidence_event_key', 'publication_phase', 'run_type', 'source_record_reference', 'timestamp_uncertainty']) {
+        assert.ok(!Object.hasOwn(deployed, key), key);
+      }
+    }
+  } else {
+    assert.equal(deployed.record_reference, current.record_reference);
+    assert.equal(deployed.observed_at, current.observed_at);
+  }
+  assert.deepEqual(fs.readFileSync(path.join(root, 'api/current-record.json')), original);
   assert.equal(fs.existsSync(path.join(deploy, 'owner-publication-state.json')), false);
   assert.equal(fs.existsSync(path.join(root, 'owner-publication-state.json')), true);
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json')));
@@ -104,4 +134,31 @@ test('Pages preparation rejects overlapping paths before deleting accepted sourc
 }));
 test('manual checkout workflow binds its exact supplied evidence package', () => {
   assert.match(fs.readFileSync('.github/workflows/owner-manual-publish.yml', 'utf8'), /EVIDENCE_PACKAGE: \$\{\{ inputs.evidence_package \}\}/);
+});
+
+test('Pages rejects indirect evidence overlap and linked inputs before clearing prior output', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-indirect-'));
+  try {
+    const root = path.join(tmp,'source');
+    const evidence = path.join(root,'evidence');
+    const output = path.join(tmp,'output');
+    const alias = path.join(tmp,'alias');
+    fs.mkdirSync(evidence,{recursive:true});
+    fs.mkdirSync(output);
+    fs.writeFileSync(path.join(evidence,'original'),'retained');
+    fs.writeFileSync(path.join(output,'previous'),'published');
+    fs.symlinkSync(root,alias,'dir');
+    const reject = (source,destination,reason) => {
+      assert.throws(()=>execFileSync(process.execPath,
+        [path.join(repo,'scripts/prepare-pages-tree.mjs'),source,destination],{stdio:'pipe'}),
+        error=>error.stderr.toString().includes(reason));
+      assert.equal(fs.readFileSync(path.join(evidence,'original'),'utf8'),'retained');
+      assert.equal(fs.readFileSync(path.join(output,'previous'),'utf8'),'published');
+    };
+    for (const target of [alias,path.join(alias,'evidence'),path.join(alias,'new','tree')])
+      reject(root,target,'pages_source_destination_overlap');
+    reject(alias,output,'pages_linked_source');
+    fs.symlinkSync(path.join(evidence,'original'),path.join(root,'linked-record'));
+    reject(root,output,'pages_linked_source');
+  } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
 });

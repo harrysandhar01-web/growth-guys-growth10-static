@@ -12,7 +12,7 @@ export function githubApi(token, { execute = execFileSync } = {}) {
     while (true) {
       attempts++;
       try {
-        const value = execute('gh', args, { env: { ...process.env, GH_TOKEN: token }, input: body === undefined ? undefined : JSON.stringify(body), encoding: raw ? undefined : 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000, maxBuffer: (raw ? 40 : 12) * 1024 * 1024 });
+        const value = await execute('gh', args, { env: { ...process.env, GH_TOKEN: token }, input: body === undefined ? undefined : JSON.stringify(body), encoding: raw ? undefined : 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000, maxBuffer: (raw ? 40 : 12) * 1024 * 1024 });
         return raw ? value : value.trim() ? JSON.parse(value) : null;
       } catch (error) {
         const status = Number(/HTTP (\d{3})/.exec(String(error.stderr || ''))?.[1]) || null;

@@ -1,5 +1,6 @@
 {
   "/": "/index.html",
+  "/boxing-week-2026/": "/boxing-week-2026/index.html",
   "/about/": "/about/index.html",
   "/api/current-record": "/api/current-record",
   "/contact/": "/contact/index.html",
@@ -225,5 +226,25 @@
   "/owner-records/growth10-checkout-20261216052300-49726806857/": "/owner-records/growth10-checkout-20261216052300-49726806857/index.html",
   "/owner-records/growth10-cart-678a0054cbfa07f3f9d39410/": "/owner-records/growth10-cart-678a0054cbfa07f3f9d39410/index.html",
   "/guides/growth10-minimum-spend-message/": "/guides/growth10-minimum-spend-message/index.html",
-  "/owner-records/growth10-cart-bf475901928cba74a7f8b227/": "/owner-records/growth10-cart-bf475901928cba74a7f8b227/index.html"
+  "/owner-records/growth10-cart-bf475901928cba74a7f8b227/": "/owner-records/growth10-cart-bf475901928cba74a7f8b227/index.html",
+  "/owner-records/growth10-checkout-date-20261217/": "/owner-records/growth10-checkout-date-20261217/index.html",
+  "/owner-records/growth10-checkout-date-20261217": "/owner-records/growth10-checkout-date-20261217/index.html",
+  "/guides/daily-code-review/": "/guides/daily-code-review/index.html",
+  "/owner-records/growth10-checkout-20261219040401-50445435719/": "/owner-records/growth10-checkout-20261219040401-50445435719/index.html",
+  "/owner-records/growth10-cart-3dce498c9096f1e132b86d94/": "/owner-records/growth10-cart-3dce498c9096f1e132b86d94/index.html",
+  "/owner-records/growth10-checkout-date-20261220/": "/owner-records/growth10-checkout-date-20261220/index.html",
+  "/owner-records/growth10-checkout-date-20261220": "/owner-records/growth10-checkout-date-20261220/index.html",
+  "/owner-records/growth10-checkout-20261222053010-50981787971/": "/owner-records/growth10-checkout-20261222053010-50981787971/index.html",
+  "/owner-records/growth10-checkout-20261223152819-51370083880/": "/owner-records/growth10-checkout-20261223152819-51370083880/index.html",
+  "/owner-records/growth10-owner-20261224054715-51521746069/": "/owner-records/growth10-owner-20261224054715-51521746069/index.html",
+  "/owner-records/growth10-checkout-20261225050740-51729922551/": "/owner-records/growth10-checkout-20261225050740-51729922551/index.html",
+  "/owner-records/growth10-checkout-20261226044334-51898700668/": "/owner-records/growth10-checkout-20261226044334-51898700668/index.html",
+  "/owner-records/growth10-checkout-20261227053218-52069618961/": "/owner-records/growth10-checkout-20261227053218-52069618961/index.html",
+  "/owner-records/growth10-checkout-20261229070549-52470249240/": "/owner-records/growth10-checkout-20261229070549-52470249240/index.html",
+  "/owner-records/growth10-checkout-20261230042911-52679596440/": "/owner-records/growth10-checkout-20261230042911-52679596440/index.html",
+  "/owner-records/growth10-checkout-20261230102554-52733623027/": "/owner-records/growth10-checkout-20261230102554-52733623027/index.html",
+  "/owner-updates/": "/owner-updates/index.html",
+  "/owner-updates/owner-52927270650/": "/owner-updates/owner-52927270650/index.html",
+  "/owner-records/growth10-owner-20270101120555-53145809776/": "/owner-records/growth10-owner-20270101120555-53145809776/index.html",
+  "/owner-records/growth10-owner-20270102092314-53278405877/": "/owner-records/growth10-owner-20270102092314-53278405877/index.html"
 }

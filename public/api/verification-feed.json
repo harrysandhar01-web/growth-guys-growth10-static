@@ -6,6 +6,214 @@
   "description": "Current and historical successful GROWTH10 pre-payment verified checkout records.",
   "items": [
     {
+      "id": "growth10-owner-20270102092314-53278405877",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/",
+      "title": "GROWTH10 verified checkout record",
+      "date_published": "2027-01-02T09:27:57.840Z",
+      "_observed_at": "2027-01-02T09:23:14.104Z",
+      "date_modified": "2027-01-02T09:27:57.840Z",
+      "content_text": "GHK-Cu 50 mg: GROWTH10 reduced a CAD 30.00 cart by CAD 3.00 to CAD 44.30. Interac e-Transfer was selected. No purchase was made.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp",
+          "title": "Documented original evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-owner-20270101120555-53145809776",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20270101120555-53145809776/",
+      "title": "GROWTH10: 10% code discount verified January 1, 2027",
+      "date_published": "2027-01-01T13:34:57.060Z",
+      "date_modified": "2027-01-01T14:00:00.000Z",
+      "content_text": "BPC-157 5 mg: GROWTH10 applied a 10% discount of CAD 3.00 to a CAD 30.00 cart. The merchant displayed a CAD 44.30 total, including CAD 20.00 shipping and a separate CAD 2.70 Interac e-Transfer discount. Interac e-Transfer was selected. Checked before payment; no order was submitted.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+          "title": "Documented original evidence"
+        }
+      ],
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "2.70",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": null,
+      "_observed_at": "2027-01-01T12:05:55.451Z",
+      "shipping_cad": "20.00",
+      "currency_fee_discount_cad": "2.70",
+      "payment_method": "Interac e-Transfer"
+    },
+    {
+      "id": "growth10-checkout-20261230102554-52733623027",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230102554-52733623027/",
+      "title": "GROWTH10: 10% code discount verified December 30, 2026",
+      "date_published": "2026-12-30T10:45:49.484Z",
+      "date_modified": "2026-12-30T10:45:49.484Z",
+      "_observed_at": "2026-12-30T10:25:54.361Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $3.00 off the CAD $30.00 BPC-157 5 mg. The merchant displayed a total of CAD $44.30, including CAD $20.00 shipping and a separate CAD $2.70 Interac e-Transfer discount. Checked before payment.",
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "2.70",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230102554-52733623027/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261230042911-52679596440",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/",
+      "title": "GROWTH10: Verified at checkout — December 29, 2026",
+      "date_published": "2026-12-30T04:31:56.556Z",
+      "date_modified": "2026-12-30T04:48:48.104Z",
+      "content_text": "Verified at checkout. GROWTH10; Product: MOTS-c 10mg - Single vial; Quantity: 1; Item price: CAD 30.00; Discount: CAD 3.00 (10%); Currency fee discount (2.5%): CAD 0.68; Total: CAD 46.32; Verified: December 29, 2026.",
+      "paymentMethod": "Card",
+      "currencyFeeDiscount": "0.68",
+      "paymentAdjustmentLabel": "Currency fee discount (2.5%)",
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ],
+      "_observed_at": "2026-12-30T04:29:11.557Z",
+      "_observed_on": "2026-12-29",
+      "_observed_timezone": "America/Vancouver",
+      "productUrl": "https://growthguys.com/shop/mots-c-10mg/",
+      "displayedUsd": "32.18",
+      "displayedUsdIsCompletedCharge": false
+    },
+    {
+      "id": "growth10-checkout-20261229070549-52470249240",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/",
+      "title": "GROWTH10: 10% code discount verified December 29, 2026",
+      "date_published": "2026-12-29T07:05:49.949Z",
+      "date_modified": "2026-12-29T07:09:14.020Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $6.00 off the CAD $60.00 TB-500 5mg - Single vial. The merchant displayed a total of CAD $72.65, including CAD $20.00 shipping and a separate CAD $1.35 Card discount. Checked before payment.",
+      "paymentMethod": "Card",
+      "currencyFeeDiscount": "1.35",
+      "paymentAdjustmentLabel": null,
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261227053218-52069618961",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261227053218-52069618961/",
+      "title": "GROWTH10: 10% code discount verified December 27, 2026",
+      "date_published": "2026-12-27T05:32:18.425Z",
+      "date_modified": "2026-12-27T06:35:22.003Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $6.00 off the CAD $60.00 Retatrutide 10mg - Single vial. The merchant displayed CAD $68.60 including CAD $20.00 shipping and a separate CAD $5.40 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "5.40",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": "0.00",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/cart-totals.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261226044334-51898700668",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261226044334-51898700668/",
+      "title": "GROWTH10: 10% code discount verified December 25, 2026",
+      "date_published": "2026-12-26T04:43:34.557Z",
+      "date_modified": "2026-12-26T04:47:05.225Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $3.00 off the CAD $30.00 BPC-157 5mg. The merchant displayed a total of CAD $44.30, including CAD $20.00 shipping and a separate CAD $2.70 Interac e-Transfer discount. Checked before payment.",
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "2.70",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": null,
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261225050740-51729922551",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261225050740-51729922551/",
+      "title": "GROWTH10: 10% code discount verified December 25, 2026",
+      "date_published": "2026-12-25T05:07:40.000Z",
+      "date_modified": "2026-12-25T05:12:06.962Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $4.00 off the CAD $40.00 BPC-157 5mg - Single vial. The merchant displayed CAD $52.40 including CAD $20.00 shipping and a separate CAD $3.60 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "paymentMethod": "Interac e-Transfer",
+      "currencyFeeDiscount": "3.60",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": "0.00",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-owner-20261224054715-51521746069",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-owner-20261224054715-51521746069/",
+      "title": "GROWTH10 verified checkout record",
+      "date_published": "2026-12-24T05:47:15.356Z",
+      "date_modified": "2026-12-24T05:54:46.566Z",
+      "content_text": "GHK-Cu: GROWTH10 reduced a CAD 55.00 cart by CAD 5.50 to CAD 64.55; Bitcoin discount shown CAD 0.00. No payment method was selected or changed during the observation. No purchase was made.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp",
+          "title": "Documented original evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261223152819-51370083880",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261223152819-51370083880/",
+      "title": "GROWTH10: 10% code discount verified December 23, 2026",
+      "date_published": "2026-12-23T15:28:19.940Z",
+      "date_modified": "2026-12-23T15:33:50.848Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $4.00 off the CAD $40.00 TB-500 5mg. The merchant displayed CAD $52.40 including CAD $20.00 shipping and a separate CAD $3.60 Interac e-Transfer discount. Interac was selected; no USD card-charge amount was displayed. Confirmed before payment; no order submitted.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261222053010-50981787971",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261222053010-50981787971/",
+      "title": "GROWTH10: 10% code discount verified December 22, 2026",
+      "date_published": "2026-12-22T05:30:10.274Z",
+      "date_modified": "2026-12-22T05:32:24.144Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $8.00 off the CAD $80.00 Clenbuterol HCl 40mcg Tablets. The merchant displayed a total of CAD $84.80, including CAD $20.00 shipping and a separate CAD $7.20 Interac e-Transfer discount. Checked before payment.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
+      "id": "growth10-checkout-20261219040401-50445435719",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261219040401-50445435719/",
+      "title": "GROWTH10: 10% code discount verified December 19, 2026",
+      "date_published": "2026-12-19T04:04:01.950Z",
+      "date_modified": "2026-12-19T04:50:45.451Z",
+      "content_text": "GROWTH10 applied a 10% code discount: CAD $4.50 off the CAD $45.00 AHK-Cu100mg - Single vial. The merchant displayed a total of CAD $52.40, including CAD $20.00 shipping and a separate CAD $8.10 Bitcoin discount. Checked before payment.",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp",
+          "title": "Original checkout evidence"
+        }
+      ]
+    },
+    {
       "id": "growth10-checkout-20261216052300-49726806857",
       "url": "https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261216052300-49726806857/",
       "title": "GROWTH10: 10% code discount verified December 16, 2026",
@@ -1119,6 +1327,22 @@
       "attachments": [
         {
           "url": "https://growthguysgrowth10.ca/evidence/manual-cart-20261218-growth10/original.jpg",
+          "mime_type": "image/jpeg"
+        }
+      ]
+    },
+    {
+      "id": "growth10-cart-3dce498c9096f1e132b86d94",
+      "url": "https://growthguysgrowth10.ca/owner-records/growth10-cart-3dce498c9096f1e132b86d94/",
+      "title": "GROWTH10 cart observation",
+      "date_published": "2026-12-20T09:42:16.582Z",
+      "_observed_on": "2026-12-20",
+      "_observed_at": null,
+      "_observed_timezone": "UTC",
+      "content_text": "GROWTH10 was shown in the cart on December 20, 2026 (UTC).",
+      "attachments": [
+        {
+          "url": "https://growthguysgrowth10.ca/evidence/manual-cart-20261220-growth10/original.jpg",
           "mime_type": "image/jpeg"
         }
       ]

@@ -14,12 +14,45 @@ permissions:
   contents: write
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  publish:
+  source-gate:
+    # A harmless off-window tick is not an accepted checkout or a release.
     if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == 'harrysandhar01-web' || github.actor == 'github-actions[bot]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish_ready: ${{ steps.source.outputs.publish_ready }}
+      source_status: ${{ steps.source.outputs.source_status }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_PROFILE: growth10
+      AUTOMATED_SOURCE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Test skipped, diagnostic, missing and genuine accepted source boundaries
+        run: node --test scripts/test-automated-publication-source-gate.mjs
+      - name: Authenticate exact source before the Pages queue
+        id: source
+        run: node scripts/classify-automated-publication-source.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: automated-source-gate-growth10-${{ github.run_id }}
+          path: artifacts/automated-source-gate.json
+          retention-days: 30
+          if-no-files-found: warn
+  publish:
+    needs: source-gate
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    if: needs.source-gate.outputs.publish_ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
@@ -39,6 +72,11 @@ jobs:
       - name: Retrieve and independently authenticate exact successful acceptance artifact
         id: accepted
         run: node tools/independent-runner/scripts/retrieve-automated-acceptance.mjs
+      - name: Require an actual accepted checkout candidate for publication
+        env:
+          CANDIDATE: ${{ steps.accepted.outputs.candidate }}
+        run: |
+          test "$CANDIDATE" = true || { echo '::error::No accepted checkout artifact: publication and daily acceptance are not successful'; exit 1; }
       - name: Revalidate exact retained evidence and acceptance before projection
         id: projection
         if: steps.accepted.outputs.candidate == 'true'
@@ -88,14 +126,22 @@ jobs:
           artifact_name: github-pages-${{ github.run_id }}-attempt-${{ github.run_attempt }}
         id: deploy
       - name: Independent uncached canonical, API, slash and evidence readback
+        id: live
         if: steps.accepted.outputs.candidate == 'true'
         env:
           RUNNER_PROFILE: growth10
-          EXPECTED_RECORD_PATH: public/api/current-record.json
           RUNNER_OUTPUT: artifacts/automated-publication
         run: |
           node scripts/confirm-live-publication.mjs
           node tools/independent-runner/scripts/check-existing-record.mjs
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.accepted.outcome }}","projection":"${{ steps.projection.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
+      - name: Require fresh Toronto daily checkout proof without recapture
+        run: node scripts/check-publication-health.mjs --daily
+
       - name: Preserve private publication execution diagnostics
         if: always()
         env:

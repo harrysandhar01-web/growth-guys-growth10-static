@@ -1,3 +1,5 @@
+import { projectExistingDetail, projectRetainedDetails } from './project-existing-detail.mjs';
+import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,14 +57,48 @@ function sanitizeHydration(html) {
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
-if (source === destination || source.startsWith(destination + path.sep) || destination.startsWith(source + path.sep)) {
-  throw new Error('pages_source_destination_overlap');
+// Resolve existing ancestors even when the final build directory is new.
+// Validate before any helper runs or a previous projection is cleared.
+function resolveTree(directory) {
+  let parent = directory;
+  while (!fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) throw new Error('pages_tree_unresolved');
+    parent = next;
+  }
+  return path.resolve(fs.realpathSync(parent), path.relative(parent, directory));
+}
+function containsTree(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+for (const [input, output] of [[source, destination], [resolveTree(source), resolveTree(destination)]]) {
+  if (containsTree(input, output) || containsTree(output, input)) {
+    throw new Error('pages_source_destination_overlap');
+  }
+}
+// cpSync preserves links. A later sanitizer write through one could change
+// original evidence even when the build directory is completely separate.
+if (fs.lstatSync(source).isSymbolicLink() ||
+    fs.readdirSync(source, {recursive:true, withFileTypes:true}).some(entry => entry.isSymbolicLink())) {
+  throw new Error('pages_linked_source');
 }
 const instrumentationHelper = fileURLToPath(new URL('./remove-current-manus-instrumentation.py', import.meta.url));
 // Refuse unsafe targets/assets or original-block drift before any projection writes.
 execFileSync('python3', ['-B', instrumentationHelper, '--public-dir', source, '--dry-run'], { encoding: 'utf8' });
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+// A newly accepted checkout may arrive before the previous index is rebuilt.
+// Rebuild only the disposable projections, before stripping evidence digests.
+const historyPath = path.join(destination, 'api/verification-history.json');
+const currentPath = path.join(destination, 'api/current-record.json');
+if (fs.existsSync(currentPath) && fs.existsSync(historyPath)) {
+  const current = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
+  const history = JSON.parse(fs.readFileSync(historyPath, 'utf8'));
+  if (current.observed_at && history.current_record_reference !== current.record_reference) {
+    execFileSync(process.execPath, [fileURLToPath(new URL('./build-public-record-indexes.mjs', import.meta.url)), destination], {stdio:'inherit'});
+  }
+}
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
 console.log(JSON.stringify(repairGuidesHubTree(destination)));
 console.log(JSON.stringify(repairCurrentReadability(destination)));
@@ -75,7 +111,7 @@ console.log(execFileSync('python3', ['-B', instrumentationHelper,
   '--public-dir', destination], { encoding: 'utf8' }).trim());
 
 // Keep provenance in the accepted source records, but never ship operational IDs
-// or source fingerprints in public JSON projections.
+// or private source paths and digests in public JSON projections. Safe commercial facts remain.
 const privateProjectionFields = new Set([
   'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
   'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
@@ -84,8 +120,8 @@ const privateProjectionFields = new Set([
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
-  'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
-  'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad',
+  'payment_state', 'paymentState', 'timestamp_uncertainty',
+  'method', 'scope', 'tax_scope',
   'evidenceEventKey', 'previousReference', 'publicationPhase', 'submittedAt',
   'ownerConfirmed', 'ownerConfirmedAt', 'owner_publication_request', 'private_capture_receipt',
   'private_capture_receipt_sha256', 'acceptance_source_revision', 'acceptance_workflow_run_id'
@@ -189,6 +225,7 @@ function sanitizeHtmlTree(directory) {
     else if (entry.isFile() && file.endsWith('.html')) {
       const original = fs.readFileSync(file, 'utf8');
       let cleaned = sanitizeHydration(original)
+        .replaceAll('/manus-storage/gg-logo_bc24754e.webp', '/media/growth10-mark.svg')
         .replace(/data-owner-current-record/gi, 'data-current-record')
         .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
@@ -198,6 +235,24 @@ function sanitizeHtmlTree(directory) {
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
+        .replace(/No payment method was selected\.?/gi, '')
+        .replace(/No identity, address, payment details, payment-method selection, checkout submission, order, or purchase was made\.?/gi, '')
+        .replace(/No identity, address or payment details were entered, and no order or payment was submitted\.?/gi, '')
+        .replace(/No payment details were entered and no order was submitted\.?/gi, '')
+        .replace(/No order or payment was submitted\.?/gi, '')
+        .replace(/Documented pre-payment checkout record; no identity, address, payment, checkout submission, or purchase was used\.?/gi, '')
+        .replace(/Documented pre-payment checkout record; no purchase was made\.?/gi, '')
+        .replace(/No purchase was made\.?/gi, '')
+        .replace(/No purchase is represented by this page\.?/gi, '')
+        .replace(/No payment was submitted\.?/gi, '')
+        .replace(/; the site may receive affiliate compensation\.?/gi, '.')
+        .replace(/This site may receive affiliate compensation and is separate from the merchant storefront\.?/gi, '')
+        .replace(/that the record stops at the pre-payment screen and that no purchase is completed\.?/gi, '')
+        .replace(/For Canadian peptide-vendor research from the commonly owned Peptide Index publication, see PeptideIndex\.ca\.?/gi, '')
+        .replace(/Peptide Index publication/gi, '')
+        .replace(/PeptideIndex\.ca/gi, '')
+        .replace(/This reports a pre-payment cart check, not a completed purchase or a guarantee of future checkout conditions\.?/gi, '')
+        .replace(/The flow stopped before “Continue to Payment”; no payment method, identity, address, order submission, purchase, or checkout completion occurred\.?/gi, '')
         .replace(/Payment method state changed during the observation\.?/gi, '')
         .replace(/Bitcoin Discount \(20%\) was visible; no payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
         .replace(/>([^<>]*)owner-reviewed([^<>]*)</gi, '>$1accepted$2<')
@@ -305,6 +360,14 @@ function ensureRecordMetadata(directory) {
 }
 ensureRecordMetadata(destination);
 
+// Reapply committed page-edit metadata after every projector, without changing
+// checkout observation/publication dates, accepted JSON or original evidence.
+if (fs.existsSync(path.join(destination, 'CNAME')) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
+  const datesHelper = fileURLToPath(new URL('./project-page-modification-dates.py', import.meta.url));
+  execFileSync('python3', ['-B', '-c', 'import runpy,sys; runpy.run_path(sys.argv[1])["project"](sys.argv[2],sys.argv[3])',
+    datesHelper, destination, 'GROWTH10'], { encoding: 'utf8' });
+}
+
 // Keep the deployment manifest's immutable route snapshot synchronized with the
 // actual sitemap shipped by this projection; this is not a relaxation of checks.
 const manifestFile = path.join(destination, 'deployment-manifest.json');
@@ -320,6 +383,8 @@ if (fs.existsSync(manifestFile) && fs.existsSync(path.join(destination, 'sitemap
 const currentRecordJson = path.join(destination, 'api', 'current-record.json');
 const currentRecordAlias = path.join(destination, 'api', 'current-record');
 if (fs.existsSync(currentRecordJson)) {
+  projectExistingDetail(destination);
+  projectRetainedDetails(destination);
   // GitHub Pages cannot have a file and directory at this same path. Only the
   // deployment projection becomes a directory; accepted source bytes stay intact.
   fs.rmSync(currentRecordAlias, { recursive: true, force: true });
@@ -340,6 +405,7 @@ if (fs.existsSync(currentRecordJson)) {
     const current = JSON.parse(fs.readFileSync(currentRecordJson, 'utf8'));
     const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
     Object.assign(variants, { record_reference: current.record_reference,
+      verification_date: current.verification_date, checkout_confirmation: current.checkout_confirmation,
       observed_at: current.observed_at, status: current.status, record: current });
     variants.aliases = [...new Set([...(variants.aliases || []), '/api/current-record/'])];
     fs.writeFileSync(variantsFile, JSON.stringify(redactPrivateFields(variants), null, 2) + '\n');
@@ -391,6 +457,36 @@ if (fs.existsSync(evidenceRoot)) {
     }
   }
 }
+// Final policy runs after every legacy sanitizer/projector and alias rebuild.
+// It changes public presentation only; source originals remain immutable.
+console.log(execFileSync('python3', ['-B', fileURLToPath(new URL('./public_status_policy.py', import.meta.url)),
+  destination, '--deployment', '--source-records', source], { encoding: 'utf8' }).trim());
+
+console.log(execFileSync('python3', ['-B', '-c', 'import runpy,sys; print(runpy.run_path(sys.argv[1])["project"](sys.argv[2],True))',
+  fileURLToPath(new URL('./project_checkout_status.py', import.meta.url)), destination], { encoding: 'utf8' }).trim());
+
+// Every publication route uses this final tree boundary. Reject disagreement
+// after sanitizers, aliases and rendering, before a Pages artifact can be made.
+if (fs.existsSync(path.join(destination, 'checkout-status.json'))) {
+  execFileSync(process.execPath, [fileURLToPath(new URL('./validate-date-only-current.mjs', import.meta.url)), destination], {encoding:'utf8'});
+}
+
+// Timestamped checkouts can skip the date-only projector. Stamp the
+// generated bundle and RSS channel together without changing any item dates.
+const feedFile = path.join(destination, 'feed.xml');
+if (fs.existsSync(manifestFile) && fs.existsSync(feedFile)) {
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  const built = new Date();
+  if (manifest.canonicalSnapshot) {
+    manifest.generatedAt = manifest.canonicalSnapshot.generatedAt = built.toISOString();
+    fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
+    const feed = fs.readFileSync(feedFile, 'utf8');
+    fs.writeFileSync(feedFile, feed.replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,
+      '<lastBuildDate>' + built.toUTCString() + '</lastBuildDate>'));
+  }
+}
+linkPublishedPages(destination);
+
 const report = {
   status: 'sanitized_pages_tree',
   canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
@@ -399,5 +495,9 @@ const report = {
   removed_unreferenced_evidence_folder_count: removed.length,
   removed_operational_assets: removedOperationalAssets.sort()
 };
+// Resolve only generated HTML after all route and privacy projections.
+const linkHelper = fileURLToPath(new URL('./direct_links.py', import.meta.url));
+report.direct_links = JSON.parse(execFileSync('python3', ['-B', linkHelper, destination], {encoding:'utf8'}));
+execFileSync('python3', ['-B', linkHelper, destination, '--check'], {stdio:'inherit'});
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

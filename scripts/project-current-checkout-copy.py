@@ -16,6 +16,8 @@ import hashlib
 import json
 import re
 import importlib.util
+import runpy
+current_record_copy = runpy.run_path(str(Path(__file__).with_name('current_record_copy.py')))['current_record_copy']
 
 _identity_spec = importlib.util.spec_from_file_location('growth10_identity', Path(__file__).with_name('growth10-site-identity.py'))
 identity = importlib.util.module_from_spec(_identity_spec)
@@ -154,34 +156,27 @@ def restore(source, values):
     return source
 
 
+def payment_label(record):
+    return record.get('payment_adjustment_label') or ('Interac e-Transfer discount' if record.get('payment_method') == 'Interac e-Transfer' else 'Currency fee discount' if record.get('payment_method') == 'Card' else 'Payment-method discount')
+
+
 class Projection:
     def __init__(self, record):
         self.record = record
         self.product = record.get('product_name') or record['product']
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-        vancouver = record.get('observed_timezone') == 'America/Vancouver'
-        if vancouver:
-            # BC remains at UTC−07 after the March 8, 2026 transition, even if
-            # system tzdata still schedules a winter return to PST.
-            zone = (timezone(timedelta(hours=-7))
-                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
-                    else ZoneInfo('America/Vancouver'))
-        else:
-            zone = ZoneInfo('America/Toronto')
-        self.observed = observed_utc.astimezone(zone)
-        self.display_date = VANCOUVER_DISPLAY_DATE if vancouver else DISPLAY_DATE
+        self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
+        date_observed = self.observed
+        self.display_date = VANCOUVER_DISPLAY_DATE
         self.date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
         zone_label = f'{self.observed:%Z}'
-        if vancouver:
-            offset = self.observed.strftime('%z').replace('-', '−')
-            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
-        precision = ' (approx.)' if self.manual else ''
+        precision = ' (approx.)' if record.get('observed_time_precision') == 'minute' else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.checkout = record.get('observation_type') == 'checkout'
         self.method = 'Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method']
         self.evidence = urljoin(DOMAIN + '/', record['evidence_url'])
-        self.status = record['status'].rstrip('.')
+        self.status = 'Verified at Checkout' if self.checkout and not record.get('estimated_total') else ''
         self.message = (f"GROWTH10 was verified as a 10% discount code on {self.product}: "
                         f"CAD {record['discount_cad']} off the CAD {record['subtotal_cad']} item subtotal. ")
         self.total_message = f"The merchant's displayed final total was CAD {record['total_cad']}"
@@ -191,7 +186,7 @@ class Projection:
             if record.get('shipping_cad') is not None:
                 amounts.append(f"CAD {record['shipping_cad']} shipping")
             if record.get('currency_fee_discount_cad') is not None:
-                label = record.get('payment_adjustment_label') or 'payment-method discount'
+                label = payment_label(record)
                 amounts.append(f"CAD {record['currency_fee_discount_cad']} {label}")
             if record.get('bitcoin_adjustment_cad') is not None:
                 amounts.append(f"CAD {record['bitcoin_adjustment_cad']} Bitcoin discount")
@@ -202,7 +197,7 @@ class Projection:
             self.payment = 'Checked before payment.'
         elif self.checkout:
             method = record.get('payment_method') if record.get('payment_method_selected') else None
-            label = 'Interac e-Transfer discount' if method == 'Interac e-Transfer' else 'payment or currency adjustment'
+            label = payment_label(record)
             amounts = []
             if record.get('shipping_cad') is not None:
                 amounts.append(f"CAD {record['shipping_cad']} shipping")
@@ -211,59 +206,69 @@ class Projection:
             self.total_message += (', including ' + ' and '.join(amounts) if amounts else '') + '.'
             if float(record.get('bitcoin_adjustment_cad') or 0) > 0:
                 self.total_message += f" Bitcoin discount: CAD {record['bitcoin_adjustment_cad']}."
-            self.payment = (f"{method} was selected. " if method else '') + 'No payment was submitted and no order was placed.'
+            self.payment = (f"Payment method: {method}." if method else '')
         else:
             self.total_message += '. Shipping and other adjustments are separate from the code discount.'
             self.payment = record['scope']
-        self.summary = (f"Current documented record; {self.product}; observed {self.time}; "
-                        f"subtotal CAD {record['subtotal_cad']}; discount CAD {record['discount_cad']}; "
-                        f"total CAD {record['total_cad']}; GROWTH10; {self.status}. "
-                        f"Method: {self.method}. " + self.message + self.total_message + ' ' + self.payment)
-        self.answer = self.message + self.total_message + ' ' + self.payment
+        payment = self.payment
+        quantity = record.get('quantity', 1)
+        item_price = Decimal(str(record['subtotal_cad'])) / Decimal(str(quantity))
+        self.summary = (f"Verified at checkout. GROWTH10; Product: {self.product}; Quantity: {quantity}; "
+                        f"Item price: CAD {item_price:.2f}; Discount: CAD {record['discount_cad']} (10%); "
+                        + (f"Shipping: CAD {record['shipping_cad']}; " if record.get('shipping_cad') is not None else '')
+                        + (f"{payment_label(record)}: CAD {record['currency_fee_discount_cad']}; " if record.get('currency_fee_discount_cad') is not None else '')
+                        + f"Total: CAD {record['total_cad']}; Verified: {self.date}.")
+        self.answer = self.summary
 
         self.seo_description = (f"GROWTH10: 10% off the {self.product} item subtotal, verified {self.date}. " +
                                 self.total_message)
 
     def summary_inner(self, heading_id=None):
         r = self.record
-        title = '<p' + (f' id="{heading_id}"' if heading_id else '') + '><strong>Current GROWTH10 verification — ' + escape(self.status) + '</strong></p>'
-        return ('<div class="current-projection-card">' + title +
-                f'<p><strong>Observed:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{self.time}</time> · '
-                f'<strong>Product:</strong> {escape(self.product)} · <strong>Subtotal:</strong> CAD {r["subtotal_cad"]} · '
-                f'<strong>Discount:</strong> CAD {r["discount_cad"]} (10% on the item) · '
-                f'<strong>Displayed total:</strong> CAD {r["total_cad"]}.</p>' +
-                '<p>Checked before payment.</p>' +
-                '<p>' + escape(self.total_message + ' ' + self.payment) + '</p>' +
+        title = '<p' + (f' id="{heading_id}"' if heading_id else '') + '><strong>GROWTH10</strong></p>'
+        badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
+                 'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
+                 'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
+                 'Current record · ' + escape(self.date) + '</p>')
+        adjustment = []
+        if float(r.get('currency_fee_discount_cad') or 0) > 0:
+            label = payment_label(r)
+            adjustment.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
+        if float(r.get('bitcoin_adjustment_cad') or 0) > 0:
+            adjustment.append(f'Bitcoin adjustment: CAD {r["bitcoin_adjustment_cad"]}')
+        payment_line = ('<p><strong>Payment savings:</strong> ' + escape(' · '.join(adjustment)) + '</p>') if adjustment else ''
+        return ('<div class="current-projection-card">' + badge + title +
+                f'<p><strong>Verified at checkout.</strong></p><p><strong>Product:</strong> {escape(self.product)} · Quantity: {r.get("quantity", 1)} · Item price: CAD {Decimal(str(r["subtotal_cad"])) / Decimal(str(r.get("quantity", 1))):.2f} · <strong>Discount:</strong> CAD {r["discount_cad"]} (10%)</p>' +
+                (f'<p><strong>Shipping:</strong> CAD {r["shipping_cad"]}</p>' if r.get("shipping_cad") is not None else '') +
+                payment_line + f' <p><strong>Total:</strong> CAD {r["total_cad"]}</p>' +
                 f'<p><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View current record</a> · '
                 f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout evidence</a>.</p></div>')
 
     def home_answer(self):
         r = self.record
-        state = 'Last verified at checkout' if self.checkout else 'Cart observation only'
+        state = 'Verified at Checkout' if self.checkout and not r.get('estimated_total') else ''
         scope = 'checkout' if self.checkout else 'cart'
-        savings = f'CAD {r["discount_cad"]} off the tested CAD {r["subtotal_cad"]} item subtotal.'
-        breakdown = [f'Item subtotal: CAD {r["subtotal_cad"]}', f'Code savings: CAD {r["discount_cad"]}']
-        if r.get('shipping_cad') is not None:
-            breakdown.append(f'Shipping: CAD {r["shipping_cad"]}')
+        savings = f'CAD {r["discount_cad"]} off the product.'
+        breakdown = [f'Product: {self.product}', f'Quantity: {r.get("quantity", 1)}', f'Item price: CAD {Decimal(str(r["subtotal_cad"])) / Decimal(str(r.get("quantity", 1))):.2f}', f'Discount: CAD {r["discount_cad"]} (10%)', f'Total: CAD {r["total_cad"]}']
+        if r.get("shipping_cad") is not None:
+            breakdown.insert(-1, f'Shipping: CAD {r["shipping_cad"]}')
         if float(r.get('currency_fee_discount_cad') or 0) > 0:
-            label = 'Interac e-Transfer savings' if r.get('payment_method') == 'Interac e-Transfer' else 'Separate payment adjustment'
+            label = payment_label(r)
             breakdown.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
         if float(r.get('bitcoin_adjustment_cad') or 0) > 0:
-            breakdown.append(f'Separate payment savings: CAD {r["bitcoin_adjustment_cad"]}')
-        if r.get('tax_cad') is not None:
-            breakdown.append(f'Tax: CAD {r["tax_cad"]}')
-        total_label = 'Estimated cart total' if r.get('estimated_total') or not self.checkout else 'Displayed total'
-        breakdown.append(f'{total_label}: CAD {r["total_cad"]}')
+            breakdown.append(f'Bitcoin savings: CAD {r["bitcoin_adjustment_cad"]}')
+        badge = ('<p style="display:inline-flex;margin:0 0 10px;padding:.3rem .65rem;'
+                 'border-radius:999px;background:#dcefd8;color:#176034;font:800 .82rem/1.2 '
+                 'system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase">'
+                 'Current record · ' + escape(self.date) + '</p>')
         return (
-            '<div class="current-projection-card"><p style="margin:0 0 6px"><strong>Growth Editorial Desk</strong></p>'
-            f'<p style="margin:0 0 8px;font-size:1.25em"><strong>GROWTH10:</strong> {escape(savings)}</p>'
-            f'<p style="margin:0 0 8px"><strong>{state}:</strong> '
-            f'<time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.time)}</time> · '
-            f'<strong>Product:</strong> {escape(self.product)}.</p>'
+            '<div class="current-projection-card">' + badge +
+            f'<p style="margin:0 0 8px;font-size:1.25em"><strong>Verified at checkout.</strong> GROWTH10: {escape(savings)}</p>'
+            f'<p style="margin:0 0 8px"><strong>Product:</strong> {escape(self.product)} · '
+            f'<strong>Verified:</strong> <time datetime="{escape(r["observed_at"], quote=True)}">{escape(self.date)}</time></p>'
             '<p style="margin:0 0 8px">' + escape(' · '.join(breakdown)) + '.</p>'
             f'<p style="margin:0"><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View the {scope} record</a> · '
-            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">See the original screenshot</a>. '
-            'Observed before payment; savings can vary by cart.</p></div>')
+            f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout screenshot</a>.</p></div>')
 
     def field_html(self, text):
         r = self.record
@@ -296,7 +301,7 @@ class Projection:
             page_title += ' | Latest ' + self.time
         page_title = re.sub(r'(Current record: )' + self.display_date, lambda m: m[1] + self.time, page_title)
         source = re.sub(r'<title>.*?</title>', '<title>' + escape(page_title) + '</title>', source, flags=re.S)
-        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo Code GROWTH10 | Verified Daily (Canada)","Growth Guys GROWTH10 promo code: dated 10% checkout observations in Canada, daily verification status, original evidence, historical results and limitations."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
+        seo_roles = {"https://growthguysgrowth10.ca/":["Growth Guys Promo & Coupon Code GROWTH10 | 10% Off (Canada)","GROWTH10 promo code and coupon code: see the current 10% discount, eligible product and dated checkout result in Canada."],"https://growthguysgrowth10.ca/growth10/":["GROWTH10 Current Checkout Evidence | Dated Record","Read the latest dated GROWTH10 checkout observation, its displayed subtotal, discount, payment adjustment and retained evidence."],"https://growthguysgrowth10.ca/discount-codes/":["GROWTH10 Discount Terms and Checkout FAQ | Verification Desk","Answers about the scope of dated GROWTH10 observations, checkout totals, shipping, taxes and the difference between current and historical records."]}
         seo_roles.update({DOMAIN + '/editorials/': ['GROWTH10 Editorials | Checkout Evidence & Analysis', 'Read dated GROWTH10 checkout evidence reviews, historical promotional analyses and editorial disclosures.'], DOMAIN + '/guides/': ['GROWTH10 Guides | Checkout Evidence, History & Terms', 'Understand GROWTH10 verification dates, displayed checkout totals, shipping information and historical evidence.']})
         role = seo_roles.get((canonical or '').rstrip('/') + '/')
         if role:
@@ -361,7 +366,7 @@ class Projection:
                 if typ == 'FAQPage':
                     for q in item.get('mainEntity', []):
                         if q.get('name', '') in {'What does the GROWTH10 discount code do?', 'How much did GROWTH10 reduce the current cart?', 'What is the current Growth Guys promo code?'}:
-                            q.setdefault('acceptedAnswer', {})['text'] = self.answer + ' Observed ' + self.time + '. Method: ' + self.method + '.'
+                            q.setdefault('acceptedAnswer', {})['text'] = self.answer
                 for child in item.get('@graph', []):
                     update(child)
             update(data)
@@ -386,7 +391,7 @@ class Projection:
                 if relative.startswith('guides/'):
                     return opening + '<h2 id="current-record-heading">Current GROWTH10 record: ' + escape(self.product) + '</h2>' + self.summary_inner() + '</section>'
                 block = re.sub(r'<p\b[^>]*data-current-checkout-copy="true"[^>]*>.*?</p>', '', block, flags=re.S)
-                return block[:-10] + '<p data-current-checkout-copy="true">' + escape(self.answer + ' Method: ' + self.method + '.') + '</p></section>'
+                return block[:-10] + '<p data-current-checkout-copy="true">' + escape(self.answer) + '</p></section>'
             if 'aria-labelledby="record-heading"' in opening and relative == 'growth10-offer-status-and-checkout-help/index.html':
                 return opening + '<h2 id="record-heading">The documented checkout record is not a terms guarantee</h2>' + self.summary_inner() + '<p>These observed checkout amounts are not universal shipping, eligibility, payment or future-offer terms.</p></section>'
             if relative in {'index.html', 'growth10/index.html'} and not any(x in opening for x in ['growth10-savings-feature', 'recent-cart-evidence']):
@@ -406,10 +411,20 @@ class Projection:
             block = self.field_html(block)
             block = re.sub(r'(<h2\b[^>]*>).*?(</h2>)', lambda x: x[1] + escape(self.product) + x[2], block, flags=re.S)
             block = re.sub(r'<p\b[^>]*data-current-checkout-copy="true"[^>]*>.*?</p>', '', block, flags=re.S)
-            return block[:-10] + '<p data-current-checkout-copy="true">' + escape(self.answer + ' Method: ' + self.method + '.') + '</p></article>'
+            return block[:-10] + '<p data-current-checkout-copy="true">' + escape(self.answer) + '</p></article>'
         text = re.sub(r'<article\b[^>]*>[\s\S]*?</article>', article, text)
         if relative in {'index.html', 'growth10/index.html'}:
-            text = re.sub(r'<time\b([^>]*)>.*?</time>', lambda m: '<time' + re.sub(r'\b(?:dateTime|datetime)="[^"]*"', 'dateTime="' + r['observed_at'] + '"', m[1]) + '>' + self.time + '</time>', text, flags=re.S)
+            # Keep a compact label only when the original explicitly shows the
+            # same date and exact instant. New records retain the full time.
+            compact = f'<time datetime="{r["observed_at"]}">{self.date}</time>'
+            preserve = relative == 'index.html' and compact in source.replace('dateTime=', 'datetime=')
+            full = f'<time datetime="{r["observed_at"]}">{self.time}</time>'
+
+            def current_time(match):
+                attrs = re.sub(r'\b(?:dateTime|datetime)="[^"]*"', 'dateTime="' + r['observed_at'] + '"', match[1])
+                label = self.date if preserve and match[0] == full else self.time
+                return '<time' + attrs + '>' + label + '</time>'
+            text = re.sub(r'<time\b([^>]*)>.*?</time>', current_time, text, flags=re.S)
         if relative == 'guides/growth-guys-growth10-promo-code-savings/index.html':
             text = re.sub(r'(<h2>How to read the current cart arithmetic</h2>)[\s\S]*?(?=<h2>Retained checkout examples:)', lambda m: m[1] + '<p>' + escape(self.answer) + '</p>' + self.summary_inner() + '\n', text)
             text = re.sub(r'(<div class="faq"><strong>How much did GROWTH10 reduce the current cart\?</strong><span>).*?(</span></div>)', lambda m: m[1] + escape(self.answer) + m[2], text, flags=re.S)
@@ -418,7 +433,7 @@ class Projection:
         text = text.replace('GROWTH10 reduces a disposable cart total by 10%', 'GROWTH10 reduces the item subtotal by 10%')
         text = text.replace('Independent editorial analysis', 'Publisher editorial analysis')
         text = text.replace('commitment to editorial independence', 'publisher disclosures and evidence limits')
-        text = text.replace('For independent Canadian peptide-vendor research and comparison information, see', 'For Canadian peptide-vendor research from the commonly owned Peptide Index publication, see')
+        text = text.replace('For independent Canadian peptide-vendor research and comparison information, see', '')
         text = text.replace('order total showed the documented 10% reduction', 'item subtotal showed the documented 10% reduction')
         text = text.replace('cart total is checked for the observed 10% reduction', 'item subtotal is checked for the observed 10% code reduction')
         text = text.replace('Latest verified checkout record: 10% cart reduction', 'Latest verified checkout record: 10% item discount')
@@ -428,7 +443,7 @@ class Projection:
             text = re.sub(r'(>)(?:Earlier verified checkout result|Last verified checkout result)(</strong>)[^<]+', lambda m: m[1] + 'Last verified checkout result' + m[2] + escape(self.time), text)
             text = text.replace('Disposable cart test', 'Checkout test').replace('disposable cart', 'checkout session')
         if relative == 'index.html':
-            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo Code GROWTH10 — 10% Off, Verified Daily at Checkout' + m[2], text, count=1, flags=re.S)
+            text = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m: m[1] + 'Growth Guys Promo & Coupon Code GROWTH10 — 10% Off' + m[2], text, count=1, flags=re.S)
         # Preserve the satellite as a fallback; route overview links on other pages to the homepage.
         if relative != 'growth10/index.html':
             text = re.sub(r'(<a\b[^>]*href=")/growth10/?("[^>]*>)GROWTH10 Code Page(</a>)',
@@ -451,6 +466,60 @@ class Projection:
                 result = re.sub(pattern, lambda _: copy, result)
             else:
                 result = result.replace('</main>', copy + '</main>', 1) if '</main>' in result else result.replace('</body>', copy + '</body>', 1)
+        if relative in {'index.html', 'growth10/index.html'}:
+            result = re.sub(r'<section\b[^>]*id="growth10-evergreen-answer"[^>]*>[\s\S]*?</section>', '', result)
+            result = re.sub(r'<!--\s*GROWTH10_READER_DESK_START\s*-->[\s\S]*?<!--\s*GROWTH10_READER_DESK_END\s*-->', '', result)
+            # The source shell also carries a legacy checkout-status widget. The
+            # authoritative current card above and the public API already expose
+            # the current result; retaining this duplicate creates a stray date
+            # in the middle of the customer-facing page.
+            result = re.sub(r'<!--\s*CHECKOUT_STATUS_START\s*-->[\s\S]*?<!--\s*CHECKOUT_STATUS_END\s*-->', '', result)
+            cards = ('<div class="customer-card-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px auto;padding:0 16px;max-width:1200px">'
+                     '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">How to use the GROWTH10 promo code</h2><p style="margin:0">Add eligible items, enter GROWTH10 at checkout, and confirm the coupon code discount before payment.</p></div>'
+                     '<div class="customer-card" style="padding:14px;border:1px solid #d8e6d8;border-radius:12px;background:#fff"><h2 style="margin:0 0 6px;font-size:1.1rem">What you can see here</h2><p style="margin:0">The current product, discount code savings, verification date and original checkout screenshot in one place.</p></div>'
+                     '</div>')
+            r = self.record
+            payment_facts = []
+            if float(r.get('currency_fee_discount_cad') or 0) > 0:
+                payment_facts.append(f'<div><span>Payment adjustment</span><strong>CAD {escape(str(r["currency_fee_discount_cad"]))}</strong></div>')
+            elif float(r.get('bitcoin_adjustment_cad') or 0) > 0:
+                payment_facts.append(f'<div><span>Bitcoin adjustment</span><strong>CAD {escape(str(r["bitcoin_adjustment_cad"]))}</strong></div>')
+            else:
+                payment_facts.append('<div><span>Cart reading</span><strong>See the full record</strong></div>')
+            visual = ('<section class="growth10-blueprint" aria-labelledby="growth10-blueprint-title">'
+                      '<div class="growth10-blueprint-inner"><div class="growth10-blueprint-copy">'
+                      '<p class="growth10-blueprint-kicker">GROWTH10 checkout notebook</p>'
+                      '<h2 id="growth10-blueprint-title">How to use a promo code at checkout — and read the result clearly.</h2>'
+                      '<p class="growth10-blueprint-lede">Start with the product and item subtotal, then confirm the GROWTH10 coupon-code line. Any payment-method adjustment is shown separately so the cart arithmetic stays easy to follow.</p>'
+                      '<div class="growth10-blueprint-facts">'
+                      f'<div><span>Latest date</span><strong>{escape(self.date)}</strong></div>'
+                      f'<div><span>Product</span><strong>{escape(self.product)}</strong></div>'
+                      f'<div><span>Code discount</span><strong>CAD {escape(str(r["discount_cad"]))}</strong></div>'
+                      + ''.join(payment_facts) + '</div>'
+                      '<div class="growth10-blueprint-links"><a href="/guides/growth10-promo-code-shopping-checklist/">Read the checkout checklist →</a><a href="/growth10/">Open the dated record</a></div>'
+                      '</div><figure class="growth10-blueprint-art"><img src="/media/growth10-editorial-hero.png" alt="Abstract illustrated checkout ledger with a green coupon tag and receipt shapes" loading="lazy"/><figcaption>Editorial artwork: a visual guide to reading a checkout equation. It is not a merchant screenshot.</figcaption></figure></div></section>'
+                      '<section class="growth10-reading" aria-labelledby="growth10-reading-title"><p class="growth10-blueprint-kicker" id="growth10-reading-title">More from the checkout notebook</p><div class="growth10-reading-grid">'
+                      '<a class="growth10-reading-card" href="/guides/growth10-cart-arithmetic-evidence/"><span>01 · Cart arithmetic</span><strong>Which lines belong in a discount-code result?</strong><small>Separate product subtotal, code reduction, shipping and payment adjustments.</small><b>Read the guide →</b></a>'
+                      '<a class="growth10-reading-card" href="/guides/growth10-verification-timestamp-matters/"><span>02 · Dated records</span><strong>Why the verification date matters</strong><small>Use a dated result as a snapshot of the cart conditions that were visible then.</small><b>Read the guide →</b></a>'
+                      '<a class="growth10-reading-card" href="/guides/growth10-cart-observation-public-record/"><span>03 · Cart context</span><strong>Why quantity changes the math</strong><small>Product, pack size and quantity can change the subtotal before the code is applied.</small><b>Read the guide →</b></a>'
+                      '</div></section>')
+            self.blueprint_visual = visual
+            self.blueprint_cards = cards
+            result = re.sub(r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->', lambda _: cards, result)
+            result = re.sub(r'<section class="growth10-blueprint"[\s\S]*?</section>\s*<section class="growth10-reading"[\s\S]*?</section>', '', result)
+            # Preserve the first link position across metadata reprojection.
+            sheet = '<link rel="stylesheet" href="/media/growth10-blueprint.css">'
+            if sheet not in result:
+                result = result.replace('</head>', sheet + '</head>', 1)
+            elif result.count(sheet) > 1:
+                first, rest = result.split(sheet, 1)
+                result = first + sheet + rest.replace(sheet, '')
+            # Retain the insertion point on every projection and fold exact
+            # duplicate copies of the generated card group into one.
+            if cards in result:
+                prefix, tail = result.split(cards, 1)
+                result = (prefix + '<!-- GROWTH10_BLUEPRINT_START -->' + visual + cards
+                          + '<!-- GROWTH10_BLUEPRINT_END -->' + tail.replace(cards, ''))
         return result
 
     def hydration(self, source):
@@ -472,12 +541,13 @@ class Projection:
                 current.update(runId=int(suffix) if suffix.isdigit() else r['record_reference'], code=r['code'],
                                verifiedAt=r['observed_at'], publishedAt=r['published_at'], productName=self.product,
                                cartTotalMinor=minor('subtotal_cad'), discountMinor=minor('discount_cad'), finalTotalMinor=minor('total_cad'),
-                               publicSummary=self.status + '. Method: ' + self.method + '. ' + self.answer,
+                               publicSummary=self.answer,
                                screenshotUrl=self.evidence, shippingMinor=minor('shipping_cad'),
                                recordReference=r['record_reference'], recordUrl=r['record_url'],
                                status=self.status, verificationLabel=self.method, observationType=r.get('observation_type', 'cart'),
                                currencyFeeDiscountMinor=minor('currency_fee_discount_cad'), chargeUsdMinor=minor('charge_usd'),
                                bitcoinAdjustmentMinor=minor('bitcoin_adjustment_cad'),
+                               observedDisplayLabel=self.time, productUrl=r.get('product_url'), paymentAdjustmentLabel=r.get('payment_adjustment_label'), displayedUsd=r.get('displayed_usd'), displayedUsdIsCompletedCharge=False,
                                projectionVersion=1, currentRecordAnswer=self.answer,
                                currentRecordSummary=self.summary, seoDescription=self.seo_description)
                 current['pageMetadata'] = identity.metadata(source)
@@ -503,7 +573,7 @@ class Projection:
         return re.sub(r'(<script[^>]*>window\.__RQ_STATE__\s*=\s*)(.*?)(</script>)', hydrate, source, flags=re.S)
 
 
-def current_runtime_asset(public):
+def current_runtime_asset(public, record=None):
     """Cache-bust repaired current runtime; retain the original for archive URLs.
 
     Called only during publication projection. No manifest or historical HTML
@@ -523,6 +593,11 @@ def current_runtime_asset(public):
         content = runtime.repair(content)
     if 'function g10LatestQueryOptions()' not in content:
         return {}, {}
+    from public_status_policy import runtime
+    from direct_links import client_links
+    content = client_links(runtime(content), public)
+    content = content.replace('verifiedLabel:i?zG(i):null', 'verifiedLabel:n.data?.observedDisplayLabel??(i?zG(i):null)')
+    content = content.replace('timeZone:"America/Vancouver"', 'timeZone:"America/Toronto"')
     target = public / ('assets/index-current-' + hashlib.sha256(content.encode()).hexdigest()[:16] + '.js')
     mapping = {'/assets/index-DZ4iYGW2.js': '/' + str(target.relative_to(public)), '/assets/index-growth10-runtime.js': '/' + str(target.relative_to(public))}
     # Re-publication replaces only this projector-owned current asset reference.
@@ -576,16 +651,18 @@ def refresh_home_history(html, public, current_ref):
 
 def normalize_current_modules(html, relative):
     """Remove stale duplicate current sections on the two primary pages."""
-    if relative not in {'index.html', 'growth10/index.html'}:
+    if relative.startswith(('owner-records/', 'observations/', 'evidence/')) or (relative.startswith('verification-archive/') and relative != 'verification-archive/index.html'):
         return html
     pattern = re.compile(r'<section\b[^>]*>[\s\S]*?</section>', re.I)
     matches = []
     for match in pattern.finditer(html):
         opening = match[0].split('>', 1)[0] + '>'
-        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner|current-verification-summary-title)', opening, re.I) or 'id="current-record"' in opening:
             matches.append(match)
     if not matches:
-        raise ValueError('current_projection_missing:' + relative)
+        if relative in {'index.html', 'growth10/index.html'}:
+            raise ValueError('current_projection_missing:' + relative)
+        return html
     if len(matches) > 1:
         pieces, cursor = [], 0
         for match in matches[1:]:
@@ -597,12 +674,41 @@ def normalize_current_modules(html, relative):
     remaining = []
     for match in pattern.finditer(html):
         opening = match[0].split('>', 1)[0] + '>'
-        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner|current-verification-summary-title)', opening, re.I) or 'id="current-record"' in opening:
             remaining.append(match)
     if len(remaining) != 1 or html.count('id="current-record"') > 1:
         raise ValueError('current_projection_not_unique:' + relative)
     if re.search(r'10%\s*19%', html, re.I):
         raise ValueError('malformed_discount_wording:' + relative)
+    return html
+
+
+def trim_primary_customer_page(html, relative):
+    """Keep the primary pages focused on the current code result.
+
+    Historical records, evidence, guides, FAQs, and methodology remain on
+    their dedicated routes. The primary pages retain only the current record
+    and the short merchant-boundary disclosure.
+    """
+    if relative not in {'index.html', 'growth10/index.html'}:
+        return html
+    keep = ('current-record-refresh', 'current-record', 'verification-record-summary',
+            'current-verification-summary-title', 'growth10-publisher-identity')
+    tag = re.compile(r'<section\b[^>]*>|</section>', re.I)
+    ranges = []
+    stack = []
+    for match in tag.finditer(html):
+        token = match.group(0)
+        if token.lower().startswith('<section'):
+            stack.append((match.start(), match.end(), token))
+        elif stack:
+            start, _, opening = stack.pop()
+            block = html[start:match.end()]
+            preserve = any(marker in opening for marker in keep) or '<h1' in block.lower()
+            if not stack and not preserve:
+                ranges.append((start, match.end()))
+    for start, end in reversed(ranges):
+        html = html[:start] + html[end:]
     return html
 
 
@@ -630,13 +736,106 @@ def normalize_current_date_labels(html, relative, observed_label, observed_at=No
     return html
 
 
+def growth10_calendar_html(public):
+    feed = json.loads((public / 'verification-feed.json').read_text())
+    records = {}
+    date_pattern = re.compile(r'(?:verified|observed) ([A-Z][a-z]+ \d{1,2}, 2026)')
+    for item in feed.get('items', []):
+        title = item.get('title', '')
+        match = date_pattern.search(title)
+        if match:
+            observed = datetime.strptime(match.group(1), '%B %d, %Y').date()
+        else:
+            observed = datetime.fromisoformat(item['date_published'].replace('Z', '+00:00')).date()
+        if observed.year == 2026 and datetime(2026, 10, 1).date() <= observed <= datetime(2026, 12, 31).date():
+            records.setdefault(observed, item)
+
+    months = []
+    for month in (10, 11, 12):
+        first = datetime(2026, month, 1).date()
+        next_month = datetime(2027, 1, 1).date() if month == 12 else datetime(2026, month + 1, 1).date()
+        days = (next_month - first).days
+        cells = ['<div class="growth10-calendar-day growth10-calendar-empty"></div>'] * first.weekday()
+        for offset in range(days):
+            day = first + timedelta(days=offset)
+            item = records.get(day)
+            if item:
+                record_url = item.get('url', '').replace(DOMAIN, '') or '/verification-history/'
+                evidence = (item.get('attachments') or [{}])[0].get('url', '')
+                evidence = evidence.replace(DOMAIN, '')
+                product = re.search(r' on (.*?)(?:\.|:)', item.get('content_text', ''))
+                product_text = product.group(1) if product else 'Accepted GROWTH10 record'
+                evidence_link = ('<a href="' + escape(evidence, quote=True) + '">Screenshot</a>' if evidence else '')
+                cells.append('<article class="growth10-calendar-day growth10-calendar-accepted"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><strong>' + escape(product_text) + '</strong><span>Accepted record</span><p><a href="' + escape(record_url, quote=True) + '">View record</a> ' + evidence_link + '</p></article>')
+            else:
+                cells.append('<div class="growth10-calendar-day growth10-calendar-empty"><time datetime="' + day.isoformat() + '">' + str(day.day) + '</time><span>Website maintenance</span></div>')
+        while len(cells) % 7:
+            cells.append('<div class="growth10-calendar-day growth10-calendar-empty"></div>')
+        weeks = []
+        for i in range(0, len(cells), 7):
+            weeks.append('<div class="growth10-calendar-week">' + ''.join(cells[i:i + 7]) + '</div>')
+        months.append('<section class="growth10-calendar-month"><h3>' + first.strftime('%B 2026') + '</h3><div class="growth10-calendar-week growth10-calendar-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' + ''.join(weeks) + '</section>')
+    return '<section id="growth10-calendar" class="growth10-calendar" aria-labelledby="growth10-calendar-title"><div class="growth10-calendar-heading"><div><p class="growth10-blueprint-kicker">GROWTH10 dated log</p><h2 id="growth10-calendar-title">Verification calendar</h2><p>Each accepted date links to its record. Screenshot links appear only when an original evidence asset is retained.</p></div><div class="growth10-calendar-legend"><span><i class="growth10-calendar-dot growth10-calendar-dot-accepted"></i>Accepted record</span><span><i class="growth10-calendar-dot growth10-calendar-dot-empty"></i>Website maintenance</span></div></div><div class="growth10-calendar-months">' + ''.join(months) + '</div></section>'
+
+
+def refresh_current_copy_outputs(public, record, projection):
+    """Refresh mutable current copy; never write an accepted record JSON or image."""
+    if not record.get('copy_modified_at'):
+        return
+    reference = record['record_reference']
+    for relative in ('verification-feed.json', 'api/verification-feed.json'):
+        path = public / relative
+        if not path.exists():
+            continue
+        feed = json.loads(path.read_text())
+        for item in feed.get('items', []):
+            if item.get('id') != reference:
+                continue
+            item.update(title='GROWTH10: Verified at checkout — ' + projection.date,
+                        date_published=record['published_at'], date_modified=record['copy_modified_at'],
+                        _observed_at=record['observed_at'], _observed_on=record['verification_date'],
+                        _observed_timezone=record['public_date_convention'], content_text=projection.summary,
+                        paymentAdjustmentLabel=record['payment_adjustment_label'],
+                        productUrl=record['product_url'], displayedUsd=record['displayed_usd'],
+                        displayedUsdIsCompletedCharge=False)
+        path.write_text(json.dumps(feed, indent=2, ensure_ascii=False) + '\n')
+    xml = public / 'feed.xml'
+    if xml.exists():
+        value = xml.read_text()
+        def current_item(match):
+            block = match[0]
+            if '<guid>' + DOMAIN + record['record_url'] + '</guid>' not in block:
+                return block
+            published = datetime.fromisoformat(record['published_at'].replace('Z', '+00:00'))
+            block = re.sub(r'<title>.*?</title>', '<title>' + escape('GROWTH10: Verified at checkout — ' + projection.date) + '</title>', block)
+            block = re.sub(r'<pubDate>.*?</pubDate>', '<pubDate>' + published.strftime('%a, %d %b %Y %H:%M:%S GMT') + '</pubDate>', block)
+            return re.sub(r'<description>.*?</description>', '<description>' + escape(projection.summary) + '</description>', block)
+        xml.write_text(re.sub(r'<item>[\s\S]*?</item>', current_item, value))
+    page = public / record['record_url'].lstrip('/') / 'index.html'
+    canonical = DOMAIN + record['record_url']
+    title = 'GROWTH10 checkout record — ' + projection.date
+    schema = {'@context': 'https://schema.org', '@type': 'WebPage', 'url': canonical,
+              'name': title, 'description': projection.summary, 'datePublished': record['published_at'],
+              'dateModified': record['copy_modified_at'], 'temporalCoverage': record['verification_date']}
+    page.write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    '<title>' + escape(title) + '</title><meta name="description" content="' + escape(projection.summary, quote=True) + '">'
+                    '<meta property="og:url" content="' + canonical + '"><link rel="canonical" href="' + canonical + '">'
+                    '<script type="application/ld+json">' + encoded_json(schema) + '</script></head><body>'
+                    '<p><a href="/">Home</a></p><h1>GROWTH10 — Verified at checkout.</h1><p>' + escape(projection.summary) + '</p>'
+                    '<p><time datetime="' + record['observed_at'] + '">' + escape(projection.time) + '</time></p>'
+                    '<p><a href="' + record['product_url'] + '">View product</a> · <a href="' + record['evidence_url'] + '">Original checkout evidence</a></p>'
+                    '<img src="' + record['evidence_url'] + '" alt="GROWTH10 checkout evidence" style="max-width:100%;height:auto"></body></html>\n')
+
+
 def project(public):
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
     if state['latest'] != record['record_reference'] or record['code'] != 'GROWTH10':
         raise ValueError('accepted_current_record_identity_mismatch')
+    record = current_record_copy(record)
     projection = Projection(record)
-    asset_mapping, outputs = current_runtime_asset(public)
+    refresh_current_copy_outputs(public, record, projection)
+    asset_mapping, outputs = current_runtime_asset(public, record)
     live_routes = set()
     for path in sorted(public.rglob('*.html')):
         relative = path.relative_to(public)
@@ -665,6 +864,13 @@ def project(public):
         html = re.sub(r'((?:src|href)=")(/assets/index-(?:DZ4iYGW2|current-[a-f0-9]+)\.js)(")', runtime_reference, html)
         live_routes.add('/' if str(relative) == 'index.html' else '/' + str(relative.parent) + '/')
         html = normalize_current_modules(html, str(relative))
+        html = trim_primary_customer_page(html, str(relative))
+        if str(relative) == 'index.html' and hasattr(projection, 'blueprint_visual'):
+            marker = r'<!--\s*GROWTH10_BLUEPRINT_START\s*-->[\s\S]*?<!--\s*GROWTH10_BLUEPRINT_END\s*-->'
+            replacement = '<!-- GROWTH10_BLUEPRINT_START -->' + projection.blueprint_visual + projection.blueprint_cards + '<!-- GROWTH10_BLUEPRINT_END -->'
+            html = re.sub(marker, replacement, html, count=1)
+            html = re.sub(r'<!--\s*GROWTH10_CALENDAR_START\s*-->[\s\S]*?<!--\s*GROWTH10_CALENDAR_END\s*-->', '', html)
+            html = html.replace('</main>', '<!-- GROWTH10_CALENDAR_START -->' + growth10_calendar_html(public) + '<!-- GROWTH10_CALENDAR_END --></main>', 1)
         if html != original:
             outputs[path] = html
     sitemap_path = public / 'sitemap.xml'
@@ -682,18 +888,20 @@ def project(public):
     llms_path = public / 'llms.txt'
     if llms_path.exists():
         original = llms_path.read_text()
-        current = ('\n## Current accepted checkout observation\n' + projection.summary + '\n'
+        current = ('\n## Latest checkout status\n' + projection.summary + '\n'
                    'Record reference: ' + record['record_reference'] + '\n'
                    'Observed at: ' + record['observed_at'] + '\n'
                    'Published at: ' + record['published_at'] + '\n'
                    'Record: ' + urljoin(DOMAIN + '/', record['record_url']) + '\n'
                    'Evidence: ' + projection.evidence + '\n')
-        updated = re.sub(r'\n## Current accepted checkout observation\n[\s\S]*?(?=\n## |\Z)', '', original).rstrip() + '\n' + current
+        updated = re.sub(r'\n## (?:Current accepted checkout observation|Latest checkout status)\n[\s\S]*?(?=\n## |\Z)', '', original).rstrip() + '\n' + current
         if updated != original:
             outputs[llms_path] = updated
     for path, text in outputs.items():
         path.write_text(text)
         print(path.relative_to(public))
+    from public_status_policy import apply
+    print(json.dumps(apply(public)))
     print(json.dumps({'currentRecord': record['record_reference'], 'observationType': record.get('observation_type', 'cart'), 'pagesCovered': len(live_routes), 'filesUpdated': len(outputs)}))
 
 

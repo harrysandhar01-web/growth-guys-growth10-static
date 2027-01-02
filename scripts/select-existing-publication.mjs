@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertCurrentCopyMatchesAccepted } from './current-record-copy.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,13 @@ export function selectExistingPublication(root = 'public') {
     throw Error('no_matching_accepted_current_checkout');
   }
   const retained = read(`owner-records/${id}/record.json`);
-  if (JSON.stringify(retained) !== JSON.stringify(record)) throw Error('current_source_differs_from_retained_record');
+  // Copy corrections must never change observation identity or checkout amounts.
+  for (const key of ['observed_at', 'published_at', 'evidence_sha256', 'evidence_event_key',
+      'evidence_url', 'total_cad', 'discount_cad', 'subtotal_cad', 'shipping_cad', 'tax_cad',
+      'currency_fee_discount_cad', 'bitcoin_adjustment_cad', 'payment_method', 'payment_method_changed']) {
+    if (record[key] !== retained[key]) throw Error('accepted_archive_current_mismatch:' + key);
+  }
+  assertCurrentCopyMatchesAccepted(record, retained);
   if (!/^\/evidence\/[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(record.evidence_url)
     || !/^[a-f0-9]{64}$/.test(record.evidence_sha256)) throw Error('retained_evidence_identity_missing');
   const bytes = fs.readFileSync(path.join(root, record.evidence_url.slice(1)));

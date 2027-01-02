@@ -23,6 +23,29 @@ function hashes(root) {
   }
   visit(root); return result;
 }
+function preparedHashes(root, { startedAt, finishedAt }) {
+  const result = hashes(root);
+  const manifestFile = path.join(root, 'deployment-manifest.json');
+  const raw = fs.readFileSync(manifestFile, 'utf8'), manifest = JSON.parse(raw);
+  const built = manifest.generatedAt, instant = Date.parse(built);
+  assert.match(built, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}Z$/);
+  assert(instant >= startedAt && instant <= finishedAt, 'build time must belong to this preparation');
+  assert.equal(manifest.canonicalSnapshot.generatedAt, built);
+  let count = 0;
+  const normalized = raw.replace(/("generatedAt"\s*:\s*)"([^"]+)"/g, (_, key, value) => {
+    assert.equal(value, built); count++; return key + '"BUILD_TIME"';
+  });
+  assert.equal(count, 2, 'only the root and snapshot generation fields are variable');
+  result['deployment-manifest.json'] = sha256(normalized);
+  const feed = fs.readFileSync(path.join(root, 'feed.xml'), 'utf8');
+  const dates = [...feed.matchAll(/<lastBuildDate>([^<]+)<\/lastBuildDate>/g)];
+  assert.equal(dates.length, 1);
+  assert.equal(Date.parse(dates[0][1]), Math.floor(instant / 1000) * 1000);
+  // Preserve all historical RSS items and every other source byte. Neither
+  // accepted observation dates nor page-modification metadata are normalized.
+  result['feed.xml'] = sha256(feed.replace(dates[0][0], '<lastBuildDate>BUILD_TIME</lastBuildDate>'));
+  return result;
+}
 function fixture(fn) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'growth-font-fixture-'));
   try {
@@ -111,16 +134,45 @@ test('fresh Pages preparation reapplies font cleanup and preserves source, prepa
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'growth-font-preparation-'));
   try {
     const source = path.join(root, 'source'); fs.cpSync(publicRoot, source, { recursive: true });
-    const prepare = (src, out) => execFileSync(process.execPath, [path.join(repo, 'scripts/prepare-pages-tree.mjs'), src, out], { cwd: repo, stdio: 'pipe' });
-    prepare(source, path.join(root, 'control'));
+    const prepare = (src, out) => {
+      const startedAt = Date.now();
+      execFileSync(process.execPath, [path.join(repo, 'scripts/prepare-pages-tree.mjs'), src, out], { cwd: repo, stdio: 'pipe' });
+      return preparedHashes(out, { startedAt, finishedAt: Date.now() });
+    };
+    const control = prepare(source, path.join(root, 'control'));
     for (const relative of ROUTES) {
       const file = path.join(source, relative); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(`<link rel="stylesheet" href="${LOCAL}" />`, links));
     }
-    const before = hashes(source); prepare(source, path.join(root, 'prepared'));
-    assert.deepEqual(hashes(source), before); assert.deepEqual(hashes(path.join(root, 'prepared')), hashes(path.join(root, 'control')));
+    const before = hashes(source), prepared = prepare(source, path.join(root, 'prepared'));
+    assert.deepEqual(hashes(source), before); assert.deepEqual(prepared, control);
     assert.equal(selfHostCurrentFonts(path.join(root, 'prepared'), { checkOnly: true }).tagsRemoved, 0);
-    prepare(source, path.join(root, 'prepared-again'));
-    assert.deepEqual(hashes(path.join(root, 'prepared-again')), hashes(path.join(root, 'prepared')));
+    assert.deepEqual(prepare(source, path.join(root, 'prepared-again')), prepared);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('cross-build comparison permits only validated build times, never record dates, feed items or other manifest fields', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'growth-font-build-clock-'));
+  try {
+    const write = (built, observed = '1999-12-31', title = 'original') => {
+      fs.writeFileSync(path.join(root, 'deployment-manifest.json'), JSON.stringify({
+        generatedAt: built, canonicalSnapshot: { generatedAt: built }, observed_at: observed }));
+      fs.writeFileSync(path.join(root, 'feed.xml'), '<rss><channel><lastBuildDate>'
+        + new Date(built).toUTCString() + '</lastBuildDate><item><title>' + title
+        + '</title><pubDate>Fri, 31 Dec 1999 00:00:00 GMT</pubDate></item></channel></rss>');
+    };
+    const bounds = { startedAt: Date.parse('2000-01-01T00:00:00Z'), finishedAt: Date.parse('2000-01-01T00:00:02Z') };
+    write('2000-01-01T00:00:00.123456Z'); const before = preparedHashes(root, bounds);
+    write('2000-01-01T00:00:01.654321Z'); assert.deepEqual(preparedHashes(root, bounds), before);
+    write('2000-01-01T00:00:01.654321Z', '1999-12-30'); assert.notDeepEqual(preparedHashes(root, bounds), before);
+    write('2000-01-01T00:00:01.654321Z', '1999-12-31', 'changed'); assert.notDeepEqual(preparedHashes(root, bounds), before);
+    write('2000-01-01T00:00:03.000000Z'); assert.throws(() => preparedHashes(root, bounds), /build time/);
+    write('2000-01-01T00:00:01.654321Z');
+    const file = path.join(root, 'deployment-manifest.json'), manifest = JSON.parse(fs.readFileSync(file));
+    manifest.canonicalSnapshot.generatedAt = '2000-01-01T00:00:00.123456Z'; fs.writeFileSync(file, JSON.stringify(manifest));
+    assert.throws(() => preparedHashes(root, bounds));
+    write('2000-01-01T00:00:01.654321Z');
+    const feed = path.join(root, 'feed.xml'); fs.writeFileSync(feed, fs.readFileSync(feed, 'utf8').replace('00:00:01', '00:00:00'));
+    assert.throws(() => preparedHashes(root, bounds));
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

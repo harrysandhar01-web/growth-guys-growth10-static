@@ -136,6 +136,49 @@ def run_repair(root):
     return subprocess.run(['node', str(REPAIR), str(root)], text=True, capture_output=True, cwd=SITE)
 
 
+def assert_orphan_coverage(case, root, data, expected_current_orphans):
+    """Bound exceptions by retained record identity, not a dated page total.
+
+    Archive hubs and arbitrary pages under historical prefixes are not exempt.
+    Dated observation stubs must explicitly be noindex; record detail pages
+    must have their own matching GROWTH10 record.json. Current record routes
+    remain required even when their URL is in an archive namespace.
+    """
+    retained = set()
+    for route, node in data['nodes'].items():
+        if re.fullmatch(r'/observations/\d{4}-\d{2}-\d{2}/', route):
+            if not node['indexable']:
+                retained.add(route)
+        elif re.fullmatch(r'/(?:owner-records|verification-archive)/[^/]+/', route):
+            record_file = root / route.strip('/') / 'record.json'
+            if not record_file.is_file():
+                continue
+            record = json.loads(record_file.read_text())
+            reference = route.strip('/').split('/')[-1]
+            if (record.get('code') == 'GROWTH10'
+                    and record.get('record_reference') == reference
+                    and record.get('record_url', route) == route):
+                retained.add(route)
+    current_routes = set()
+    for relative in ('checkout-status.json', 'api/current-record.json', 'owner-records/current.json'):
+        file = root / relative
+        if file.is_file():
+            route = json.loads(file.read_text()).get('record_url')
+            if route:
+                current_routes.add(route)
+    case.assertTrue(current_routes, 'current record route must be represented')
+    case.assertFalse(current_routes - data['nodes'].keys(), 'current record page missing')
+    retained -= current_routes
+    unreachable = set(data['indexable_current_orphans'] + data['historical_orphans']
+                      + data['other_nonindexable_orphans'])
+    case.assertEqual(data['unreachable_count'], len(unreachable))
+    case.assertFalse(current_routes & unreachable, 'current record must remain reachable')
+    case.assertEqual(unreachable - retained, set(expected_current_orphans),
+                     'unexpected orphan outside retained record/noindex observation classes')
+    case.assertLessEqual(data['unreachable_count'], len(retained) + len(expected_current_orphans))
+    return sorted(retained)
+
+
 class HubLinkRegression(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -193,7 +236,7 @@ class HubLinkRegression(unittest.TestCase):
         protected = {r: h for r, h in self.source_before.items() if r != HUB}
         self.assertEqual(protected, {r: h for r, h in self.source_after.items() if r != HUB})
 
-    def test_04_prepared_graph_four_current_orphans_to_zero(self):
+    def test_04_prepared_graph_four_direct_links_and_zero_current_orphans(self):
         baseline = Path(self.temp.name) / 'prepared'
         prepared = subprocess.run(['node', str(SITE / 'scripts/prepare-pages-tree.mjs'),
                                    str(SITE / 'public'), str(baseline)],
@@ -207,19 +250,27 @@ class HubLinkRegression(unittest.TestCase):
         self.assertEqual(repaired.returncode, 0, repaired.stderr)
         after_hashes = hashes(baseline)
         after = graph(baseline)
-        # New dated records grow the site. Measure the change in reachability
-        # while retaining the original baseline as a floor for coverage.
+        # Retained records may grow or rotate out of current HTML navigation.
+        # Bound only verified archive classes; every public guide and the
+        # actual current record must still have a root-reachable anchor path.
         self.assertGreaterEqual(before['canonical_page_count'], 220)
-        self.assertLessEqual(before['unreachable_count'], 36)
-        self.assertEqual(set(before['indexable_current_orphans']), set(TARGETS))
+        # Some guides also have independent inbound links. Count only the
+        # routes that actually require the hub to become reachable.
+        missing = {r for r in TARGETS if not before['target_paths_from_root'][r]}
+        retained_before = assert_orphan_coverage(self, baseline, before, missing)
+        retained_after = assert_orphan_coverage(self, baseline, after, ())
+        self.assertEqual(retained_before, retained_after)
+        self.assertEqual(set(before['indexable_current_orphans']), missing)
         self.assertEqual(set(after['nodes']), set(before['nodes']))
-        self.assertEqual(after['reachable_count'], before['reachable_count'] + len(TARGETS))
-        self.assertEqual(after['unreachable_count'], before['unreachable_count'] - len(TARGETS))
+        self.assertEqual(after['reachable_count'], before['reachable_count'] + len(missing))
+        self.assertEqual(after['unreachable_count'], before['unreachable_count'] - len(missing))
         self.assertEqual(after['other_nonindexable_orphans'], before['other_nonindexable_orphans'])
         self.assertEqual(after['indexable_current_orphan_count'], 0)
         self.assertEqual(before['historical_orphans'], after['historical_orphans'])
         for target in TARGETS:
-            self.assertEqual(after['target_paths_from_root'][target], ['/', '/guides/', target])
+            self.assertIn(target, after['edges']['/guides/'])
+            self.assertIn('/guides/', after['edges']['/'])
+            self.assertLessEqual(len(after['target_paths_from_root'][target]), 3)
         removed_edges = {r: sorted(set(before['edges'][r]) - set(after['edges'][r])) for r in before['edges']}
         self.assertFalse(any(removed_edges.values()))
         self.assertEqual(set(before_hashes), set(after_hashes))
@@ -239,6 +290,7 @@ class HubLinkRegression(unittest.TestCase):
             'prepared': {'file_count': len(before_hashes), 'changed_files': [HUB], 'added_files': [], 'removed_files': [],
                          'canonical_edges_removed': 0, 'before_hashes': before_hashes, 'after_hashes': after_hashes},
             'historical_orphans_unchanged': before['historical_orphans'],
+            'permitted_retained_archive_routes': retained_after,
             'graph_files': ['prepared-before.json', 'prepared-after.json'],
         }
         (ARTIFACTS / 'receipt.json').write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + '\n')
@@ -294,6 +346,58 @@ class HubLinkRegression(unittest.TestCase):
             self.assertEqual(before, hashes(self.root))
         finally:
             file.write_bytes(original)
+
+
+    def test_09_archive_growth_is_bounded_by_identity_not_current_date(self):
+        for day in ('20000101', '20000202'):
+            with self.subTest(day=day), TemporaryDirectory(dir=self.temp.name) as directory:
+                root = Path(directory)
+                current = '/owner-records/growth10-checkout-date-' + day + '/'
+
+                def page(route, links=(), robots='index, follow', record=False):
+                    file = root / ('index.html' if route == '/' else route.strip('/') + '/index.html')
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_text('<link rel="canonical" href="' + ORIGIN + route + '">'
+                                    + '<meta name="robots" content="' + robots + '">'
+                                    + ''.join('<a href="' + link + '">read</a>' for link in links))
+                    if record:
+                        (file.parent / 'record.json').write_text(json.dumps({
+                            'code': 'GROWTH10', 'record_reference': route.strip('/').split('/')[-1],
+                            'record_url': route}))
+
+                page('/', [current, '/guides/'])
+                page('/guides/')
+                page(current, record=True)
+                (root / 'checkout-status.json').write_text(json.dumps({'record_url': current}))
+                for number in range(40):
+                    page('/owner-records/retained-' + str(number) + '/', record=True)
+                page('/observations/2000-01-01/', robots='noindex,follow')
+                self.assertEqual(len(assert_orphan_coverage(self, root, graph(root), ())), 41)
+                # Public guides, archive hubs and unbacked record-shaped URLs
+                # cannot hide in either an archive prefix or a noindex bucket.
+                for route, robots in [('/guides/new-public-guide/', 'index,follow'),
+                                      ('/guides/new-noindex-guide/', 'noindex,follow'),
+                                      ('/verification-archive/', 'index,follow'),
+                                      ('/owner-records/unbacked/', 'index,follow'),
+                                      ('/observations/2000-02-02/', 'index,follow')]:
+                    with self.subTest(route=route):
+                        page(route, robots=robots)
+                        with self.assertRaises(AssertionError):
+                            assert_orphan_coverage(self, root, graph(root), ())
+                        shutil.rmtree(root / route.strip('/'))
+                record = root / 'owner-records/retained-0/record.json'
+                original = record.read_bytes()
+                for field, value in [('code', 'WRONG'), ('record_reference', 'wrong'),
+                                     ('record_url', '/wrong/')]:
+                    data = json.loads(original)
+                    data[field] = value
+                    record.write_text(json.dumps(data))
+                    with self.subTest(field=field), self.assertRaises(AssertionError):
+                        assert_orphan_coverage(self, root, graph(root), ())
+                record.write_bytes(original)
+                page('/', ['/guides/'])
+                with self.assertRaisesRegex(AssertionError, 'current record must remain reachable'):
+                    assert_orphan_coverage(self, root, graph(root), ())
 
 
 if __name__ == '__main__':

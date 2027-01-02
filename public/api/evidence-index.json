@@ -2,12 +2,225 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-checkout-20261216052300-49726806857",
-  "current_observed_at": "2026-12-16T05:23:00.000Z",
+  "current_record_reference": "growth10-owner-20270102092314-53278405877",
+  "current_observed_at": "2027-01-02T09:23:14.104Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 47,
+  "evidence_count": 66,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c",
+      "bytes": 34706,
+      "record_references": [
+        "growth10-owner-20270102092314-53278405877"
+      ],
+      "declared_hashes": [
+        "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
+      "bytes": 35750,
+      "record_references": [
+        "growth10-owner-20270101120555-53145809776"
+      ],
+      "declared_hashes": [
+        "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230102554-52733623027/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "092be442fbbb33b1845bb45f09c33dfae6fa23f7f42c61e16a6d553bc0776170",
+      "bytes": 41010,
+      "record_references": [
+        "growth10-checkout-20261230102554-52733623027"
+      ],
+      "declared_hashes": [
+        "092be442fbbb33b1845bb45f09c33dfae6fa23f7f42c61e16a6d553bc0776170"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "c974afc2f57a24db3ea29488674ca3615b3a38f222ed54f6f7e23780f899aa66",
+      "bytes": 44462,
+      "record_references": [
+        "growth10-checkout-20261230042911-52679596440"
+      ],
+      "declared_hashes": [
+        "c974afc2f57a24db3ea29488674ca3615b3a38f222ed54f6f7e23780f899aa66"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "733325e2bad09c411fa06e1b692915accdc3dd5f905dc351328561c4fed7caf1",
+      "bytes": 44162,
+      "record_references": [
+        "growth10-checkout-20261229070549-52470249240"
+      ],
+      "declared_hashes": [
+        "733325e2bad09c411fa06e1b692915accdc3dd5f905dc351328561c4fed7caf1"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/cart-totals.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "24c3486a33a7c7a416974f45e0fb07797e8118d4ba381f0fa4713ecfb53a6d6d",
+      "bytes": 38248,
+      "record_references": [
+        "growth10-checkout-20261227053218-52069618961"
+      ],
+      "declared_hashes": [
+        "24c3486a33a7c7a416974f45e0fb07797e8118d4ba381f0fa4713ecfb53a6d6d"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-27-growth10-retatrutide-interac-1798349538425/checkout-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "e8a164cf9a298ea22b81ef4ee4753d1639b266356a33068f40f3bfff78e54277",
+      "bytes": 879,
+      "record_references": [
+        "growth10-checkout-20261227053218-52069618961"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261226044334-51898700668/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "7b527d30900d0e0e5f3330359ef77f24aee820b5595ab23b1ec3ee9b61edcf07",
+      "bytes": 35050,
+      "record_references": [
+        "growth10-checkout-20261226044334-51898700668"
+      ],
+      "declared_hashes": [
+        "7b527d30900d0e0e5f3330359ef77f24aee820b5595ab23b1ec3ee9b61edcf07"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/cart-totals.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "b9b6de76750d9462765fada543d3fd7f5c2b32d3a4cf9cd6a055091fd0274ebb",
+      "bytes": 41074,
+      "record_references": [
+        "growth10-checkout-20261225050740-51729922551"
+      ],
+      "declared_hashes": [
+        "b9b6de76750d9462765fada543d3fd7f5c2b32d3a4cf9cd6a055091fd0274ebb"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-25-bpc157/checkout-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "53fa2d4aa7d699d939d87b1d3163723281dba035aaa86d53b28f9d0f9f9667db",
+      "bytes": 874,
+      "record_references": [
+        "growth10-checkout-20261225050740-51729922551"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/original-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "39c7527f71df00742dcec4dad2293800fc155fe38d3df6751e9862037b8971c2",
+      "bytes": 41030,
+      "record_references": [
+        "growth10-owner-20261224054715-51521746069"
+      ],
+      "declared_hashes": [
+        "39c7527f71df00742dcec4dad2293800fc155fe38d3df6751e9862037b8971c2"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-2026-12-24-ghkcu/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "04964b5a6bc96859f81857e2a6a796dbe5cf3ac999b11aa09e7afeb2b8cb2e3f",
+      "bytes": 754,
+      "record_references": [
+        "growth10-owner-20261224054715-51521746069"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/checkout-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "4ffd07f27cf85a579025ccbaf3c5d03913d80fea8b88cc1291d28fb16b5e762d",
+      "bytes": 40880,
+      "record_references": [
+        "growth10-checkout-20261223152819-51370083880"
+      ],
+      "declared_hashes": [
+        "4ffd07f27cf85a579025ccbaf3c5d03913d80fea8b88cc1291d28fb16b5e762d"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-23-growth10-tb500-laptop-1798039699940/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "079b1926c3c047b9861b5a589d576a26cf70bc2b79c1342f0ad14e37c857c98c",
+      "bytes": 932,
+      "record_references": [
+        "growth10-checkout-20261223152819-51370083880"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261222053010-50981787971/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "e595e57f9e81c0b394d596073daad82103669b58823d75018dd06cb043a7ef4d",
+      "bytes": 35624,
+      "record_references": [
+        "growth10-checkout-20261222053010-50981787971"
+      ],
+      "declared_hashes": [
+        "e595e57f9e81c0b394d596073daad82103669b58823d75018dd06cb043a7ef4d"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261219040401-50445435719/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "e2ed8cce6e75055c63ec5236642adea1df980fc13fc48f7606db1159731484ff",
+      "bytes": 44528,
+      "record_references": [
+        "growth10-checkout-20261219040401-50445435719"
+      ],
+      "declared_hashes": [
+        "e2ed8cce6e75055c63ec5236642adea1df980fc13fc48f7606db1159731484ff"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-17-growth10-tirzepatide/growth10-cart-original.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "678a0054cbfa07f3f9d3941035fe0b089a0e8b7f81d9f780277d684f9c7cf079",
+      "bytes": 300755,
+      "record_references": [
+        "growth10-cart-678a0054cbfa07f3f9d39410"
+      ],
+      "declared_hashes": [
+        "678a0054cbfa07f3f9d3941035fe0b089a0e8b7f81d9f780277d684f9c7cf079"
+      ],
+      "declared_hash_match": true
+    },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261216052300-49726806857/checkout.jpg",
       "availability": "file_present_in_snapshot",
@@ -31,19 +244,6 @@
       ],
       "declared_hashes": [],
       "declared_hash_match": null
-    },
-    {
-      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg",
-      "availability": "file_present_in_snapshot",
-      "sha256": "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287",
-      "bytes": 332289,
-      "record_references": [
-        "growth10-cart-4509499a3773f54a4408394b"
-      ],
-      "declared_hashes": [
-        "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287"
-      ],
-      "declared_hash_match": true
     },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-12-growth10-retatrutide-checkout/growth10-final-checkout-original.jpg",
@@ -158,19 +358,6 @@
       ],
       "declared_hashes": [],
       "declared_hash_match": null
-    },
-    {
-      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg",
-      "availability": "file_present_in_snapshot",
-      "sha256": "4086648c4645ec9b223e84ef0df2d352d010d0ff5de4924ff83cfc468a4ea17b",
-      "bytes": 313231,
-      "record_references": [
-        "growth10-cart-4086648c4645ec9b223e84ef"
-      ],
-      "declared_hashes": [
-        "4086648c4645ec9b223e84ef0df2d352d010d0ff5de4924ff83cfc468a4ea17b"
-      ],
-      "declared_hash_match": true
     },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-01-growth10-retatrutide-coupon-repair/original-checkout.webp",
@@ -563,6 +750,58 @@
       ],
       "declared_hashes": [],
       "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/manual-cart-20261220-growth10/original.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "3dce498c9096f1e132b86d9452e675a058c7ea73bf699830f9f26aa7ae662780",
+      "bytes": 338843,
+      "record_references": [
+        "growth10-cart-3dce498c9096f1e132b86d94"
+      ],
+      "declared_hashes": [
+        "3dce498c9096f1e132b86d9452e675a058c7ea73bf699830f9f26aa7ae662780"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-02-growth10-hcg-0407/growth10-summary.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "4086648c4645ec9b223e84ef0df2d352d010d0ff5de4924ff83cfc468a4ea17b",
+      "bytes": 313231,
+      "record_references": [
+        "growth10-cart-4086648c4645ec9b223e84ef"
+      ],
+      "declared_hashes": [
+        "4086648c4645ec9b223e84ef0df2d352d010d0ff5de4924ff83cfc468a4ea17b"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2026-12-13-growth10-tirzepatide-cart/growth10-cart.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287",
+      "bytes": 332289,
+      "record_references": [
+        "growth10-cart-4509499a3773f54a4408394b"
+      ],
+      "declared_hashes": [
+        "4509499a3773f54a4408394b5b2fabb7f29b3b356405317b689136780784a287"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/manual-cart-20261218-growth10/original.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "bf475901928cba74a7f8b227b650d1f001e91d4e9e28e3a47a0e8f6de9f40b14",
+      "bytes": 301059,
+      "record_references": [
+        "growth10-cart-bf475901928cba74a7f8b227"
+      ],
+      "declared_hashes": [
+        "bf475901928cba74a7f8b227b650d1f001e91d4e9e28e3a47a0e8f6de9f40b14"
+      ],
+      "declared_hash_match": true
     }
   ]
 }

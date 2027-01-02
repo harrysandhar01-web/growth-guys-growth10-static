@@ -86,6 +86,7 @@ jobs:
         with:
           node-version: '22'
       - name: Stage owner content without verification approval
+        id: owner
         env:
           SITE_PROFILE: growth10
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
@@ -104,8 +105,7 @@ jobs:
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5
-      - name: Generate optional derived public indexes
-        continue-on-error: true
+      - name: Generate required derived public indexes
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
         run: node scripts/prepare-pages-tree.mjs public .pages-deploy
@@ -114,8 +114,7 @@ jobs:
           path: ./.pages-deploy
       - uses: actions/deploy-pages@v4
         id: deploy
-      - name: Confirm optional public index availability
-        continue-on-error: true
+      - name: Confirm required public index availability
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm owner update and image live
         env:
@@ -148,10 +147,17 @@ jobs:
           NODE
 
       - name: Confirm all declared slash variants and current API aliases after manual update
+        id: live
         env:
           SITE_CODE: GROWTH10
           SITE_ORIGIN: https://growthguysgrowth10.ca
         run: node scripts/confirm-live-publication.mjs
+
+      - name: Require independently verified publication stages and current-run receipt
+        if: ${{ !cancelled() }}
+        env:
+          PUBLICATION_STAGE_OUTCOMES: '{"acceptance":"${{ steps.owner.outcome }}","projection":"${{ steps.owner.outcome }}","deployment":"${{ steps.deploy.outcome }}","live_readback":"${{ steps.live.outcome }}"}'
+        run: node scripts/check-publication-health.mjs
 
       - name: Record publication execution outcome without claiming acceptance
         if: always()
