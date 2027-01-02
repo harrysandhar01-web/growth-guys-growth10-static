@@ -1,11 +1,19 @@
 name: Owner checkout publication — GROWTH10
 on:
+  workflow_call:
+    inputs:
+      evidence_package:
+        type: string
+        required: true
+      expected_date:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       evidence_package:
         type: string
         required: true
-        description: By submitting one image I confirm successful GROWTH10 checkout on the stated date. Use operations/manual-checkout/YYYY-MM-DD/checkout.webp, current public evidence, or legacy JSON
+        description: Reviewed checkout image with adjacent observation.json, retained package JSON, or current public image for replay
       owner_reason:
         type: string
         required: false
@@ -304,17 +312,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           OWNER_SCREENSHOT_REVIEW: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor }}
+          EXPECTED_DATE: ${{ inputs.expected_date }}
           SCREENSHOT: ${{ inputs.evidence_package }}
         run: |
           export RECEIVED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
           echo "RECEIVED_AT=$RECEIVED_AT" >> "$GITHUB_ENV"
           node scripts/validate-manual-screenshot.mjs
-      - name: Project new verification through the owner date publisher
+      - name: Publish reviewed checkout using the validated observation and original image
         if: steps.accept.outputs.replay == 'false'
-        run: |
-          node scripts/record-date-intake.mjs
-          node scripts/publish-owner-attested-checkout.mjs
-          CHECKOUT_PUBLICATION_TIME="$(node -p 'JSON.parse(require("fs").readFileSync("private-date-intake.json")).processedAt')" python3 -B -c 'import sys; sys.path.insert(0,"scripts"); from public_status_policy import apply; from project_checkout_status import project; apply("public"); project("public")'
+        env:
+          SITE_PROFILE: growth10
+          OWNER_REASON: Authenticated owner screenshot review
+          OWNER_CONFIRMED: ${{ github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor }}
+        run: node scripts/owner-checkout-publish.mjs
       - name: Build and validate public projections
         run: |
           node scripts/build-public-record-indexes.mjs
@@ -325,7 +335,8 @@ jobs:
             node scripts/validate-current-record-projection.mjs .pages-deploy
             git diff --exit-code -- public/api/current-record.json public/owner-records
           else
-            node scripts/verify-owner-attested-publication.mjs .pages-deploy
+            node scripts/validate-current-record-projection.mjs .pages-deploy
+            node scripts/validate-customer-facing-site.mjs .pages-deploy
           fi
       - name: Preserve validated source and refuse stale snapshots
         run: |
@@ -355,7 +366,7 @@ jobs:
             curl -fsSL "$SITE_ORIGIN$url?check=$GITHUB_RUN_ID" -o /tmp/live-image
             echo "$(node -p 'require("./manual-acceptance.json").sha')  /tmp/live-image" | sha256sum -c -
           else
-            node scripts/verify-owner-attested-publication.mjs .pages-deploy --live
+            node scripts/confirm-live-publication.mjs
           fi
       - name: Submit changed URLs
         if: steps.accept.outputs.replay == 'false'
@@ -363,7 +374,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           export GITHUB_SHA="$(git rev-parse HEAD)"
-          node scripts/prepare-owner-confirmed-indexnow.mjs
           node scripts/submit-indexnow.mjs
       - uses: actions/upload-artifact@v4
         if: always()

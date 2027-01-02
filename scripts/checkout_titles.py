@@ -1,4 +1,4 @@
-"""Disambiguate collisions only, using the retained checkout time in Vancouver."""
+"""Disambiguate collisions only, using the retained checkout time in Toronto."""
 from collections import defaultdict
 from datetime import datetime
 import json
@@ -24,7 +24,7 @@ def distinguish(root):
             stamp = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
             if stamp.tzinfo is None:
                 raise ValueError('Checkout time lacks offset')
-            local = stamp.astimezone(ZoneInfo('America/Vancouver'))
+            local = stamp.astimezone(ZoneInfo('America/Toronto'))
             time = local.strftime('%H:%M:%S %Z')
             html = file.read_bytes()
             file.write_bytes(html.replace(f'<title>{title}</title>'.encode(),

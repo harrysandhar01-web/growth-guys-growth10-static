@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { assertCurrentCopyMatchesAccepted } from "./current-record-copy.mjs";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
@@ -17,7 +18,7 @@ if (hasLatestStatus && (latestStatus.code !== 'GROWTH10' || latestStatus.status 
 // Public output must not depend on shipping the private publication state.
 // Bind the sanitized current record to its independently retained accepted archive.
 const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,commercialFile),"utf8"));
-const dateOnlyCurrent = hasLatestStatus && !latestStatus.observed_at && publicCurrent.observed_at?.slice(0,10) <= latestStatus.verification_date;
+const dateOnlyCurrent = hasLatestStatus && !latestStatus.observed_at && (publicCurrent.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(publicCurrent.observed_at))) <= latestStatus.verification_date;
 if (dateOnlyCurrent) console.log(JSON.stringify(validateDateOnlyTree(ownerDir)));
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
@@ -27,7 +28,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
   const alias=dateOnlyCurrent ? record : j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
   if (!archived) throw Error("accepted_archive_record_missing");
-  for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
+  assertCurrentCopyMatchesAccepted(record, archived);
   const state=existsSync(joinFile(ownerDir,"owner-publication-state.json")) ? j("owner-publication-state.json") : {
     profile: {VIP10:"vip10",GROWTH10:"growth10"}[archived.code], latest: archived.record_reference, observedAt: archived.observed_at
   };
@@ -37,7 +38,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedAr
   const has=state.profile==="vip10" ? feed.records.some(x=>x.recordReference===state.latest) : feed.items.some(x=>x.id===state.latest);
   if (!has) throw Error("owner_record_absent_from_public_feed");
   const displayDate=formatCurrentRecordDate(record);
-  // The event key remains UTC-based. New records explicitly declare Vancouver;
+  // The event key remains UTC-based. Public dates use Toronto time.
   // historical records keep their original date projection and exact timestamp.
   const publicationDate=displayDate;
   for (const file of ["index.html",cfg.route+"/index.html","verification-archive/index.html", "guides/growth-guys-growth10-promo-code-savings/index.html"]) {

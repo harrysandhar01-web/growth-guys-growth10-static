@@ -95,6 +95,8 @@ jobs:
           node --check scripts/validate-growth10-evidence.mjs
           node scripts/test-growth10-evidence.mjs
       - name: Test retained checkout preview and strict idempotent evidence binding
+        run: node --test scripts/test-toronto-checkout.mjs
+      - name: Exercise manual publication
         run: node scripts/test-manual-checkout-publication.mjs
       - name: Test missing required projections fail without discarding historical evidence
         run: node scripts/test-manual-publication-repair.mjs

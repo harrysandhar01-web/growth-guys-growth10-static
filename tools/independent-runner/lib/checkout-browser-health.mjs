@@ -3,10 +3,41 @@ export class RunnerFailure extends Error {
     super(code); this.code = code; this.failureStage = stage; this.retryable = retryable;
   }
 }
+export function merchantBlocked(status, text) {
+  return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));
+}
+// Inspect each status separately. An outer timeout or a generic status
+// must never hide a denial from a nested or concurrent browser operation.
+export function merchantAccessDenied(value) {
+  const pending = [value], seen = new Set();
+  while (pending.length) {
+    const error = pending.pop();
+    if (error == null || seen.has(error)) continue;
+    seen.add(error);
+    const text = [error.message, error.reason, error.code, error.status, typeof error === 'string' ? error : ''].join(' ');
+    if (error.accessDenied === true || merchantBlocked(0, text) ||
+        [error.status, error.statusCode, error.response?.status].some(status => merchantBlocked(Number(status), '')) ||
+        /security_or_access_challenge|http(?:401|403|429)(?!\d)|(?:http(?:\/\d(?:\.\d)?)?|status(?: code)?)[\s:_=-]+(?:401|403|429)(?!\d)|access[_-]denied|forbidden|too many requests|unauthorized/i.test(text)) return true;
+    if (error.cause != null) pending.push(error.cause);
+    if (Array.isArray(error.errors)) for (const nested of error.errors) pending.push(nested);
+  }
+  return false;
+}
 export function classifyBrowserFailure(error, stage = 'browser_operation', event = null) {
+  // A denial can arrive alongside a timeout or disconnection.
+  if (merchantAccessDenied(error)) {
+    return new RunnerFailure('merchant_security_or_access_challenge', stage, false);
+  }
   if (error instanceof RunnerFailure) return error;
   const text = String(error?.message || error);
   const failure = (code, retryable) => new RunnerFailure(code, stage, retryable);
+  // Repeating a capture cannot recover local capacity or write access.
+  // Playwright may embed the filesystem code and private path in its message.
+  if (stage === 'original_screenshot_capture') {
+    const detail = [error?.code, error?.cause?.code, text].join(' ');
+    if (/\b(?:ENOSPC|EDQUOT)\b/.test(detail)) return failure('evidence_storage_full', false);
+    if (/\b(?:EROFS|EACCES|EPERM)\b/.test(detail)) return failure('evidence_storage_unwritable', false);
+  }
   if (event === 'crash' || /page crashed|browser.*crash/i.test(text)) return failure('browser_process_crash', true);
   if (event === 'disconnected' || /browser.*disconnected/i.test(text)) return failure('browser_disconnected', true);
   if (event === 'context_closed') return failure('browser_context_closed', true);

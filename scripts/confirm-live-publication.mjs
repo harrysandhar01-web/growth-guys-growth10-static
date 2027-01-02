@@ -290,7 +290,8 @@ function runSemanticChecks(bodies, recordDir, expected, origin, failures) {
     if (!projection) continue;
     for (const field of privateFields) check(!Object.hasOwn(projection, field), route, `private projection field exposed: ${field}`);
     for (const field of ['code', 'record_reference', 'observed_at', 'observed_timezone', 'verification_date', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'shipping_cad', 'bitcoin_adjustment_cad', 'currency_fee_discount_cad', 'payment_method', 'total_cad', 'evidence_url']) {
-      check(projection[field] === expected[field], route, `record field mismatch: ${field}`);
+      const retainedExpected = route.endsWith('/record.json') ? JSON.parse(fs.readFileSync(path.join(publicRoot, recordDir, 'record.json'))) : expected;
+      check(projection[field] === retainedExpected[field], route, `record field mismatch: ${field}`);
     }
   }
   const home = html('/');

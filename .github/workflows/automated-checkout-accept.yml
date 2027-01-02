@@ -1,9 +1,9 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # One durable 21:01 Vancouver coordinator tick. The timing helper retains
-    # seasonal candidate recognition for historical receipts and rejects duplicates.
+    # 21:01 Vancouver preflight. Only Toronto 00:01 admits checkout.
     - cron: '1 4 * * *'
+    - cron: '1 5 * * *'
   workflow_dispatch:
     inputs:
       mode:
