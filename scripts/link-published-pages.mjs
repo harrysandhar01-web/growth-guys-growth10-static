@@ -25,7 +25,12 @@ export function linkPublishedPages(root) {
   if (routes.has(updates) && exists(updates)) {
     const link = (html, route, label) => html.includes('href="' + route + '"') ? html :
       html.replace(/<\/body>/i, () => '<p><a href="' + route + '">' + label + '</a></p></body>');
-    edit('/about/', html => link(html, updates, 'Owner update archive'));
+    // Leave enough scroll space for the final link above the fixed mobile CTA.
+    edit('/about/', html => link(html, updates, 'Owner update archive').replace(
+      '<p><a href="/owner-updates/">Owner update archive</a></p>',
+      '<style>@media(max-width: 1023px){#owner-archive-link{padding-bottom:calc(8rem + env(safe-area-inset-bottom, 0px))}}</style>' +
+      '<p id="owner-archive-link" style="text-align:center"><a style="display:inline-flex;align-items:center;min-height:44px;text-decoration:underline" href="/owner-updates/">Owner update archive</a></p>'
+    ));
     edit(updates, html => {
       for (const route of routes) {
         if (/^\/owner-updates\/owner-\d+\/$/.test(route) && exists(route))
