@@ -43,3 +43,17 @@ for (const field of ['payment_adjustment_cad','payment_method','observed_at','pu
     write('api/verification-history.json',{records:[{...row,[field]:'wrong'}]});
     assert.throws(()=>projectExistingDetail(root),assert.AssertionError);
   });
+
+import {projectRetainedDetails} from './project-existing-detail.mjs';
+test('repairing historical detail leaves a newer current pointer and bytes intact',t=>{
+  const {root,folder,read,row,write}=fixture(t);
+  const pointer='api/current-record.json';
+  write(pointer,{record_reference:'growth10-owner-20270102092314-53278405877'});
+  const before=read(pointer);
+  write('api/verification-history.json',{records:[{...row,current:false}]});
+  projectRetainedDetails(root);
+  projectRetainedDetails(root);
+  assert.equal(read(pointer),before);
+  assert.equal(read(folder+'index.html').split('id="checkout-observation"').length,2);
+  assert.equal(JSON.parse(read(folder+'record.json')).payment_adjustment_label,row.payment_adjustment_label);
+});
