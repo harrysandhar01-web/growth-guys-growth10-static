@@ -1,4 +1,4 @@
-import { currentMirror, retainedPackage } from './retained-checkout-assets.mjs';
+import { readValidatedCandidate, currentMirror, retainedPackage } from './retained-checkout-assets.mjs';
 import fs from "node:fs";
 import path from "node:path";
 import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
@@ -29,9 +29,9 @@ const packageInput = (process.env.EVIDENCE_PACKAGE || "").trim();
 const publicCandidatePackage = /^public\/evidence\/[A-Za-z0-9_.-]+\/checkout-package\.json$/.test(packageInput);
 if (profile === "growth10" && publicCandidatePackage) {
   const packageFile = path.resolve(packageInput);
-  candidatePackage = JSON.parse(fs.readFileSync(packageFile, "utf8"));
   candidateReceipt = validateCheckoutPackage(packageFile, "growth10");
   if (!["validated_checkout_candidate", "validated_existing_checkout_record"].includes(candidateReceipt.status)) throw new Error("growth10_candidate_validation_receipt_invalid");
+  candidatePackage = readValidatedCandidate(packageFile, candidateReceipt);
   candidateReceipt = { ...candidateReceipt, product: candidatePackage.product, subtotal: candidatePackage.subtotal, discount: candidatePackage.discount, total: candidatePackage.total, bitcoin: candidatePackage.bitcoin_adjustment };
 }
 if (historicalOnly) {

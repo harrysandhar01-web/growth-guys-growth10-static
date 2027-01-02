@@ -69,3 +69,16 @@ function checkPaths(input) {
   }
   if (!fs.lstatSync(input).isFile()) throw Error('unsafe_retained_package');
 }
+
+// Both publication routes consume only the exact package that produced the receipt.
+export function readValidatedCandidate(file, receipt) {
+  const raw = fs.readFileSync(file);
+  if (createHash('sha256').update(raw).digest('hex') !== receipt.package_sha256)
+    throw Error('candidate_binding_mismatch');
+  const candidate = JSON.parse(raw);
+  const fields = ['code','event_key','observed_at','subtotal','discount','shipping','currency_fee_discount','total'];
+  if (fields.some(key => typeof candidate[key] !== 'string' || candidate[key] !== receipt[key]) ||
+      !candidate.original_screenshot?.sha256 || candidate.original_screenshot.sha256 !== receipt.screenshot_sha256)
+    throw Error('candidate_binding_mismatch');
+  return candidate;
+}

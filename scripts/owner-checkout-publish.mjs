@@ -1,5 +1,5 @@
 import {requireObservedCheckout} from './read-manual-checkout.mjs';
-import { retainedAssets, retainedPackage } from './retained-checkout-assets.mjs';
+import { readValidatedCandidate, retainedAssets, retainedPackage } from './retained-checkout-assets.mjs';
 import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,7 +34,7 @@ const manual = laptop || packageInput?.startsWith('operations/manual-checkout/')
 const validation = manual ? null : validateCheckoutPackage(packageInput, profile);
 const candidate = laptop ? readLaptopCheckout(packageInput, process.env, previous) : manual
   ? readManualCheckout(packageInput, cfg.code, previous)
-  : JSON.parse(fs.readFileSync(packageInput, 'utf8'));
+  : readValidatedCandidate(packageInput, validation);
 const syncAliases = () => execFileSync('node', [path.join(root, 'scripts', 'sync-api-aliases.mjs'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
 if (candidate.reused === true || validation?.status === 'validated_existing_checkout_record') {
   if (preview) throw new Error('already_current_record_needs_no_preview');
