@@ -185,6 +185,11 @@ if (mode === "correction") {
 if (mode === "new") delete record.evidence_sha256;
 if (candidatePackage) {
   if (candidateReceipt.observed_at !== observedAt || candidateReceipt.product !== product || candidateReceipt.subtotal !== dollars(subtotal) || candidateReceipt.discount !== dollars(discount) || candidateReceipt.total !== dollars(total) || candidateReceipt.bitcoin !== (process.env.BITCOIN_ADJUSTMENT || "0.00")) throw new Error("owner_values_do_not_match_validated_candidate");
+  const screenshot = path.join(path.dirname(packageInput), candidatePackage.original_screenshot.path);
+  if (path.resolve(screenshot) !== path.resolve(p(rel.slice(1)))) throw Error("candidate_screenshot_path_mismatch");
+  record.verification_date = candidatePackage.evidence_date;
+  record.quantity = candidatePackage.quantity;
+  record.charge_usd = candidatePackage.charge_usd;
   record.evidence_event_key = candidatePackage.event_key;
   record.evidence_sha256 = candidatePackage.original_screenshot.sha256;
   record.shipping_cad = candidatePackage.shipping;
@@ -205,7 +210,10 @@ if (candidatePackage) {
 }
 // Never inherit product metadata from the previous record. These fields are
 // published only when explicitly supplied for this exact cart event.
-const explicitProductUrl=(process.env.PRODUCT_URL || "").trim();
+const explicitProductUrl=(process.env.PRODUCT_URL || candidatePackage?.product_url || "").trim();
+if (candidatePackage && (explicitProductUrl !== candidatePackage.product_url ||
+    (process.env.QUANTITY && Number(process.env.QUANTITY) !== candidatePackage.quantity)))
+  throw Error("candidate_product_mismatch");
 if (explicitProductUrl) record.product_url=explicitProductUrl; else delete record.product_url;
 const explicitLineItems=(process.env.LINE_ITEMS_JSON || "").trim();
 if (explicitLineItems) {
@@ -242,7 +250,9 @@ if (mode === "correction") {
 }
 const audit={schemaVersion:1,profile,code:cfg.code,mode,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bitcoinLine = bitcoinAdjustment ? " · CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"))+" Bitcoin discount shown" : "";
-const paymentState = record.payment_method_changed ? "Payment method state changed during the observation." : "No payment method was selected or changed during the observation.";
+const paymentState = record.payment_method_selected && record.payment_method
+  ? escapeHtml(record.payment_method) + " was selected."
+  : record.payment_method_changed ? "Payment method state changed during the observation." : "No payment method was selected or changed during the observation.";
 const badge = "<!-- OWNER_RECORD_START --><section aria-label=\"Current verified checkout record\" data-owner-current-record=\""+id+"\" style=\"margin:12px auto;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:3px solid #248044;font:16px/1.5 Arial,sans-serif;position:relative;z-index:10\"><strong>Latest verified "+escapeHtml(cfg.code)+" record — "+escapeHtml(dateLabel)+"</strong><p style=\"margin:5px 0\">Cart observed "+escapeHtml(timeLabel)+" · "+escapeHtml(product)+" · CAD "+dollars(subtotal)+" subtotal · CAD "+dollars(discount)+" discount · CAD "+dollars(total)+" displayed total"+bitcoinLine+".</p><p style=\"margin:5px 0\">"+(mode==="correction"?"Correction to a previously documented cart event.":"Documented new cart event.")+" "+paymentState+" No purchase was made. <a href=\""+url+"\">View record and evidence</a>.</p></section><!-- OWNER_RECORD_END -->";
 const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+cfg.code+" verified checkout record — "+dateLabel+"</title><link rel=\"canonical\" href=\"https://"+cfg.domain+url+"\"></head><body style=\"font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px\"><p><a href=\"/\">Home</a></p><h1>"+cfg.code+" documented checkout record</h1><p><strong>Observed:</strong> "+escapeHtml(timeLabel)+"</p><p><strong>Product:</strong> "+escapeHtml(product)+"</p><p><strong>Subtotal:</strong> CAD "+dollars(subtotal)+"</p><p><strong>Code discount:</strong> CAD "+dollars(discount)+"</p><p><strong>Displayed total:</strong> CAD "+dollars(total)+"</p>"+(bitcoinAdjustment?"<p><strong>Bitcoin discount shown:</strong> CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"))+"</p>":"")+"<p><strong>Payment state:</strong> "+escapeHtml(paymentState)+"</p><p><strong>Source evidence:</strong> <a href=\""+escapeHtml(evidence)+"\">View evidence</a></p><p><strong>Record type:</strong> "+(mode==="correction"?"Verified at checkout correction of documented observation":"Verified at checkout dated record")+"</p><p>This reports a pre-payment cart check, not a completed purchase or a guarantee of future checkout conditions.</p></body></html>";
 // Stage every file in memory first; invalid input must cause no partial writes.
@@ -262,7 +272,7 @@ if (profile==="vip10"){
   feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:mode==="correction"?"Verified at checkout correction":"Documented cart result",productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),cartSubtotal:dollars(subtotal),evidenceUrl:evidence});
 }else{
   if(!Array.isArray(feed.items)) throw Error("growth10_feed_schema_changed");
-  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
+  if (mode !== "republish") feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:record.published_at,_observed_at:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+(bitcoinAdjustment?"; Bitcoin discount shown CAD "+dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment")):"")+". "+paymentState+" No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
 }
 put("verification-feed.json",feed);
 put("api/verification-feed.json",feed);
