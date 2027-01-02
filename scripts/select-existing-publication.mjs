@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { assertCurrentCopyMatchesAccepted } from './current-record-copy.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ export function selectExistingPublication(root = 'public') {
     throw Error('no_matching_accepted_current_checkout');
   }
   const retained = read(`owner-records/${id}/record.json`);
-  if (JSON.stringify(retained) !== JSON.stringify(record)) throw Error('current_source_differs_from_retained_record');
+  assertCurrentCopyMatchesAccepted(record, retained);
   if (!/^\/evidence\/[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(record.evidence_url)
     || !/^[a-f0-9]{64}$/.test(record.evidence_sha256)) throw Error('retained_evidence_identity_missing');
   const bytes = fs.readFileSync(path.join(root, record.evidence_url.slice(1)));

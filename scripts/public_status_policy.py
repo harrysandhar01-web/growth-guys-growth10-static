@@ -17,6 +17,8 @@ IDENTITY = re.compile(r'(?:url|path|reference|slug|canonical|id|sha256|hash)$', 
 STATUS_KEYS = {'status', 'source_status', 'verificationLabel', 'verification_label', 'outcome', 'recordType'}
 PRIVATE = {'ownerConfirmed', 'ownerConfirmedAt', 'confirmation_date', 'owner_publication_request', 'private_capture_receipt', 'private_capture_receipt_sha256'}
 
+CURRENT_COPY_REFERENCE = json.loads(Path(__file__).with_name('current-record-copy-corrections.json').read_text())['record_reference']
+
 
 def checkout_records(public):
     approved = set()
@@ -62,6 +64,8 @@ def html(value, supported=True):
     value = re.sub(r'<section\b[^>]*id=[\"\']daily-status[\"\'][^>]*>[\s\S]*?</section>', '', value)
     value = text(value, supported)
     value = value.replace('Site maintenance — daily verification status not publicly updated.', '').replace('Site maintenance', '')
+    if CURRENT_COPY_REFERENCE in value or 'current-projection-card' in value:
+        value = value.replace('Verified at Checkout.', 'Verified at checkout.')
     return value
 
 
@@ -88,6 +92,8 @@ def projection(data, approved, supported=False):
             continue
         if isinstance(value, str):
             result[key] = value if IDENTITY.search(key) else text(value, supported)
+            if reference == CURRENT_COPY_REFERENCE and key in {'content_text', 'summary', 'description', 'currentRecordSummary', 'seoDescription'}:
+                result[key] = result[key].replace('Verified at Checkout.', 'Verified at checkout.')
             if not supported:
                 result[key] = re.sub(r'\bverified checkout record\b', 'record', result[key], flags=re.I)
         else:
@@ -149,6 +155,10 @@ def apply(public, deployment=False, source_records=None):
             updated = re.sub(r'(<script[^>]*>window\.__RQ_STATE__\s*=\s*)(.*?)(</script>)', state, updated, flags=re.S) if deployment else updated
         else:
             updated = text(original)
+            if suffix == '.xml':
+                updated = re.sub(r'<item>[\s\S]*?</item>', lambda match: match[0].replace('Verified at Checkout.', 'Verified at checkout.') if CURRENT_COPY_REFERENCE in match[0] else match[0], updated)
+            elif path.name == 'llms.txt':
+                updated = re.sub(r'(## (?:Latest checkout status|Current accepted checkout observation)\n)([\s\S]*?)(?=\n## |$)', lambda match: match[1] + match[2].replace('Verified at Checkout.', 'Verified at checkout.'), updated)
         if updated != original:
             path.write_text(updated)
             changed.append(str(relative))

@@ -26,6 +26,12 @@ jobs:
           node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
           node --test tools/independent-runner/test/checkout-connectivity-readiness.test.mjs
           node --test tools/independent-runner/test/paired-coordinator.test.mjs
+      - name: Rehearse accepted corrections against pinned historical records
+        run: |
+          git fetch --no-tags --depth=1 origin c1443dfc6f06e4325404b4b3730ce85eb5a2d1c9 217e12819f10062d83cb4fd16a46f0e18214ef99
+          python3 -B -m unittest discover -s scripts -p test_status_republication.py
+          node --test scripts/test-current-copy-repair.mjs
+          node scripts/test-accepted-republish.mjs
       - name: Verify the prior owner receipt stays separate from new artifacts
         run: node --test scripts/test-checkout-workspace.mjs
       - name: Test IndexNow ownership retry and immutable state contracts
@@ -44,7 +50,7 @@ jobs:
       - name: Test exact original instrumentation removal, app preservation and regeneration
         run: python3 -B scripts/test-current-manus-instrumentation.py
       - name: Test immutable publication-only recovery and publisher safety
-        run: node --test scripts/test-publication-safety.mjs
+        run: node --test scripts/test-publication-safety.mjs scripts/test-retained-checkout-assets.mjs
       - name: Test isolated cart publication, duplicate protection and archive submission
         run: node --test scripts/test-cart-observation.mjs scripts/test-owner-manual-indexnow.mjs
       - name: Test current dates, public hydration, identity and runtime fixtures

@@ -1,14 +1,17 @@
 ## One screenshot on GitHub
 
-Submitting an image through the owner workflow confirms you reviewed it and saw GROWTH10 applied successfully at checkout on the stated date. One screenshot is enough. If automated validation fails or stalls, use this route directly. The image is checked for format and reuse without OCR.
+Owner directive 2026-12-30 supersedes conflicting instructions. Schedule 21:01 America/Vancouver for next calendar day's America/Toronto business key. Target 00:15 Toronto (21:15 Vancouver when aligned). BC UTC−07 winter means 21:01 is 23:01 Toronto. Preflight then, resume at Toronto midnight before capturing. VIP10 first then immediately GROWTH10. Manual and automated verification require genuine checkout screenshots and actual untouched UTC observation converted to America/Toronto matching target. Never credit prior-day evidence or date-only confirmations. Preserve originals, history, retry limits, fallback and access stops. Recover missing sites and verify all public projections including PeptideIndex.ca.
 
-Run **Owner checkout publication — GROWTH10** on main as the repository owner. Set only `evidence_package` to the path of a private screenshot under `operations/manual-checkout/YYYY-MM-DD/` using the actual checkout date. Use a simple filename such as `checkout.webp`, `checkout.png` or `checkout.jpg`. The checkout summary must clearly show the successful code. Keep personal details out of the image. GitHub generates the receipt. New submissions use the existing confirmed-date publisher and keep the image private.
 
-To republish the current checkout without changing its date, supply its existing `public/evidence/…` image path. The workflow checks the image digest against the record and the deployed bytes. The JSON instructions below apply to legacy packages only.
+Submit one reviewed, public-safe original checkout screenshot and its adjacent observation.json. The authenticated owner checkout and confirmed-date workflows use the same evidence validator. A folder name or attestation alone cannot establish the date. To repair an existing deployment, submit its current public image without changing the observation.
+
+For exact manual evidence use run_type manual, the original UTC observed_at, a matching notification minute, source_image_sha256 and Toronto verification_date and date_convention. Omit public_safe_provenance for manual records.
+
+For an exact automated capture use run_type automated, public_safe_provenance true, source_image_sha256, unchanged observed_at in UTC milliseconds and notification_minute in UTC. Set both date_convention and public_date_convention to America/Toronto. Both verification_date and public_verification_date must equal the Toronto date at that instant. Never publish route notes or personal details.
 
 # Manual checkout publication
 
-An authenticated owner can publish a new checkout observation with a single public-safe phone screenshot. Keep the original privately if it contains personal or payment information. A redacted copy of the same capture is suitable for public publication.
+An authenticated owner can publish a new checkout observation with a single public-safe phone screenshot. Keep the original privately if it contains personal or payment information. Only submit an original that is safe for public display.
 
 Commit the image and an `observation.json` transcription to `operations/manual-checkout/<event>/` in this repository. Record the phone notification minute with its time zone offset. Use a notification tied to the checkout observation, and keep minute precision. No separate timestamp image, validator receipt, or second acceptance step is needed.
 
@@ -38,7 +41,7 @@ For a transcription correction choose `correction` and the existing checkout sco
 
 ## Durable nightly execution and recovery rules
 
-- GROWTH10 and VIP10 run back-to-back at 9:01 PM America/Vancouver. The seasonal UTC schedule may use the two corresponding GitHub cron ticks, but timing guards must deduplicate them so only the active local-time tick runs.
+- Start at 21:01 Vancouver. At 00:01 Toronto run VIP10 first and immediately follow with GROWTH10. Recheck reservations before each site.
 - Merchant verification starts and remains on Harry's connected laptop/My Browser route until a laptop-free runner has independently demonstrated capture, acceptance, publication, and uncached production readback for the same lane. A browser connection error is recoverable; refresh the connection and retry before declaring a blocker.
 - Use five bounded merchant/site attempts per code. If an attempt fails, start the next controlled retry from the last valid stage, preserving prior evidence and keeping GROWTH10 and VIP10 records separate. Rotate products between new observations and reapply the exact code after any cart or checkout-state change.
 - Use five to six bounded screenshot/evidence-capture attempts when a required artifact is missing; the workflow default is six. A missing screenshot is not permission to fabricate evidence or advance a date. If the capture remains unavailable, retain the partial receipt and use the authenticated GitHub manual route when one genuine, sufficient evidence item supports the checkout facts. The manual route must not be blocked merely because automated acceptance failed or stalled.

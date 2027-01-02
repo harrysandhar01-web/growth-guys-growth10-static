@@ -14,6 +14,7 @@ import re
 import runpy
 import hashlib
 import os
+current_record_copy = runpy.run_path(str(Path(__file__).with_name('current_record_copy.py')))['current_record_copy']
 
 MARKER = re.compile(r'<!-- CHECKOUT_STATUS_START -->[\s\S]*?<!-- CHECKOUT_STATUS_END -->\n?')
 SCHEMA = re.compile(r'<script\b[^>]*id="checkout-status-schema"[^>]*>[\s\S]*?</script>')
@@ -32,9 +33,9 @@ def accepted_status(public):
     if current.get('observed_at'):
         archived = Path(public) / current['record_url'].lstrip('/') / 'record.json'
         record = json.loads(archived.read_text())
-        if current != dict(record, status=STATUS) or record.get('observation_type') != 'checkout':
+        if current_record_copy(current) != dict(current_record_copy(record), status=STATUS) or record.get('observation_type') != 'checkout':
             raise ValueError('accepted_commercial_archive_mismatch')
-        return current
+        return current_record_copy(current)
     if (set(current) != FIELDS or current.get('code') != 'GROWTH10'
             or current.get('status') != STATUS or current.get('timestamp_precision') != 'date'
             or current.get('observation_type') != 'checkout'
@@ -169,6 +170,10 @@ def date_only_runtime(value):
     # Keep the accepted source date literal in the provider used by all badges,
     # summaries and time elements; no timezone-derived day-16 or invented time.
     value = value.replace('verifiedIso:i?.toISOString()??null', 'verifiedIso:window.__CHECKOUT_STATUS__?.verification_date??i?.toISOString()??null')
+    # The newer commercial provider prefers a preformatted observation label.
+    # A historical date-only view has neither an instant nor a display time.
+    value = value.replace('verifiedLabel:n.data?.observedDisplayLabel??(i?zG(i):null)',
+                          'verifiedLabel:window.__CHECKOUT_STATUS__?.verification_date?new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(window.__CHECKOUT_STATUS__.verification_date+"T00:00:00Z")):(n.data?.observedDisplayLabel??(i?zG(i):null))')
     value = value.replace('verifiedLabel:i?zG(i):null', 'verifiedLabel:window.__CHECKOUT_STATUS__?new Intl.DateTimeFormat("en-CA",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(new Date(window.__CHECKOUT_STATUS__.verification_date+"T00:00:00Z")):i?zG(i):null')
     value = value.replace('publishedIso:s?.toISOString()??null', 'publishedIso:window.__CHECKOUT_STATUS__?null:s?.toISOString()??null')
     value = value.replace('Current documented cart record — ', 'Current checkout record — ')
@@ -182,9 +187,7 @@ def date_only_runtime(value):
 
 def commercial_date(record):
     observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-    if record.get('observed_timezone') == 'America/Vancouver':
-        observed = (observed - timedelta(hours=7)) if observed >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc) else observed.astimezone(ZoneInfo('America/Vancouver'))
-    return observed.date().isoformat()
+    return observed.astimezone(ZoneInfo('America/Toronto')).date().isoformat()
 
 
 def sync_commercial_claims(public, record):
@@ -222,6 +225,39 @@ def sync_commercial_claims(public, record):
     return changed
 
 
+def utc_key(value):
+    """Order UTC instants exactly, including fractional seconds beyond microseconds."""
+    match = re.fullmatch(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(?:Z|\+00:00)', value)
+    if not match:
+        raise ValueError('invalid_commercial_instant')
+    return datetime.fromisoformat(match[1]), (match[2] or '').ljust(9, '0')
+
+
+def supersedes_status(source, current):
+    if not current.get('observed_at'):
+        return commercial_date(source) > current['verification_date']
+    observed = utc_key(source['observed_at'])
+    previous = utc_key(current['observed_at'])
+    if observed != previous:
+        return observed > previous
+    # A later deployment may refresh status, never rebind an accepted event.
+    if source.get('evidence_event_key') or current.get('evidence_event_key'):
+        for key in ('evidence_event_key', 'record_reference', 'observed_at', 'evidence_url',
+                    'currency', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad',
+                    'shipping_cad', 'currency_fee_discount_cad', 'tax_cad', 'total_cad',
+                    'payment_method', 'payment_method_changed', 'bitcoin_adjustment_cad'):
+            if current.get(key) != source.get(key):
+                return False
+    # A corrected publication retains the same original observation and image.
+    # The caller still verifies the accepted archive and image bytes before writing.
+    return (source['observed_at'] == current['observed_at']
+            and source.get('code') == current.get('code') == 'GROWTH10'
+            and source.get('run_type') == current.get('run_type')
+            and source.get('evidence_sha256') == current.get('evidence_sha256')
+            and source.get('verification_date') == commercial_date(source)
+            and utc_key(source['published_at']) > utc_key(current['published_at']) >= observed)
+
+
 def project(public, deployment=False):
     public = Path(public)
     current = accepted_status(public)
@@ -231,12 +267,12 @@ def project(public, deployment=False):
     commercial_path = public / ('api/current-record.json' if latest.get('observed_at') else 'api/commercial-record.json')
     commercial_source = json.loads(commercial_path.read_text())
     # A newer genuine checkout wins; an older date-only attestation never pins it back.
-    newer = commercial_source['observed_at'] > current['observed_at'] if current.get('observed_at') else commercial_date(commercial_source) > current['verification_date']
+    newer = supersedes_status(commercial_source, current)
     if current.get('observed_at') and not newer:
         return sync_commercial_claims(public, current) if deployment else []
     if newer:
         archived = public / commercial_source['record_url'].lstrip('/') / 'record.json'
-        if json.loads(archived.read_text()) != commercial_source or commercial_source.get('observation_type') != 'checkout':
+        if current_record_copy(json.loads(archived.read_text())) != commercial_source or commercial_source.get('observation_type') != 'checkout':
             raise ValueError('new_commercial_archive_mismatch')
         evidence = public / commercial_source['evidence_url'].lstrip('/')
         if not evidence.is_file() or hashlib.sha256(evidence.read_bytes()).hexdigest() != commercial_source.get('evidence_sha256'):

@@ -31,16 +31,8 @@ Distinguish dated checkout evidence from editorial calculations. A pricing recor
 ## Site separation
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
-## Current accepted checkout observation
-GROWTH10; Product: TB-500 5mg - Single vial; Discount: CAD 6.00 (10%); Verified: December 29, 2026. Payment method: Card.
-Record reference: growth10-checkout-20261229070549-52470249240
-Observed at: 2026-12-29T07:05:49.949Z
-Published at: 2026-12-29T07:09:14.020Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp
-
 ## Latest checkout status
-GROWTH10: Verified at Checkout on December 29, 2026.
-Observed at: 2026-12-29T07:05:49.949Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261229070549-52470249240/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261229070549-52470249240/checkout.webp
+GROWTH10: Verified at Checkout on January 2, 2027.
+Observed at: 2027-01-02T09:23:14.104Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/
+Evidence: https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp

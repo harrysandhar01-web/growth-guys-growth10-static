@@ -21,6 +21,10 @@ projector = load('projector', 'project-current-checkout-copy.py')
 
 def expected_items(record):
     from decimal import Decimal
+    if 'line_items' not in record:
+        assert record['product_name'] and isinstance(record['quantity'], int) and record['quantity'] > 0
+        return None
+    assert isinstance(record['line_items'], list) and record['line_items']
     items = []
     for source in record['line_items']:
         item = {'productName': source['name'], 'quantity': source['quantity']}
@@ -90,7 +94,7 @@ def measure(tree):
                     continue
                 current = query['state']['data']
                 counts['operationalHydrationKeys'] += sum(key in current for key in ['method', 'paymentMethodSelected', 'paymentMethodChanged', 'scope'])
-                counts['inventedItemPrices'] += int(current.get('lineItems') != expected)
+                counts['inventedItemPrices'] += int(('lineItems' in current) if expected is None else current.get('lineItems') != expected)
     counts['duplicateCurrentDescriptions'] = sum(n - 1 for n in Counter(descriptions).values() if n > 1)
     return dict(counts)
 
@@ -100,6 +104,12 @@ def fixtures():
     hydration = {'json': {'queries': [{'queryKey': [['verification', 'latest']], 'state': {'data': {'method': 'private', 'unknownSecret': 'private'}}},
                                      {'queryKey': [['verification', 'archive']], 'state': {'data': [{'method': 'historical-original', 'at': '2001-01-01'}]}}]}}
     source = '<script>window.__RQ_STATE__=' + projector.encoded_json(hydration) + ';</script>'
+    single = record.copy()
+    del single['line_items']
+    assert expected_items(single) is None
+    stale = source.replace('"unknownSecret":"private"', '"lineItems":[{"unitPriceMinor":999}]')
+    assert 'unitPriceMinor' in stale
+    assert 'lineItems' not in projector.Projection(single).hydration(stale)
     result = projector.Projection(record).hydration(source)
     data = json.loads(result.split('=', 1)[1].removesuffix(';</script>'))
     current = data['json']['queries'][0]['state']['data']

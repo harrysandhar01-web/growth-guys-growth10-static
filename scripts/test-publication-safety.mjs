@@ -41,7 +41,7 @@ test('stale current identity cannot overwrite state-selected record', () => fixt
 }));
 test('altered accepted amounts cannot recover', () => fixture(root => {
   update(root, { total_cad: '0.00' });
-  assert.throws(() => selectExistingPublication(root), /current_source_differs_from_retained_record/);
+  assert.throws(() => selectExistingPublication(root), /accepted_archive_current_mismatch:total_cad/);
 }));
 test('corrupt original screenshot cannot recover', () => fixture(root => {
   fs.writeFileSync(path.join(root, current.evidence_url.slice(1)), 'corrupt fixture');

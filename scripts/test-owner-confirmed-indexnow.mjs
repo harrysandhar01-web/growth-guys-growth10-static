@@ -24,11 +24,11 @@ test('rejects missing or failed live responses', () => {
   assert.throws(() => prepare({...receipt, results: [{status: 'mismatch'}]}, current, env, 'b'.repeat(40)), /same_run_confirmed_owner_publication_required/);
 });
 test('native owner workflow authenticates IndexNow only after mandatory live publication gate', () => {
-  const workflow = fs.readFileSync(new URL('../.github/workflows/owner-attested-checkout-publish.yml', import.meta.url), 'utf8');
-  const marker = '- name: Request existing IndexNow after synchronized live confirmation';
+  const workflow = fs.readFileSync(new URL('../.github/workflows/owner-checkout-publish.yml', import.meta.url), 'utf8');
+  const marker = '- name: Submit changed URLs';
   const start = workflow.indexOf(marker);
-  assert.ok(start > workflow.indexOf('- name: Require acceptance, projection, deployment and live-readback stages'));
-  const step = workflow.slice(start, workflow.indexOf('\n      - name:', start + marker.length));
+  assert.ok(start > workflow.indexOf('- name: Verify live publication'));
+  const step = workflow.slice(start, workflow.indexOf('\n      - ', start + marker.length));
   assert.match(step, /env:\s+GH_TOKEN:\s*\$\{\{ github\.token \}\}/);
   assert.match(step, /node scripts\/submit-indexnow\.mjs/);
   assert.doesNotMatch(step, /continue-on-error|if:\s*always/);

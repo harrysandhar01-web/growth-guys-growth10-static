@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { assertCurrentCopyMatchesAccepted } from './current-record-copy.mjs';
 
 export function validateCurrentHTML(html, expected, label = 'current page') {
   const fail = message => assert.fail(`${label}:current_date_contradiction:${message}`);
@@ -79,7 +80,7 @@ export function validateDateOnlyTree(root) {
     const current=JSON.parse(read('api/current-record.json'));
     assert.deepEqual(expected,{...current,status:'Verified at Checkout'},'commercial_status_pointer_mismatch');
     assert.deepEqual(JSON.parse(read('api/checkout-status.json')),expected,'commercial_status_alias_mismatch');
-    assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),current,'commercial_archive_mismatch');
+    assertCurrentCopyMatchesAccepted(current, JSON.parse(read(expected.record_url.slice(1)+'record.json')));
     const llms=read('llms.txt');
     const latest=llms.match(/## Latest checkout status\n([\s\S]*?)(?=\n## |$)/)?.[1];
     assert.ok(latest?.includes(expected.record_reference)&&latest.includes(expected.observed_at),'commercial_latest_status_missing');
@@ -89,7 +90,7 @@ export function validateDateOnlyTree(root) {
   assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),expected,'accepted_date_only_archive_mismatch');
   const commercialFile = fs.existsSync(path.join(root,'api/commercial-record.json'))?'api/commercial-record.json':'api/current-record.json';
   const commercial = JSON.parse(read(commercialFile));
-  if(commercial.observed_at?.slice(0,10)>expected.verification_date) return {status:'newer_commercial_checkout',pages_checked:0};
+  if((commercial.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(commercial.observed_at)))>expected.verification_date) return {status:'newer_commercial_checkout',pages_checked:0};
   let count=0;
   const walk = directory => {for(const entry of fs.readdirSync(directory,{withFileTypes:true})) {
     const target=path.join(directory,entry.name),relative=path.relative(root,target);
