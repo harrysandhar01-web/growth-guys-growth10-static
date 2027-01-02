@@ -1,3 +1,4 @@
+import {requireObservedCheckout} from './read-manual-checkout.mjs';
 import { retainedAssets, retainedPackage } from './retained-checkout-assets.mjs';
 import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
@@ -47,6 +48,7 @@ if (candidate.reused === true || validation?.status === 'validated_existing_chec
   console.log(JSON.stringify({status:'existing_accepted_record_reused', profile, record_reference:previous.record_reference, observed_at:previous.observed_at}));
   process.exit(0);
 }
+if (manual && !preview) requireObservedCheckout(candidate);
 const now = new Date().toISOString();
 const runId = preview ? '0' : process.env.GITHUB_RUN_ID;
 const id = `${profile}-checkout-${candidate.observed_at.replace(/[-:TZ.]/g, '').slice(0,14)}-${runId}`;
