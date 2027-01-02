@@ -50,7 +50,10 @@ if (mode === "new") {
     process.exit(0);
   }
 }
-if (mode === "republish") {
+if (candidateReceipt?.status === "validated_existing_checkout_record" && mode === "new")
+  throw Error("duplicate_owner_publication");
+async function republish() {
+
   if (scope !== "checkout-payment-screen") throw new Error("cart_only_cannot_republish_as_checkout");
   const { execFileSync } = await import("node:child_process");
   const { selectExistingPublication } = await import("./select-existing-publication.mjs");
@@ -62,6 +65,7 @@ if (mode === "republish") {
   console.log(JSON.stringify({ ...existing, status: "existing_accepted_record_reprojected" }));
   process.exit(0);
 }
+if (mode === "republish" && !candidatePackage) await republish();
 const retained = mode === "new" ? null : new Date(JSON.parse(fs.readFileSync("public/api/current-record.json")).observed_at);
 const eastern = String(process.env.OBSERVED_EASTERN || (retained && new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Toronto", dateStyle: "short", timeStyle: "short"
@@ -104,7 +108,7 @@ if (!prev.record_reference || !prev.observed_at) throw new Error("previous_recor
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
 const oldRef=prev.record_reference;
 let expectedEvent = null;
-if (mode === "correction") {
+if (mode === "correction" || mode === "republish") {
   expectedEvent = correctionEventKey(prev);
   const suppliedEvent = (process.env.CORRECTION_EVENT_KEY || "").trim();
   if (suppliedEvent && suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_mismatch");
@@ -122,24 +126,35 @@ const existingProduct=prev.product_name || prev.product || "";
 const existingSubtotal=prev.cart_subtotal || prev.subtotal_cad || "";
 const existingDiscount=prev.discount_amount || prev.discount_cad || "";
 const existingTotal=prev.observed_total || prev.total_cad || "";
-const product=(process.env.PRODUCT_NAME || (mode==="correction"?existingProduct:"")).trim();
+const product=(process.env.PRODUCT_NAME || (mode!=="new"?existingProduct:"")).trim();
 if (!product || product.length>250) throw new Error("product_required");
-const subtotal=toCents(process.env.CART_SUBTOTAL || (mode==="correction"?existingSubtotal:""),"subtotal");
-const discount=toCents(process.env.DISCOUNT_AMOUNT || (mode==="correction"?existingDiscount:""),"discount");
-const total=toCents(process.env.DISPLAYED_TOTAL || (mode==="correction"?existingTotal:""),"total");
+const subtotal=toCents(process.env.CART_SUBTOTAL || (mode!=="new"?existingSubtotal:""),"subtotal");
+const discount=toCents(process.env.DISCOUNT_AMOUNT || (mode!=="new"?existingDiscount:""),"discount");
+const total=toCents(process.env.DISPLAYED_TOTAL || (mode!=="new"?existingTotal:""),"total");
 const shippingInput=(process.env.DISPLAYED_SHIPPING || "").trim();
 const shipping=shippingInput ? toCents(shippingInput,"displayed_shipping") : (mode === "republish" && prev.shipping_cad ? toCents(String(prev.shipping_cad),"displayed_shipping") : null);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
 if (mode === "correction" && process.env.EVIDENCE_URL && process.env.EVIDENCE_URL.trim() !== prev.evidence_url) throw new Error("correction_evidence_must_match_original");
 if (total<0) throw new Error("invalid_total");
 const dollars=n=>(n/100).toFixed(2);
-const evidence=(process.env.EVIDENCE_URL || (mode==="correction"?prev.evidence_url:"") || "").trim();
+const evidence=(process.env.EVIDENCE_URL || (mode!=="new"?prev.evidence_url:"") || "").trim();
 if (!evidence) throw new Error("evidence_link_required");
 const allowRelative=/^\/(?:evidence|manus-storage|verification-archive|observations|owner-records)\/[a-zA-Z0-9_./-]+\/?$/;
 const allowPublic=new RegExp("^https://"+cfg.domain.replaceAll(".","\\.")+"/(?:evidence|manus-storage|verification-archive|observations|owner-records)/[a-zA-Z0-9_./-]+/?$");
 if (!allowRelative.test(evidence) && !allowPublic.test(evidence)) throw new Error("evidence_must_be_existing_site_record_or_screenshot_link");
 const rel=evidence.startsWith("/") ? evidence : new URL(evidence).pathname;
 if (!fs.existsSync(p(rel.slice(1)))) throw new Error("evidence_does_not_exist_in_site_files");
+if (profile === "growth10" && mode !== "new" && (candidatePackage || prev.evidence_event_key)) {
+  if (!candidatePackage || scope !== "checkout-payment-screen" ||
+      (exactObserved && exactObserved !== prev.observed_at) || observedAt !== prev.observed_at ||
+      product !== candidatePackage.product || dollars(subtotal) !== candidatePackage.subtotal ||
+      dollars(discount) !== candidatePackage.discount || dollars(total) !== candidatePackage.total ||
+      evidence !== prev.evidence_url || (shipping !== null && dollars(shipping) !== candidatePackage.shipping))
+    throw Error("accepted_package_correction_mismatch");
+  const { restoreAcceptedProjections } = await import("./restore-accepted-projections.mjs");
+  restoreAcceptedProjections(candidatePackage,candidateReceipt,packageInput);
+  await republish();
+}
 const id=mode === "republish" ? prev.record_reference : profile+"-owner-"+observedAt.replace(/[-:TZ.]/g,"").slice(0,14)+"-"+(process.env.GITHUB_RUN_ID || "manual");
 if (mode !== "republish" && fs.existsSync(p("owner-records/"+id+"/index.html"))) throw new Error("duplicate_owner_publication");
 const escapeHtml=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -203,7 +218,7 @@ if (explicitLineItems) {
 const bitcoinAdjustment=(process.env.BITCOIN_ADJUSTMENT || "").trim();
 if (bitcoinAdjustment) record.bitcoin_adjustment_cad=dollars(toCents(bitcoinAdjustment,"bitcoin_adjustment"));
 else delete record.bitcoin_adjustment_cad;
-if (mode !== "correction" || mode === "republish") {
+if (!candidatePackage && mode !== "correction") {
   if (shipping === null) delete record.shipping_cad;
   const paymentAdjustment=(process.env.PAYMENT_ADJUSTMENT || "").trim();
   if (paymentAdjustment) record.currency_fee_discount_cad=dollars(toCents(paymentAdjustment,"payment_adjustment"));
@@ -295,7 +310,7 @@ manifest.recordPublishedAt=now;
 manifest.generatedAt=now;
 manifest.ownerControlled=true;
 put("deployment-manifest.json",manifest);
-put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
+put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef,...(candidatePackage ? {evidenceEventKey:candidatePackage.event_key} : {})});
 } catch (error) {
   downstreamFailed = true;
   console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));

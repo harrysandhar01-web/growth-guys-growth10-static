@@ -215,6 +215,7 @@ class Projection:
         item_price = Decimal(str(record['subtotal_cad'])) / Decimal(str(quantity))
         self.summary = (f"Verified at checkout. GROWTH10; Product: {self.product}; Quantity: {quantity}; "
                         f"Item price: CAD {item_price:.2f}; Discount: CAD {record['discount_cad']} (10%); "
+                        + (f"Shipping: CAD {record['shipping_cad']}; " if record.get('shipping_cad') is not None else '')
                         + (f"{payment_label(record)}: CAD {record['currency_fee_discount_cad']}; " if record.get('currency_fee_discount_cad') is not None else '')
                         + f"Total: CAD {record['total_cad']}; Verified: {self.date}.")
         self.answer = self.summary
@@ -238,7 +239,8 @@ class Projection:
         payment_line = ('<p><strong>Payment savings:</strong> ' + escape(' · '.join(adjustment)) + '</p>') if adjustment else ''
         return ('<div class="current-projection-card">' + badge + title +
                 f'<p><strong>Verified at checkout.</strong></p><p><strong>Product:</strong> {escape(self.product)} · Quantity: {r.get("quantity", 1)} · Item price: CAD {Decimal(str(r["subtotal_cad"])) / Decimal(str(r.get("quantity", 1))):.2f} · <strong>Discount:</strong> CAD {r["discount_cad"]} (10%)</p>' +
-                payment_line + f'<p><strong>Total:</strong> CAD {r["total_cad"]}</p>' +
+                (f'<p><strong>Shipping:</strong> CAD {r["shipping_cad"]}</p>' if r.get("shipping_cad") is not None else '') +
+                payment_line + f' <p><strong>Total:</strong> CAD {r["total_cad"]}</p>' +
                 f'<p><a href="{escape(r["record_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View current record</a> · '
                 f'<a href="{escape(r["evidence_url"], quote=True)}" style="min-height:48px;display:inline-flex;align-items:center">View original checkout evidence</a>.</p></div>')
 
@@ -248,6 +250,8 @@ class Projection:
         scope = 'checkout' if self.checkout else 'cart'
         savings = f'CAD {r["discount_cad"]} off the product.'
         breakdown = [f'Product: {self.product}', f'Quantity: {r.get("quantity", 1)}', f'Item price: CAD {Decimal(str(r["subtotal_cad"])) / Decimal(str(r.get("quantity", 1))):.2f}', f'Discount: CAD {r["discount_cad"]} (10%)', f'Total: CAD {r["total_cad"]}']
+        if r.get("shipping_cad") is not None:
+            breakdown.insert(-1, f'Shipping: CAD {r["shipping_cad"]}')
         if float(r.get('currency_fee_discount_cad') or 0) > 0:
             label = payment_label(r)
             breakdown.append(f'{label}: CAD {r["currency_fee_discount_cad"]}')
