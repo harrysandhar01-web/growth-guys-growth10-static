@@ -47,6 +47,11 @@ assert.ok(archive.includes('id="check-2760001"'));
 
 if (routes.includes('/owner-updates/')) {
   assert.ok(read('/about/index.html').includes('href="/owner-updates/"'));
+  const about = read('/about/index.html');
+  assert.match(about, /#owner-archive-link\{padding-bottom:calc\(8rem \+ env\(safe-area-inset-bottom/);
+  assert.equal(about.split('id="owner-archive-link"').length, 2);
+  linkPublishedPages(root);
+  assert.equal(read('/about/index.html'), about);
   for (const route of routes.filter(s => /^\/owner-updates\/owner-\d+\/$/.test(s)))
     assert.ok(read('/owner-updates/index.html').includes('href="' + route + '"'));
 }
