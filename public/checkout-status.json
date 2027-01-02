@@ -2,8 +2,8 @@
   "version": "1.1",
   "status": "Verified at Checkout",
   "code": "GROWTH10",
-  "record_reference": "growth10-owner-20270101120555-53145809776",
-  "record_url": "/owner-records/growth10-owner-20270101120555-53145809776/",
+  "record_reference": "growth10-owner-20270101120555-53246869266",
+  "record_url": "/owner-records/growth10-owner-20270101120555-53246869266/",
   "canonical_url": "https://growthguysgrowth10.ca/growth10/#current-record",
   "observed_at": "2027-01-01T12:05:55.451Z",
   "observed_timezone": "America/Toronto",
@@ -11,7 +11,7 @@
   "timestamp_precision": "millisecond",
   "timestamp_uncertainty": "Exact supplied capture timestamp; not visibly embedded in the screenshot.",
   "verification_date": "2027-01-01",
-  "published_at": "2027-01-01T13:34:57.060Z",
+  "published_at": "2027-01-02T04:15:18.704Z",
   "method": "Verified at checkout evidence",
   "run_type": "automated",
   "observation_type": "checkout",
@@ -40,7 +40,7 @@
   "payment_details_entered": false,
   "order_submitted": false,
   "evidence_url": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
-  "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout-source-excerpt.html",
+  "source_excerpt_url": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
   "evidence_event_key": "growth10-2027-01-01-laptop-1798805155451",
   "source_record_reference": "growth10-checkout-20261230102554-52733623027",
   "line_items": [
@@ -55,6 +55,5 @@
   "browser_route": "Harry’s connected laptop / My Browser",
   "shipping_cad": "20.00",
   "currency_fee_discount_cad": "2.70",
-  "payment_method": "Interac e-Transfer",
-  "payment_adjustment_label": "Interac e-Transfer discount"
+  "payment_method": "Interac e-Transfer"
 }

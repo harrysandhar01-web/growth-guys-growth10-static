@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "code": "GROWTH10",
+  "mode": "correction",
+  "recordReference": "growth10-owner-20270101120555-53246869266",
+  "sourceRecordReference": "growth10-owner-20270101120555-53145809776",
+  "correctionEventId": "growth10-2027-01-01-laptop-1798805155451",
+  "previousObservedAt": "2027-01-01T12:05:55.451Z",
+  "observedAt": "2027-01-01T12:05:55.451Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Final retry after restoring all retained checkout total components for the already-accepted genuine January 1, 2027 GROWTH10 observation; no new merchant observation.",
+  "originalEvidence": "/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+  "publishedByRun": "53246869266",
+  "submittedAt": "2027-01-02T04:15:18.704Z"
+}

@@ -1,9 +1,9 @@
 {
-  "latest": "growth10-owner-20270101120555-53145809776",
+  "latest": "growth10-owner-20270101120555-53246869266",
   "profile": "growth10",
   "code": "GROWTH10",
   "observedAt": "2027-01-01T12:05:55.451Z",
-  "submittedAt": "2027-01-01T13:34:57.060Z",
-  "mode": "new",
-  "previousReference": "growth10-checkout-20261230102554-52733623027"
+  "submittedAt": "2027-01-02T04:15:18.704Z",
+  "mode": "correction",
+  "previousReference": "growth10-owner-20270101120555-53145809776"
 }
