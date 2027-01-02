@@ -1,3 +1,4 @@
+import { projectExistingDetail, projectRetainedDetails } from './project-existing-detail.mjs';
 import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,14 +57,48 @@ function sanitizeHydration(html) {
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
-if (source === destination || source.startsWith(destination + path.sep) || destination.startsWith(source + path.sep)) {
-  throw new Error('pages_source_destination_overlap');
+// Resolve existing ancestors even when the final build directory is new.
+// Validate before any helper runs or a previous projection is cleared.
+function resolveTree(directory) {
+  let parent = directory;
+  while (!fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) throw new Error('pages_tree_unresolved');
+    parent = next;
+  }
+  return path.resolve(fs.realpathSync(parent), path.relative(parent, directory));
+}
+function containsTree(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+for (const [input, output] of [[source, destination], [resolveTree(source), resolveTree(destination)]]) {
+  if (containsTree(input, output) || containsTree(output, input)) {
+    throw new Error('pages_source_destination_overlap');
+  }
+}
+// cpSync preserves links. A later sanitizer write through one could change
+// original evidence even when the build directory is completely separate.
+if (fs.lstatSync(source).isSymbolicLink() ||
+    fs.readdirSync(source, {recursive:true, withFileTypes:true}).some(entry => entry.isSymbolicLink())) {
+  throw new Error('pages_linked_source');
 }
 const instrumentationHelper = fileURLToPath(new URL('./remove-current-manus-instrumentation.py', import.meta.url));
 // Refuse unsafe targets/assets or original-block drift before any projection writes.
 execFileSync('python3', ['-B', instrumentationHelper, '--public-dir', source, '--dry-run'], { encoding: 'utf8' });
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+// A newly accepted checkout may arrive before the previous index is rebuilt.
+// Rebuild only the disposable projections, before stripping evidence digests.
+const historyPath = path.join(destination, 'api/verification-history.json');
+const currentPath = path.join(destination, 'api/current-record.json');
+if (fs.existsSync(currentPath) && fs.existsSync(historyPath)) {
+  const current = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
+  const history = JSON.parse(fs.readFileSync(historyPath, 'utf8'));
+  if (current.observed_at && history.current_record_reference !== current.record_reference) {
+    execFileSync(process.execPath, [fileURLToPath(new URL('./build-public-record-indexes.mjs', import.meta.url)), destination], {stdio:'inherit'});
+  }
+}
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
 console.log(JSON.stringify(repairGuidesHubTree(destination)));
 console.log(JSON.stringify(repairCurrentReadability(destination)));
@@ -348,6 +383,8 @@ if (fs.existsSync(manifestFile) && fs.existsSync(path.join(destination, 'sitemap
 const currentRecordJson = path.join(destination, 'api', 'current-record.json');
 const currentRecordAlias = path.join(destination, 'api', 'current-record');
 if (fs.existsSync(currentRecordJson)) {
+  projectExistingDetail(destination);
+  projectRetainedDetails(destination);
   // GitHub Pages cannot have a file and directory at this same path. Only the
   // deployment projection becomes a directory; accepted source bytes stay intact.
   fs.rmSync(currentRecordAlias, { recursive: true, force: true });

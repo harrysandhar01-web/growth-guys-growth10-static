@@ -173,6 +173,16 @@ jobs:
           node scripts/owner-manual-publish.mjs
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
+      - name: Verify accepted identity before writing production source
+        if: steps.owner.outputs.historical_only != 'true'
+        env:
+          PUBLICATION_MODE: ${{ inputs.mode }}
+        run: node scripts/check-owner-transition.mjs
+      - uses: actions/configure-pages@v5
+      - name: Generate required public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
@@ -195,11 +205,6 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Owner approved growth10 record $RECORD"
           git push origin HEAD:main
-      - uses: actions/configure-pages@v5
-      - name: Generate required public history and evidence indexes
-        run: node scripts/build-public-record-indexes.mjs
-      - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages

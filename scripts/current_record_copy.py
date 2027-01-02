@@ -6,14 +6,16 @@ CORRECTION = json.loads(Path(__file__).with_name('current-record-copy-correction
 
 
 def current_record_copy(record):
-    if record.get('record_reference') != CORRECTION['record_reference']:
+    correction = next((row for row in [CORRECTION, *CORRECTION.get('additional', [])]
+                       if record.get('record_reference') == row['record_reference']), None)
+    if correction is None:
         return record
     for key in ('observed_at', 'published_at', 'evidence_sha256'):
         if key == 'evidence_sha256' and key not in record:
             continue
-        if record.get(key) != CORRECTION[key]:
+        if record.get(key) != correction[key]:
             raise ValueError('current_copy_binding_mismatch:' + key)
-    return dict(record, **CORRECTION['fields'])
+    return dict(record, **correction['fields'])
 
 
 def assert_current_copy_matches_accepted(current, accepted):

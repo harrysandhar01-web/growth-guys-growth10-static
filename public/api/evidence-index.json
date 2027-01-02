@@ -2,12 +2,51 @@
   "schema_version": "1.0",
   "site": "GROWTH10",
   "canonical_origin": "https://growthguysgrowth10.ca",
-  "current_record_reference": "growth10-checkout-20261230042911-52679596440",
-  "current_observed_at": "2026-12-30T04:29:11.557Z",
+  "current_record_reference": "growth10-owner-20270102092314-53278405877",
+  "current_observed_at": "2027-01-02T09:23:14.104Z",
   "current_record_url": "https://growthguysgrowth10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 63,
+  "evidence_count": 66,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c",
+      "bytes": 34706,
+      "record_references": [
+        "growth10-owner-20270102092314-53278405877"
+      ],
+      "declared_hashes": [
+        "6560687876e684c57a1cee3c1740a413f77cb40b909a0fa905319d685979ac2c"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/2027-01-01-growth10-bpc157/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f",
+      "bytes": 35750,
+      "record_references": [
+        "growth10-owner-20270101120555-53145809776"
+      ],
+      "declared_hashes": [
+        "9dac02d01d05f27e1355b1bc4486f430b6f29ee160334ecd9f00e1566e6ca01f"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230102554-52733623027/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "092be442fbbb33b1845bb45f09c33dfae6fa23f7f42c61e16a6d553bc0776170",
+      "bytes": 41010,
+      "record_references": [
+        "growth10-checkout-20261230102554-52733623027"
+      ],
+      "declared_hashes": [
+        "092be442fbbb33b1845bb45f09c33dfae6fa23f7f42c61e16a6d553bc0776170"
+      ],
+      "declared_hash_match": true
+    },
     {
       "evidence_url": "https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp",
       "availability": "file_present_in_snapshot",

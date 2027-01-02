@@ -7,7 +7,23 @@ import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {validateCurrentHTML,validateDateOnlyTree} from './validate-date-only-current.mjs';
 import {publishOwnerAttestedCheckout} from './publish-owner-attested-checkout.mjs';
-const root=path.resolve('public');
+// Exercise the historical date-only presentation in a disposable tree.
+// Live main normally contains an exact checkout and must never be rewritten.
+const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'growth10-date-only-'));
+test.after(()=>fs.rmSync(fixture,{recursive:true,force:true}));
+const root=path.join(fixture,'public');
+fs.cpSync('public',root,{recursive:true});
+const status=JSON.parse(fs.readFileSync(path.join(root,'checkout-status.json')));
+if (status.observed_at) {
+ // Retain coverage for legacy fact badges even on newer homepage layouts.
+ const file=path.join(root,'index.html');
+ const page=fs.readFileSync(file,'utf8');
+ fs.writeFileSync(file,page.replace('</body>','<span class="g10-fact-label">Verification date</span><span class="g10-fact-value">Older date</span></body>'));
+ const day=new Date(Date.parse(status.verification_date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+ publishOwnerAttestedCheckout(fixture,{code:'GROWTH10',verification_date:day,checkout_confirmed:true},
+   {actions:'true',actor:'harrysandhar01-web',ref:'refs/heads/main',repository:'harrysandhar01-web/growth-guys-growth10-static',now:day+'T20:00:00Z'});
+ execFileSync('python3',['-B','-c','import runpy,sys;runpy.run_path("scripts/project_checkout_status.py")["project"](sys.argv[1])',root],{stdio:'pipe'});
+}
 const expected=JSON.parse(fs.readFileSync(path.join(root,'checkout-status.json')));
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const display=value=>new Intl.DateTimeFormat('en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));

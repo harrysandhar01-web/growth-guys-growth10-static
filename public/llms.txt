@@ -32,15 +32,7 @@ Distinguish dated checkout evidence from editorial calculations. A pricing recor
 The records on this website relate to GROWTH10 only. Other codes and websites have separate verification histories.
 
 ## Latest checkout status
-GROWTH10: Verified at Checkout on December 30, 2026.
-Observed at: 2026-12-30T04:29:11.557Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp
-
-## Current accepted checkout observation
-Verified at checkout. GROWTH10; Product: MOTS-c 10mg - Single vial; Quantity: 1; Item price: CAD 30.00; Discount: CAD 3.00 (10%); Currency fee discount (2.5%): CAD 0.68; Total: CAD 46.32; Verified: December 29, 2026.
-Record reference: growth10-checkout-20261230042911-52679596440
-Observed at: 2026-12-30T04:29:11.557Z
-Published at: 2026-12-30T04:31:56.556Z
-Record: https://growthguysgrowth10.ca/owner-records/growth10-checkout-20261230042911-52679596440/
-Evidence: https://growthguysgrowth10.ca/evidence/growth10-checkout-20261230042911-52679596440/checkout.webp
+GROWTH10: Verified at Checkout on January 2, 2027.
+Observed at: 2027-01-02T09:23:14.104Z
+Record: https://growthguysgrowth10.ca/owner-records/growth10-owner-20270102092314-53278405877/
+Evidence: https://growthguysgrowth10.ca/evidence/2027-01-02-growth10-ghk-cu/checkout.webp

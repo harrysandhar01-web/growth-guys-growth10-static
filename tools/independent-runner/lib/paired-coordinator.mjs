@@ -1,6 +1,6 @@
 import { SUPERVISOR_POLICY } from './supervisor-policy.mjs';
 import { validBusinessDate, cycleDate, businessDate, captureAt, vancouverScheduledAt } from './supervisor-window.mjs';
-import { merchantBlocked, classifyBrowserFailure } from './checkout-browser-health.mjs';
+import { merchantAccessDenied as denied } from './checkout-browser-health.mjs';
 
 export const PAIRED_COORDINATOR_POLICY = Object.freeze({
   timezone: 'America/Toronto',
@@ -27,25 +27,7 @@ export function resolvePairedDateKey({ dateKey, scheduledAt, now = new Date() } 
   return dateKey;
 }
 
-function denied(value) {
-  // A timeout can wrap a merchant denial. Use the capture classifier before
-  // treating failures as site-local and proceeding to the other checkout.
-  const seen = new Set();
-  for (let error = value; error != null && !seen.has(error); error = error.cause) {
-    seen.add(error);
-    if (classifyBrowserFailure(error)?.code === 'merchant_security_or_access_challenge' ||
-        explicitDenial(error)) return true;
-  }
-  return false;
-}
-
-function explicitDenial(value) {
-  return value?.accessDenied === true || merchantBlocked(Number(value?.statusCode ?? value?.status ?? value?.response?.status),
-    [value?.message, value?.reason, value?.code, typeof value === 'string' ? value : ''].join(' ')) ||
-    /security_or_access_challenge|http[_ :]+(?:401|403|429)|forbidden|access_denied/i.test(
-      [value?.code, value?.reason, value?.message, value?.status, typeof value === 'string' ? value : ''].join(' '));
-}
-
+export { denied as merchantAccessDenied };
 // The caller owns the atomic reservation and the existing per-site runner.
 // Never interpret a resolved callback or a green job as checkout acceptance.
 export async function executePairedLanes({ dateKey: requestedDate, scheduledAt, now, executeLane, checkLane, sites = orderedLanes() }) {
@@ -124,29 +106,33 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     throw Error('paired_2101_schedule_required');
   const start = Date.parse(captureAt(dateKey));
   const end = Date.parse(captureAt(dateKey,15));
-  const inWindow = () => {
-    const time = new Date(clock()).getTime();
-    return time >= start && time < end;
-  };
+  const inWindow = time => time >= start && time < end;
+  // Lane preparation includes reservation I/O. Adapter entry is separate
+  // from both preparation and evidence of an actual merchant observation.
+  const adapterStarts = new Map();
   if (![checkLane, reserveLane, executeReserved, verifyAcceptance].every(fn => typeof fn === 'function'))
     throw Error('paired_site_adapters_required');
   // Start the owner-only handoff immediately, but do not hold the next
   // checkout behind GitHub I/O. Merchant work and denial checks stay serial.
   const handoffs = [];
+  const verifications = new Map();
   const report = await executePairedLanes({dateKey, scheduledAt, checkLane, async executeLane(site, context) {
-    if (!inWindow()) return {reason:'outside_start_window'};
+    if (!inWindow(new Date(clock()).getTime())) return {reason:'outside_start_window'};
     const reservation = await reserveLane(site, context);
     if (denied(reservation)) return {accessDenied:true};
     if (reservation?.allowed !== true || reservation.site !== site || reservation.dateKey !== dateKey ||
         typeof reservation.ref !== 'string' || !reservation.ref.trim()) return {reason:'reservation_unconfirmed'};
-    if (!inWindow()) return {reason:'reservation_outside_window'};
+    const entry = new Date(clock()).getTime();
+    if (!inWindow(entry)) return {reason:'reservation_outside_window'};
+    adapterStarts.set(site, entry);
     const result = await executeReserved(site, {...context, reservation, scheduledAt,
       maxCaptureAttempts: PAIRED_COORDINATOR_POLICY.captureAttempts});
     if (denied(result)) return {accessDenied:true};
     if (result?.profileId !== site || result.code !== site.toUpperCase() || result.dateKey !== dateKey)
       return {reason:'wrong_site_or_cycle'};
+    if (result.pending === true) return {reason:'checkout_pending'};
     if (result.rejected === true) {
-      if (result.accepted === true || result.pending === true) return {reason:'conflicting_checkout_state'};
+      if (result.accepted === true) return {reason:'conflicting_checkout_state'};
       const response = {rejected:true, evidenceSufficient:result.evidenceSufficient === true};
       if (response.evidenceSufficient && typeof publishManual === 'function') {
         handoffs.push((async () => {
@@ -164,8 +150,50 @@ export async function runNightlyPair({ scheduledAt, clock = () => new Date(), ch
     const observed = Date.parse(result.observedAt);
     if (!(observed >= start && observed < end && observed <= new Date(clock()).getTime()) ||
         businessDate(result.observedAt) !== dateKey) return {reason:'invalid_observation_time'};
-    return {accepted:await verifyAcceptance(site, reservation, result) === true};
+    // Merchant access checks are complete. The independent verifier reads
+    // only this site's retained evidence and GitHub metadata. Keep the claim
+    // unconfirmed until its own verification finishes, even if VIP finishes first.
+    verifications.set(site, (async () => {
+      try {
+        return await verifyAcceptance(site, {...reservation}, {...result}) === true;
+      } catch {
+        return false;
+      }
+    })());
+    return {accepted:false};
   }});
+  for (const lane of report.sites) {
+    const entry = adapterStarts.get(lane.site);
+    lane.adapterStartedAt = entry === undefined ? null : new Date(entry).toISOString();
+    lane.adapterDelayMs = entry === undefined ? null : entry - start;
+    if (lane.status !== 'unconfirmed' || !verifications.has(lane.site)) continue;
+    if (await verifications.get(lane.site)) {
+      lane.result.accepted = true;
+      lane.status = 'completed';
+    }
+  }
   await Promise.all(handoffs);
+  // A handoff may already hold a durable claim. Never tell an operator to
+  // dispatch again or count a GitHub request as a verified publication.
+  for (const lane of report.sites) {
+    if (lane.status !== 'manual_publication_required' || !Object.hasOwn(lane.result, 'manualHandoff')) continue;
+    lane.preHandoffStatus = lane.status;
+    switch (lane.result.manualHandoff) {
+      case 'dispatch_requested_publication_unconfirmed':
+        lane.status = 'manual_publication_requested';
+        break;
+      case 'claim_unconfirmed':
+      case 'claim_or_dispatch_uncertain_no_retry':
+        lane.status = 'manual_publication_unconfirmed_no_retry';
+        break;
+      case 'owner_checkout_or_publication_pending':
+      case 'existing_or_newer_record':
+        lane.status = lane.result.manualHandoff;
+        break;
+      default:
+        lane.status = 'manual_publication_reconciliation_required';
+    }
+  }
+  report.complete = report.sites.every(lane => lane.status === 'completed');
   return report;
 }

@@ -1,3 +1,4 @@
+import {requireObservedCheckout} from './read-manual-checkout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,7 +23,7 @@ try {
   date.setUTCDate(date.getUTCDate() - 1);
   date.setUTCHours(12, 15, 0, 0);
   const older = new Date(date);
-  older.setUTCMinutes(older.getUTCMinutes() - 1);
+  older.setUTCDate(older.getUTCDate() - 1);
   previous.observed_at = older.toISOString();
   fs.writeFileSync(current, JSON.stringify(previous));
 
@@ -43,6 +44,35 @@ try {
   const record = readManualCheckout(file, code, previous);
   assert.equal(record.observed_at, date.toISOString());
   assert.equal(record.shipping, null);
+  // A notification minute cannot stand in for the browser's original UTC.
+  const stamp = new Date(date.getTime()+12345).toISOString();
+  const day = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',dateStyle:'short'}).format(date);
+  const automated = {...request, estimated_total:false, shipping:'0.00', run_type:'automated',
+    observed_at:stamp, public_safe_provenance:true, source_image_sha256:record.original_screenshot.sha256,
+    date_convention:'America/Toronto', public_date_convention:'America/Toronto',
+    verification_date:day, public_verification_date:day};
+  for (const patch of [{observed_at:undefined},{observed_at:null},{verification_date:'1900-01-01'},
+      {source_image_sha256:'0'.repeat(64)},{notification_minute:day+'T12:15-07:00'}]) {
+    fs.writeFileSync(file,JSON.stringify({...automated,...patch}));
+    assert.throws(()=>readManualCheckout(file,code,previous));
+  }
+  fs.writeFileSync(file,JSON.stringify(automated));
+  const exact = readManualCheckout(file,code,previous);
+  assert.equal(exact.timestamp_precision,'milliseconds');
+  assert.equal(exact.observed_at,stamp);
+  assert.equal(exact.run_type,'automated');
+  assert.throws(()=>requireObservedCheckout(record),/original_utc_checkout_observation_required/);
+  requireObservedCheckout(exact);
+  const owner = {...request,run_type:'manual',observed_at:stamp,date_convention:'America/Toronto',
+    verification_date:day,source_image_sha256:record.original_screenshot.sha256};
+  fs.writeFileSync(file,JSON.stringify(owner));
+  const original = readManualCheckout(file,code,previous);
+  requireObservedCheckout(original);
+  assert.equal(original.observed_at,stamp);
+  assert.throws(()=>requireObservedCheckout({...original,verification_date:'2000-01-01'}));
+  assert.throws(()=>requireObservedCheckout({...original,observed_at:day}));
+  assert.throws(()=>requireObservedCheckout({...original,observed_at:stamp.replace('Z','+00:00')}));
+  fs.writeFileSync(file,JSON.stringify(request));
   const accepted = { ...previous, evidence_event_key: record.event_key, observed_at: record.observed_at,
     evidence_sha256: record.original_screenshot.sha256, status: 'Verified at checkout', observation_type: 'checkout',
     publication_phase: 'published', product_name: record.product, quantity: record.quantity,
@@ -66,10 +96,15 @@ try {
   execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', output], {
     env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file,
       GITHUB_ACTOR: "harrysandhar01-web", OWNER_CONFIRMED: "true", OWNER_REASON: "Isolated owner fallback test",
-      PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
+      PAYMENT_METHOD_CHANGED: "true", PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
     stdio: 'inherit',
   });
   const result = JSON.parse(fs.readFileSync(path.join(output, current)));
+  if (code === 'GROWTH10') {
+    assert.equal(result.payment_method_changed, true);
+    const dated = JSON.parse(fs.readFileSync(path.join(output, 'public', result.record_url, 'record.json')));
+    assert.equal(dated.payment_method_changed, true);
+  }
   assert.equal(result.status, 'Verified at checkout');
   assert.equal(result.timestamp_precision, 'minute');
   // The public projection uses neutral checkout wording; it must not claim automation.

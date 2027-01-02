@@ -1,5 +1,6 @@
+import {boundedOwnerRead} from './paired-read.mjs';
 import {execFile} from 'node:child_process';
-import {manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
+import {manualClaimAbsent,manualHandoff,stagedSubmissionReader} from './paired-manual-publication.mjs';
 import {ownerEvidenceReader} from './paired-evidence-reader.mjs';
 import { AUTOMATED_ACCEPTANCE, checkAutomatedSourceMetadata } from './verify-automated-source.mjs';
 import { classifyBrowserFailure } from '../tools/independent-runner/lib/checkout-browser-health.mjs';
@@ -9,7 +10,7 @@ import { runNightlyPair } from '../tools/independent-runner/lib/paired-coordinat
 import { checkoutReplayBlocker, reserveSiteRecovery } from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import { githubApi } from '../tools/independent-runner/lib/github-watchdog-storage.mjs';
 import { SITES } from '../tools/independent-runner/lib/github-watchdog.mjs';
-import { businessDate, captureAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
+import { businessDate, captureAt, vancouverDateKey, vancouverScheduledAt } from '../tools/independent-runner/lib/supervisor-window.mjs';
 
 // Use the existing endpoint, redaction and retry policies. Only paired callers
 // need concurrent CLI reads while the other site's handoff is outstanding.
@@ -106,7 +107,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
     clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory,
-    readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
+    readManualSubmission, ownerDescriptorDirectory, readOwnerPackage, readOwnerDescriptor, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
@@ -127,35 +128,50 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     const start = Date.parse(scheduledAt);
     const end = Date.parse(captureAt(dateKey,15));
     try {
-      const api = apiFor(await tokenFor(site));
+      const api = apiFor(await boundedOwnerRead(tokenFor(site)));
       const scoped = async (endpoint, options) => {
-        if (endpoint === read && !options) return api(read);
+        if (endpoint === read && !options) return boundedOwnerRead(api(read));
         if (endpoint !== root + 'refs' || options?.method !== 'POST' ||
             options.body?.ref !== 'refs/' + name || options.body.sha !== sha)
           throw Error('unexpected_owner_reservation');
-        if (!exact(await api(main), 'heads/main')) throw Error('owner_revision_changed');
+        if (!await manualClaimAbsent(api,site,dateKey)) throw Error('manual_publication_reserved');
+        if (!exact(await boundedOwnerRead(api(main)), 'heads/main')) throw Error('owner_revision_changed');
         const time = new Date(clock()).getTime();
         if (!(time >= start && time < end)) throw Error('reservation_window_closed');
         return api(endpoint, options);
       };
       const claim = await reserveSiteRecovery({api:scoped,profile:site,dateKey,kind:'missed-run',sourceRunId:'0',sha});
-      if (!claim.allowed || !exact(await api(read),name) || !exact(await api(main),'heads/main'))
+      if (!claim.allowed || !exact(await boundedOwnerRead(api(read)),name) || !exact(await boundedOwnerRead(api(main)),'heads/main'))
         return {allowed:false};
       // The atomic ref excludes other recovery workers. Check independent
       // owner jobs and public evidence once more without rejecting our own ref.
       // Retain this claim on uncertainty, including a job arriving during POST.
-      const recheck = withOwnerInventory({tokenFor,apiFor,fetchPublic,checkLane:()=>state});
-      const latest = await recheck(site,dateKey);
+      const latest = await checkLane(site,dateKey);
+      if (latest?.accessDenied === true || [latest, latest?.reason, latest?.code].some(value =>
+        classifyBrowserFailure(value)?.code === 'merchant_security_or_access_challenge')) return {accessDenied:true};
+      if (latest?.site!==site || latest.dateKey!==dateKey || latest.ownerRevision!==sha ||
+          latest.hostVerified!==true || latest.accessReady!==true || latest.accepted!==false ||
+          !await manualClaimAbsent(api,site,dateKey)) return {allowed:false};
       if (latest.pending !== false || latest.inventoryReason !== 'missing_due_run' ||
-          !exact(await api(main),'heads/main')) return {allowed:false};
+          !exact(await boundedOwnerRead(api(main)),'heads/main')) return {allowed:false};
       return {site,dateKey,ref:claim.ref,ownerRevision:sha,allowed:true};
     } catch {
       // Do not retry an uncertain write, release a ref or expose API details.
       return {allowed:false};
     }
   }
+  // Never allow a writable retained descriptor to authorize a protected handoff.
+  if (readOwnerPackage!==undefined || readOwnerDescriptor!==undefined) throw Error('ambiguous_owner_reader');
+  if (ownerDescriptorDirectory!==undefined) {
+    if (!submissionDirectory || typeof ownerDescriptorDirectory!=='string' ||
+        ownerDescriptorDirectory===submissionDirectory || readManualSubmission!==undefined)
+      throw Error('ambiguous_owner_reader');
+    readManualSubmission=stagedSubmissionReader(ownerDescriptorDirectory,{protectedInput:true});
+  } else if (submissionDirectory && readManualSubmission===undefined) {
+    readManualSubmission=stagedSubmissionReader(submissionDirectory);
+  }
   const publishManual = typeof readManualSubmission === 'function'
-    ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
+    ? manualHandoff({ownerWorkspaces,retentionDirectory:ownerDescriptorDirectory!==undefined?submissionDirectory:undefined,readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
   return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance,publishManual});
 }
 
@@ -163,7 +179,10 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
 // owner verifier for this reservation. Never obtain them from executeReserved.
 export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor = pairedGithubApi, clock = () => new Date()}) {
   return async (site, reservation, result) => {
-    try {
+    const controller=new AbortController();
+    const {signal}=controller;
+    const verify=async()=>{
+
       const {repository,code} = SITES[site];
       const {ownerRevision, dateKey, ref} = reservation;
       if (reservation.site !== site || reservation.allowed !== true ||
@@ -171,6 +190,7 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
           result.profileId !== site || result.code !== code || result.dateKey !== dateKey ||
           result.accepted !== true || result.rejected === true) return false;
       const {receipt, source} = await readVerifiedEvidence(site, {...reservation});
+      signal.throwIfAborted();
       const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
       if (source.schemaVersion !== 2 || source.status !== 'authenticated_automated_source_verified' ||
           source.owner !== 'harrysandhar01-web' || source.repository !== repository ||
@@ -197,15 +217,22 @@ export function pairedAcceptanceVerifier({readVerifiedEvidence, tokenFor, apiFor
           !(observed >= Date.parse(captureAt(dateKey)) &&
             observed < Date.parse(captureAt(dateKey,15)) &&
             observed <= accepted && accepted <= verified && verified <= new Date(clock()).getTime())) return false;
-      const api = apiFor(await tokenFor(site));
+      const token=await tokenFor(site);
+      signal.throwIfAborted();
+      const api=apiFor===pairedGithubApi ? pairedGithubApi(token,execFile,signal) : apiFor(token);
       const endpoint = 'repos/'+repository+'/actions/runs/'+source.sourceRunId;
       const run = await api(endpoint);
-      if (run.event !== 'schedule' || !(Date.parse(run.created_at) <= observed)) return false;
+      signal.throwIfAborted();
+      const evening = vancouverDateKey(captureAt(dateKey));
+      const created = Date.parse(run.created_at);
+      if (run.event !== 'schedule' || !(Date.parse(vancouverScheduledAt(evening)) <= created && created <= observed)) return false;
       const artifacts = await api(endpoint+'/artifacts?per_page=100');
+      signal.throwIfAborted();
       const artifact = checkAutomatedSourceMetadata({run,artifacts,receipt,profile:site,repository,currentRevision:ownerRevision});
       return artifact.id === source.artifactId && artifact.digest === 'sha256:'+source.artifactSha256;
-    } catch {
-      return false;
-    }
+    };
+    try { return await boundedOwnerRead(verify()); }
+    catch { return false; }
+    finally { controller.abort(); }
   };
 }
