@@ -37,6 +37,13 @@ if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
+if (mode === "new" && packageInput.startsWith('evidence/')) {
+  const { isLaptopPublication } = await import('./read-manual-checkout.mjs');
+  if (isLaptopPublication(packageInput, process.env)) {
+    await import('./owner-checkout-publish.mjs');
+    process.exit(0);
+  }
+}
 // New checkout evidence belongs to the checked single-image owner route, not
 // the legacy free-form cart transcription. Automated packages require their
 // independent acceptance-artifact workflow; never bypass that gate here.

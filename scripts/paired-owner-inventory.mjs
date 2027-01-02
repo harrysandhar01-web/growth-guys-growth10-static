@@ -155,7 +155,7 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
     }
   }
   const publishManual = typeof readManualSubmission === 'function'
-    ? manualHandoff({readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
+    ? manualHandoff({ownerWorkspaces,readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
   return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance,publishManual});
 }
 

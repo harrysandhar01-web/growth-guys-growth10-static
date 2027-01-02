@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +9,33 @@ import { currentRecordCopy, assertCurrentCopyMatchesAccepted } from './current-r
 import { readManualCheckout } from './read-manual-checkout.mjs';
 import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const read = file => JSON.parse(fs.readFileSync(file));
+// These four regressions describe a specific archived checkout. Never expect a
+// newer live record to carry December amounts or change the working site's data.
+const root = process.cwd();
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-december-copy-'));
+after(() => {
+  process.chdir(root);
+  fs.rmSync(fixtureRoot, {recursive:true, force:true});
+});
+const revision = 'c1443dfc6f06e4325404b4b3730ce85eb5a2d1c9';
+const archive = path.join(fixtureRoot, 'projection.tar');
+const snapshot = spawnSync('git', ['archive','--output='+archive,revision,'public'], {encoding:'utf8'});
+assert.equal(snapshot.status,0,'December regression requires git history at '+revision+' '+snapshot.stderr);
+const extract = spawnSync('tar',['-xf',archive,'-C',fixtureRoot],{encoding:'utf8'});
+assert.equal(extract.status,0,extract.stderr);
+for (const dir of ['operations','scripts']) fs.symlinkSync(path.join(root,dir),path.join(fixtureRoot,dir),'dir');
+process.chdir(fixtureRoot);
+// This snapshot predates the Toronto public convention. Apply only that
+// approved presentation field to the temporary aliases, retaining the UTC source.
+for (const file of ['public/api/current-record.json','public/api/current-record','public/current-record.json',
+                    'public/owner-records/current.json','public/api/variants/index.html']) {
+  const doc=read(file);
+  const copy=file.endsWith('index.html') ? doc.record : doc;
+  assert.equal(copy.record_reference,'growth10-checkout-20261230042911-52679596440');
+  assert.equal(copy.public_date_convention,'America/Vancouver');
+  copy.public_date_convention='America/Toronto';
+  fs.writeFileSync(file,JSON.stringify(doc));
+}
 const current = read('public/api/current-record.json');
 const retainedFile = path.join('public', current.record_url, 'record.json');
 const retainedBytes = fs.readFileSync(retainedFile);
@@ -69,9 +96,12 @@ test('future retained reader carries supplied merchant URL, actual label and unc
     const image = fs.readFileSync('operations/manual-checkout/growth10-20261230-motsc-042911/checkout.webp');
     fs.writeFileSync(path.join(temp, path.dirname(fixture), 'checkout.webp'), image);
     process.chdir(temp);
-    const request = { ...intake, product_url: current.product_url, payment_adjustment_label: current.payment_adjustment_label, displayed_usd: '32.18' };
+    const toronto = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(intake.observed_at));
+    const request = { ...intake, date_convention:'America/Toronto', public_date_convention:'America/Toronto',
+      verification_date:toronto, public_verification_date:toronto, product_url: current.product_url, payment_adjustment_label: current.payment_adjustment_label, displayed_usd: '32.18' };
     const previous = { ...retained, observed_at: '2026-12-29T00:00:00.000Z', evidence_event_key: 'different' };
     const run = data => { fs.writeFileSync(fixture, JSON.stringify(data)); return readManualCheckout(fixture, 'GROWTH10', previous, new Date('2026-12-30T05:00:00.000Z')); };
+    assert.throws(() => run(intake), /invalid_public_safe_checkout_provenance/);
     const candidate = run(request);
     assert.equal(candidate.product_url, current.product_url);
     assert.equal(candidate.payment_adjustment_label, 'Currency fee discount (2.5%)');

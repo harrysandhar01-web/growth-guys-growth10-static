@@ -225,6 +225,39 @@ def sync_commercial_claims(public, record):
     return changed
 
 
+def utc_key(value):
+    """Order UTC instants exactly, including fractional seconds beyond microseconds."""
+    match = re.fullmatch(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(?:Z|\+00:00)', value)
+    if not match:
+        raise ValueError('invalid_commercial_instant')
+    return datetime.fromisoformat(match[1]), (match[2] or '').ljust(9, '0')
+
+
+def supersedes_status(source, current):
+    if not current.get('observed_at'):
+        return commercial_date(source) > current['verification_date']
+    observed = utc_key(source['observed_at'])
+    previous = utc_key(current['observed_at'])
+    if observed != previous:
+        return observed > previous
+    # A later deployment may refresh status, never rebind an accepted event.
+    if source.get('evidence_event_key') or current.get('evidence_event_key'):
+        for key in ('evidence_event_key', 'record_reference', 'observed_at', 'evidence_url',
+                    'currency', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad',
+                    'shipping_cad', 'currency_fee_discount_cad', 'tax_cad', 'total_cad',
+                    'payment_method', 'payment_method_changed', 'bitcoin_adjustment_cad'):
+            if current.get(key) != source.get(key):
+                return False
+    # A corrected publication retains the same original observation and image.
+    # The caller still verifies the accepted archive and image bytes before writing.
+    return (source['observed_at'] == current['observed_at']
+            and source.get('code') == current.get('code') == 'GROWTH10'
+            and source.get('run_type') == current.get('run_type')
+            and source.get('evidence_sha256') == current.get('evidence_sha256')
+            and source.get('verification_date') == commercial_date(source)
+            and utc_key(source['published_at']) > utc_key(current['published_at']) >= observed)
+
+
 def project(public, deployment=False):
     public = Path(public)
     current = accepted_status(public)
@@ -234,7 +267,7 @@ def project(public, deployment=False):
     commercial_path = public / ('api/current-record.json' if latest.get('observed_at') else 'api/commercial-record.json')
     commercial_source = json.loads(commercial_path.read_text())
     # A newer genuine checkout wins; an older date-only attestation never pins it back.
-    newer = commercial_source['observed_at'] > current['observed_at'] if current.get('observed_at') else commercial_date(commercial_source) > current['verification_date']
+    newer = supersedes_status(commercial_source, current)
     if current.get('observed_at') and not newer:
         return sync_commercial_claims(public, current) if deployment else []
     if newer:

@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const correction = JSON.parse(fs.readFileSync(new URL('./current-record-copy-corrections.json', import.meta.url)));
+const primary = JSON.parse(fs.readFileSync(new URL('./current-record-copy-corrections.json', import.meta.url)));
 
 /** A copy repair is not acceptance: every unlisted field remains bound to the archive. */
 export function currentRecordCopy(record) {
-  if (record.record_reference !== correction.record_reference) return record;
+  const correction = [primary, ...(primary.additional ?? [])].find(row => row.record_reference === record.record_reference);
+  if (!correction) return record;
   for (const key of ['observed_at', 'published_at', 'evidence_sha256']) {
     // Public sanitized records intentionally omit the evidence digest.
     if (key === 'evidence_sha256' && !Object.hasOwn(record, key)) continue;

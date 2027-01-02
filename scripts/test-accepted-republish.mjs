@@ -11,7 +11,12 @@ const read = file => JSON.parse(fs.readFileSync(path.join(cwd,file)));
 const run = (script,args=[],env={}) => execFileSync(process.execPath,['scripts/'+script+'.mjs',...args],
   {cwd,env:{PATH:process.env.PATH,...env},stdio:['ignore','ignore','pipe']});
 try {
-  for (const dir of ['scripts','operations','public','assets']) fs.cpSync(dir,path.join(cwd,dir),{recursive:true});
+  fs.cpSync('scripts',path.join(cwd,'scripts'),{recursive:true});
+  // Restore a coherent acceptance snapshot only under the disposable test root.
+  // Today's owner record may legitimately be newer than this checkout.
+  const archive = path.join(cwd,'accepted.tar');
+  execFileSync('git',['archive','--output='+archive,'217e12819f10062d83cb4fd16a46f0e18214ef99','operations','public','assets']);
+  execFileSync('tar',['-xf',archive,'-C',cwd]);
   const accepted = read('operations/accepted-checkout.json');
   const pkg = read(accepted.evidence_package);
   const original = read('public/api/current-record.json');
