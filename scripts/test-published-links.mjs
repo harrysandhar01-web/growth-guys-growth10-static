@@ -44,3 +44,9 @@ for (const [, route] of home.matchAll(/href="(\/verification-archive\/[^"#]+)"/g
   }
 }
 assert.ok(archive.includes('id="check-2760001"'));
+
+if (routes.includes('/owner-updates/')) {
+  assert.ok(read('/about/index.html').includes('href="/owner-updates/"'));
+  for (const route of routes.filter(s => /^\/owner-updates\/owner-\d+\/$/.test(s)))
+    assert.ok(read('/owner-updates/index.html').includes('href="' + route + '"'));
+}

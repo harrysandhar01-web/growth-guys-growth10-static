@@ -19,6 +19,22 @@ export function linkPublishedPages(root) {
     if (updated !== html) fs.writeFileSync(target, updated);
   }
 
+  // Removing an expired homepage announcement must not orphan its archive.
+  // Link the history separately from verified checkout records.
+  const updates = '/owner-updates/';
+  if (routes.has(updates) && exists(updates)) {
+    const link = (html, route, label) => html.includes('href="' + route + '"') ? html :
+      html.replace(/<\/body>/i, () => '<p><a href="' + route + '">' + label + '</a></p></body>');
+    edit('/about/', html => link(html, updates, 'Owner update archive'));
+    edit(updates, html => {
+      for (const route of routes) {
+        if (/^\/owner-updates\/owner-\d+\/$/.test(route) && exists(route))
+          html = link(html, route, 'View archived owner update');
+      }
+      return html;
+    });
+  }
+
   // Resolve legacy redirects directly. Operational pages keep their sitemap policy.
   const aliases = {
     "/guides/growth10-owner-at-checkout-meaning/": "/guides/growth10-verified-at-checkout-meaning/",
