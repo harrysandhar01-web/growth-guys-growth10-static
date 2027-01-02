@@ -283,7 +283,7 @@ function writePairFixture(roots,site,reservation) {
 }
 
 import {testPng} from '../tools/independent-runner/test/fixtures/screenshot-png.mjs';
-for (const mode of ['conflicting payment','duplicate field','invalid encoding','changed before claim','withdrawn after claim','VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
+for (const mode of ['exact restart','exact protected','exact withdrawn','exact conflict','conflicting payment','duplicate field','invalid encoding','changed before claim','withdrawn after claim','VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch','automated growth','not image','truncated PNG','VIP wrong date','VIP wrong minute','VIP non UTC','VIP missing hash','intact','growth altered','VIP rejected','exact newer','exact older','exact mismatch','exact previous day','payment changed','missing payment fact','invalid payment fact','lost reply','wrong owner','changed package','wrong source','newer public','duplicate claim','screenshot claimed','job after claim','record after claim','altered image','unsafe permissions','linked submission','wrong repository','queued job','wrapped denial','transient timeout']) {
   test('offline paired handoff: '+mode,async t=>{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pair-integration-'));
     t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -328,6 +328,8 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
       source_image_sha256:createHash('sha256').update(image).digest('hex')
     });
     if(mode==='conflicting payment') observation.payment_method_changed=true;
+    const protectedMode=['exact restart','exact protected','exact withdrawn','exact conflict'].includes(mode);
+    if(protectedMode) observation.observed_at='2026-12-27T05:02:12.124Z';
     const serialized=mode==='duplicate field'
       ? '{"co\\u0064e":"VIP10",'+JSON.stringify(observation).slice(1)
       : JSON.stringify(observation);
@@ -364,8 +366,25 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
       fs.renameSync(descriptor,descriptor+'.other');
       fs.symlinkSync(descriptor+'.other',descriptor);
     }
+    const retained=path.join(dir,'retained');
+    const retainedFile=path.join(retained,path.basename(descriptor));
+    if(protectedMode) {
+      fs.mkdirSync(retained,{mode:0o700});
+      if(mode==='exact restart') {
+        const bytes=Buffer.from(JSON.stringify(item)+'\n');
+        const digest=createHash('sha256').update(bytes).digest('hex');
+        fs.writeFileSync(retainedFile,bytes,{mode:0o600});
+        fs.linkSync(retainedFile,path.join(retained,'.stage-'+digest+'-12345678-1234-4123-8123-123456789abc'));
+      }
+      if(mode==='exact conflict') fs.writeFileSync(retainedFile,'{}',{mode:0o600});
+      const access=fs.accessSync;
+      t.mock.method(fs,'accessSync',(file,flags)=>{
+        if(file===dir || file===descriptor) throw Object.assign(Error('fixture'),{code:'EROFS'});
+        return access(file,flags);
+      });
+    }
     const report=await runReservedOwnerPair({
-      submissionDirectory:dir,
+      submissionDirectory:protectedMode?retained:dir,ownerDescriptorDirectory:protectedMode?dir:undefined,
       ownerWorkspaces,scheduledAt,clock:()=> '2026-12-27T05:03:00.000Z',
       tokenFor:site=>site,
       checkLane:(site,dateKey)=>({site,dateKey,accessReady:true,hostVerified:true,ownerRevision:sha(site),accepted:false,pending:false}),
@@ -385,6 +404,7 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
         if(endpoint===prefix+'contents/'+inputs.evidence_package+'?ref='+sha(site))
         {
           if(mode==='changed before claim') fs.writeFileSync(descriptor,JSON.stringify({...item,owner_reason:'changed'}));
+          if(protectedMode) return {...file(observation),path:inputs.evidence_package,size:Buffer.byteLength(serialized)};
           if(mode==='duplicate field') return {...file(observation),content:Buffer.from(serialized).toString('base64')};
           if(mode==='invalid encoding') return {...file(observation),content:'!'+file(observation).content};
           return file(mode==='changed package'?{}:observation);
@@ -396,7 +416,7 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
         }
         if(options?.method==='POST' && endpoint===prefix+'git/refs' && options.body.ref.includes('/manual-publication')){
           manualClaims.push(options.body);
-          if(mode==='withdrawn after claim' && manualClaims.length===2) fs.unlinkSync(descriptor);
+          if(['exact withdrawn','withdrawn after claim'].includes(mode) && manualClaims.length===2) fs.unlinkSync(descriptor);
           if(mode==='duplicate claim'||(manualClaims.length===2 && mode==='screenshot claimed')) throw Error('422');
           return {ref:options.body.ref,object:{sha:sha(site)}};
         }
@@ -456,6 +476,8 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
       'altered image':'image_changed','unsafe permissions':'submission_unconfirmed',
       'linked submission':'submission_unconfirmed','wrong repository':'submission_unconfirmed','queued job':'owner_checkout_or_publication_pending','VIP rejected':'dispatch_requested_publication_unconfirmed','lost reply':'claim_or_dispatch_uncertain_no_retry',
       'screenshot claimed':'claim_or_dispatch_uncertain_no_retry',
+      'exact restart':'dispatch_requested_publication_unconfirmed',
+      'exact protected':'dispatch_requested_publication_unconfirmed','exact withdrawn':'claim_or_dispatch_uncertain_no_retry','exact conflict':'submission_unconfirmed',
       'conflicting payment':'evidence_unconfirmed','duplicate field':'submission_unconfirmed','invalid encoding':'submission_unconfirmed',
       'changed before claim':'submission_changed','withdrawn after claim':'claim_or_dispatch_uncertain_no_retry',
       'record after claim':'reserved_record_changed_no_dispatch',
@@ -465,12 +487,14 @@ for (const mode of ['conflicting payment','duplicate field','invalid encoding','
     if(['VIP original changed','VIP wrong revision','VIP fixture','VIP retimed','VIP missing package','automated payment mismatch'].includes(mode))
       outcome[mode]='original_capture_unconfirmed';
     if(outcome[mode]) assert.equal(report.sites[sites.indexOf(target)].result.manualHandoff,outcome[mode]);
-    const sent=['automated growth','VIP rejected','lost reply','payment changed','exact newer'].includes(mode);
+    if(protectedMode) assert.deepEqual(JSON.parse(fs.readFileSync(retainedFile)),mode==='exact conflict'?{}:item);
+    if(protectedMode) assert.deepEqual(fs.readdirSync(retained),[path.basename(descriptor)]);
+    const sent=['exact restart','exact protected','automated growth','VIP rejected','lost reply','payment changed','exact newer'].includes(mode);
     if (target==='growth10') inputs.payment_method_changed=mode==='payment changed';
     assert.deepEqual(dispatches,sent?[{site:target,ref:'main',inputs:{...inputs,mode:'new',observation_scope:'checkout-payment-screen'}}]:[]);
     const ref='refs/heads/automation-recovery/'+target+'/2026-12-27/manual-publication';
     const expectedClaims=[];
-    if(sent||['withdrawn after claim','screenshot claimed','record after claim','job after claim'].includes(mode)){
+    if(sent||['exact withdrawn','withdrawn after claim','screenshot claimed','record after claim','job after claim'].includes(mode)){
       expectedClaims.push({ref,sha:sha(target)},{ref:ref+'-'+item.imageSha256,sha:sha(target)});
     } else if(mode==='duplicate claim') expectedClaims.push({ref,sha:sha(target)});
     assert.deepEqual(manualClaims,expectedClaims);
@@ -691,4 +715,42 @@ test('payment change input reaches the record without guessing or overriding evi
     assert.throws(()=>paymentChangeFact(flag,String(!flag)),/conflicting_payment_change_fact/);
   }
   for(const bad of ['', 'yes', 'False', 1, null]) assert.throws(()=>paymentChangeFact(null,bad),/invalid_payment_change_fact/);
+});
+
+import {stagedSubmissionReader} from './paired-manual-publication.mjs';
+test('protected owner inbox cannot authorize itself or mix competing readers',()=>{
+  const config={submissionDirectory:'/private/output',ownerDescriptorDirectory:'/private/input',
+    checkLane:()=>assert.fail('unexpected inventory'),tokenFor:()=>assert.fail('unexpected auth'),
+    readVerifiedEvidence:()=>assert.fail('unexpected evidence')};
+  for (const change of [{ownerDescriptorDirectory:config.submissionDirectory},
+      {readOwnerDescriptor:()=>null},{readOwnerPackage:()=>null}]) {
+    assert.throws(()=>runReservedOwnerPair({...config,...change}),/ambiguous_owner_reader/);
+  }
+});
+
+test('protected inbox rejects ordinary permission denial and replacement during read',t=>{
+  const directory=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'protected-source-')));
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const site='growth10',dateKey='2026-12-29',ownerRevision='a'.repeat(40);
+  const reservation={site,dateKey,ownerRevision,allowed:true,
+    ref:'refs/heads/automation-recovery/'+site+'/'+dateKey+'/missed-run-0'};
+  const file=path.join(directory,site+'-'+dateKey+'.json');
+  const bytes=JSON.stringify({repository:'harrysandhar01-web/growth-guys-growth10-static',
+    ownerRevision,imageSha256:'c'.repeat(64)});
+  fs.writeFileSync(file,bytes,{mode:0o600});
+  const read=stagedSubmissionReader(directory,{protectedInput:true});
+  assert.equal(read(site,reservation),null);
+  let code='EACCES',checks=0;
+  t.mock.method(fs,'accessSync',target=>{
+    if (target===file && ++checks===2) {
+      fs.writeFileSync(file+'.replacement',bytes,{mode:0o600});
+      fs.renameSync(file+'.replacement',file);
+    }
+    throw Object.assign(Error('mount fixture'),{code});
+  });
+  assert.equal(read(site,reservation),null);
+  code='EROFS';
+  assert.equal(read(site,reservation),null);
+  assert.equal(checks,2);
+  assert.deepEqual(read(site,reservation),JSON.parse(bytes));
 });

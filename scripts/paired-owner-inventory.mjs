@@ -107,7 +107,7 @@ export function runInventoryCheckedPair({tokenFor, fetchPublic, apiFor, ...adapt
 // Use the existing missed-run-0 ref so watchdog and pair contend for one slot.
 export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchPublic,
     clock = () => new Date(), scheduledAt, checkLane: localCheck, executeReserved, submissionDirectory,
-    readManualSubmission = submissionDirectory ? stagedSubmissionReader(submissionDirectory) : undefined, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
+    readManualSubmission, ownerDescriptorDirectory, readOwnerPackage, readOwnerDescriptor, ownerWorkspaces, readVerifiedEvidence = ownerEvidenceReader(ownerWorkspaces)}) {
   if (typeof readVerifiedEvidence !== 'function') throw Error('paired_evidence_reader_required');
   const verifyAcceptance = pairedAcceptanceVerifier({readVerifiedEvidence,tokenFor,apiFor,clock});
   const checkLane = withOwnerInventory({tokenFor, apiFor, fetchPublic, checkLane:localCheck});
@@ -160,8 +160,18 @@ export function runReservedOwnerPair({tokenFor, apiFor = pairedGithubApi, fetchP
       return {allowed:false};
     }
   }
+  // Never allow a writable retained descriptor to authorize a protected handoff.
+  if (readOwnerPackage!==undefined || readOwnerDescriptor!==undefined) throw Error('ambiguous_owner_reader');
+  if (ownerDescriptorDirectory!==undefined) {
+    if (!submissionDirectory || typeof ownerDescriptorDirectory!=='string' ||
+        ownerDescriptorDirectory===submissionDirectory || readManualSubmission!==undefined)
+      throw Error('ambiguous_owner_reader');
+    readManualSubmission=stagedSubmissionReader(ownerDescriptorDirectory,{protectedInput:true});
+  } else if (submissionDirectory && readManualSubmission===undefined) {
+    readManualSubmission=stagedSubmissionReader(submissionDirectory);
+  }
   const publishManual = typeof readManualSubmission === 'function'
-    ? manualHandoff({ownerWorkspaces,readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
+    ? manualHandoff({ownerWorkspaces,retentionDirectory:ownerDescriptorDirectory!==undefined?submissionDirectory:undefined,readManualSubmission,tokenFor,apiFor,fetchPublic,clock}) : undefined;
   return runNightlyPair({scheduledAt,clock,checkLane,reserveLane,executeReserved,verifyAcceptance,publishManual});
 }
 

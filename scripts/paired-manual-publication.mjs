@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
 // timestamp conversion, automated acceptance or inference of owner confirmation.
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {businessDate} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
-export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
+export function manualHandoff({ownerWorkspaces,retentionDirectory,readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
   const verifyRetainedCapture=ownerWorkspaces ? retainedCaptureVerifier(ownerWorkspaces) : null;
   return async (site, reservation) => {
     let claimed=false;
@@ -19,7 +19,9 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
       const {repository,origin,code}=SITES[site];
       const readStaged=()=>boundedOwnerRead(readManualSubmission(site,{...reservation}));
       const item=structuredClone(await readStaged());
-      const unchanged=async()=>isDeepStrictEqual(item,await readStaged());
+      const retained=retentionDirectory && stagedSubmissionReader(retentionDirectory);
+      const unchanged=async()=>isDeepStrictEqual(item,await readStaged()) &&
+        (!retained || isDeepStrictEqual(item,retained(site,reservation)));
       if (item?.site!==site || item.dateKey!==reservation.dateKey || item.reservationRef!==reservation.ref ||
           item.owner_confirmed!==true || typeof item.owner_reason!=='string' ||
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
@@ -50,6 +52,8 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
       const file=await api(root+'/contents/'+item.evidence_package+'?ref='+sha);
       if(file.type!=='file'||file.encoding!=='base64') return 'submission_unconfirmed';
       const bytes=decodeContent(file.content);
+      if (retained && (file.path!==item.evidence_package || bytes.length!==file.size ||
+          bytes.length>1048576 || !bytes.length)) return 'submission_unconfirmed';
       if(createHash('sha256').update(bytes).digest('hex')!==item.observationSha256) return 'submission_changed';
       const data=readEvidenceJson(bytes);
       if(site==='growth10' && Object.hasOwn(data,'payment_method_changed') &&
@@ -112,6 +116,13 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
         try { verifyRetainedCapture(site,reservation,item,stamp,screenshot); }
         catch { return 'original_capture_unconfirmed'; }
       }
+      // The read-only service remains authoritative even after a restart.
+      // Stage only after checking the pinned GitHub files and original capture.
+      if(retained) {
+        if(!(automated || exactManual) || !isDeepStrictEqual(item,await readStaged()))
+          return 'submission_unconfirmed';
+        retainDescriptor(retentionDirectory,site,reservation,item);
+      }
       async function readCurrent(phase) {
         const url=new URL('/api/current-record.json',origin);
         url.searchParams.set('manual',Date.now()+'-'+phase);
@@ -159,7 +170,13 @@ export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, a
 // The authenticated staging service supplies this private directory separately
 // from the checkout workspace. Never take the directory or descriptor from a
 // browser result. Missing or unreadable submissions leave direct owner use intact.
-export function stagedSubmissionReader(directory) {
+function readOnlyMount(target) {
+  try { fs.accessSync(target,fs.constants.W_OK); }
+  catch(error) { return error.code==='EROFS'; }
+  return false;
+}
+
+export function stagedSubmissionReader(directory,{protectedInput=false}={}) {
   return (site, reservation) => {
     if (!Object.hasOwn(SITES,site) || reservation.site!==site || reservation.allowed!==true ||
         !/^\d{4}-\d{2}-\d{2}$/.test(reservation.dateKey) ||
@@ -168,13 +185,23 @@ export function stagedSubmissionReader(directory) {
     const privateOwner = stat => stat.uid===process.getuid() && (stat.mode & 0o077)===0;
     const root=fs.statSync(directory);
     if (!root.isDirectory() || !privateOwner(root)) return null;
+    if (protectedInput && !readOnlyMount(directory)) return null;
     const filename=path.join(directory,site+'-'+reservation.dateKey+'.json');
     const fd=fs.openSync(filename,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
     try {
       const stat=fs.fstatSync(fd);
       if (!privateOwner(stat) || !stat.isFile() || stat.nlink!==1 || stat.size>16384) return null;
+      if (protectedInput && !readOnlyMount(filename)) return null;
       const bytes=Buffer.alloc(stat.size);
       if (fs.readSync(fd,bytes)!==stat.size || fs.fstatSync(fd).size!==stat.size) return null;
+      if (protectedInput) {
+        // A bind mount over just the file can differ from its parent. Reject
+        // withdrawals, replacements or remounts while the file was open.
+        if (!readOnlyMount(directory) || !readOnlyMount(filename)) return null;
+        const current=fs.lstatSync(filename);
+        if (current.dev!==stat.dev || current.ino!==stat.ino || current.size!==stat.size ||
+            current.ctimeMs!==stat.ctimeMs || current.nlink!==1) return null;
+      }
       const item=readEvidenceJson(bytes);
       if (item.repository!==SITES[site].repository || item.ownerRevision!==reservation.ownerRevision ||
           !/^[a-f0-9]{64}$/.test(item.imageSha256)) return null;
@@ -221,4 +248,70 @@ function decodeContent(content) {
   const bytes=Buffer.from(compact,'base64');
   if(bytes.toString('base64')!==compact) throw Error('invalid_evidence_encoding');
   return bytes;
+}
+
+function syncDirectory(directory) {
+  const parent=fs.openSync(directory,'r');
+  try {fs.fsyncSync(parent);} finally {fs.closeSync(parent);}
+}
+
+// A crash after link but before unlink leaves the completed descriptor with
+// two names. Only the writer with the same trusted input can finish the link.
+// Normal readers must continue rejecting every multiply linked descriptor.
+function reconcileStageLink(directory,destination,prefix,bytes) {
+  const fd=fs.openSync(destination,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+  try {
+    const info=fs.fstatSync(fd,{bigint:true});
+    if(info.nlink!==2n) return;
+    if(!info.isFile() || info.uid!==BigInt(process.getuid()) || (info.mode & 0o077n)!==0n ||
+        info.size!==BigInt(bytes.length)) throw Error('staged_submission_conflict');
+    const retained=Buffer.alloc(bytes.length);
+    if(fs.readSync(fd,retained)!==bytes.length || !retained.equals(bytes)) throw Error('staged_submission_conflict');
+    const sameFile=filename=>{
+      const stat=fs.lstatSync(filename,{bigint:true,throwIfNoEntry:false});
+      return stat?.isFile() && stat.dev===info.dev && stat.ino===info.ino && stat.nlink===2n;
+    };
+    for(const name of fs.readdirSync(directory)) {
+      if(!name.startsWith(prefix) || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(name.slice(prefix.length))) continue;
+      const alias=path.join(directory,name);
+      if(!sameFile(alias) || !sameFile(destination)) continue;
+      syncDirectory(directory);
+      fs.unlinkSync(alias);
+      return;
+    }
+  } finally {fs.closeSync(fd);}
+}
+
+function retainDescriptor(directory,site,reservation,item) {
+  const {dateKey}=reservation;
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  if(!path.isAbsolute(directory) || fs.realpathSync(directory)!==directory) throw Error('invalid_staging_directory');
+  const stat=fs.statSync(directory);
+  if(!stat.isDirectory() || stat.uid!==process.getuid() || (stat.mode & 0o077)!==0)
+    throw Error('invalid_staging_directory');
+  const destination=path.join(directory,site+'-'+dateKey+'.json');
+  const bytes=Buffer.from(JSON.stringify(item)+'\n');
+  const prefix='.stage-'+digest(bytes)+'-';
+  const temporary=path.join(directory,prefix+randomUUID());
+  const fd=fs.openSync(temporary,'wx',0o600);
+  try {
+    try {
+      fs.writeFileSync(fd,bytes);
+      fs.fsyncSync(fd);
+    } finally {fs.closeSync(fd);}
+    // Atomic no-replace. A competing writer can only supply the identical item.
+    try {fs.linkSync(temporary,destination);}
+    catch(error) {
+      if(error.code!=='EEXIST') throw error;
+      reconcileStageLink(directory,destination,prefix,bytes);
+    }
+    syncDirectory(directory);
+  } finally {
+    // An identical concurrent writer may have completed the unlink.
+    try {fs.unlinkSync(temporary);} catch(error) {if(error.code!=='ENOENT') throw error;}
+  }
+  syncDirectory(directory);
+  if(!isDeepStrictEqual(stagedSubmissionReader(directory)(site,reservation),item))
+    throw Error('staged_submission_conflict');
+  return item;
 }
