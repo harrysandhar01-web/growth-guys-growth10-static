@@ -171,7 +171,7 @@ class Projection:
         self.date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
         zone_label = f'{self.observed:%Z}'
         self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
-        precision = ' (approx.)' if self.manual else ''
+        precision = ' (approx.)' if record.get('observed_time_precision') == 'minute' else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.checkout = record.get('observation_type') == 'checkout'
         self.method = 'Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method']

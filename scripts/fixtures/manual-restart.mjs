@@ -1,0 +1,110 @@
+// Offline child process. Only files inside the test's private directory
+// survive a simulated interruption. No GitHub client or browser is used.
+import {testPng} from '../../tools/independent-runner/test/fixtures/screenshot-png.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {manualHandoff,stagedSubmissionReader} from '../paired-manual-publication.mjs';
+
+const [directory,site,phase]=process.argv.slice(2);
+const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
+const dateKey='2026-12-27', ownerRevision='a'.repeat(40), stagedRevision='b'.repeat(40);
+const base='refs/heads/automation-recovery/'+site+'/'+dateKey+'/';
+const reservation={allowed:true,site,dateKey,ownerRevision,ref:base+'missed-run-0'};
+const filename=name=>path.join(directory,site+'-'+name);
+const save=(name,obj)=>fs.writeFileSync(filename(name),JSON.stringify(obj),{flag:'wx',mode:0o600});
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const large=phase==='largeBlob'||fs.existsSync(filename('large'));
+if(phase==='largeBlob') save('large',true);
+const image=testPng();
+const code=site.toUpperCase();
+const stamp=phase==='priorDay'?'2026-12-27T04:59:59.999Z':'2026-12-27T05:00:00.001Z';
+let observation=Buffer.from(JSON.stringify({code,checkout_code_applied:true,public_safe_image:true,
+  run_type:'manual',notification_minute:stamp.slice(0,16)+'Z',observed_at:stamp,
+  date_convention:'America/Toronto',verification_date:dateKey,source_image_sha256:digest(image),image:'proof.png'}));
+if(phase==='duplicateKey')observation=Buffer.from('{"co\\u0064e":"OTHER",'+observation.toString().slice(1));
+if(phase==='invalidUtf8')observation=Buffer.concat([Buffer.from('{"note":"'),Buffer.from([255]),Buffer.from('",'),observation.subarray(1)]);
+const folder='operations/manual-checkout/restart/';
+const clock=()=>'2026-12-27T05:03:00Z';
+const staging=['linkCrash','restage','changedSource'].includes(phase);
+const retentionDirectory=staging?path.join(directory,'out'):undefined;
+if(phase==='linkCrash'){
+  fs.mkdirSync(retentionDirectory,{mode:0o700});
+  const link=fs.linkSync;
+  fs.linkSync=(from,to)=>{link(from,to);process.exit(73);};
+}
+if(!['resume','restage','changedSource'].includes(phase)){
+  save(dateKey+'.json',{site,dateKey,repository,ownerRevision,stagedRevision,reservationRef:reservation.ref,
+    paymentMethodChanged:false,
+    fixture:[{code,note:'nested "code": { }'},{code}],
+    runType:JSON.parse(observation).run_type??'manual',owner_confirmed:true,owner_reason:'offline test',evidence_package:folder+'observation.json',
+    observationSha256:digest(observation),imageSha256:digest(image)});
+}
+if(phase==='duplicateDescriptor'){
+  const descriptor=filename(dateKey+'.json');
+  fs.writeFileSync(descriptor,'{"owner_confirmed":false,'+fs.readFileSync(descriptor,'utf8').slice(1));
+}
+const record={code,record_reference:'prior',observed_at:'2026-12-27T04:02:00Z',
+  published_at:'2026-12-27T04:04:00Z',status:'accepted',evidence_url:'/prior.png',evidence_sha256:'f'.repeat(64)};
+const file=(bytes,name)=>({type:'file',encoding:'base64',size:bytes.length,path:name,
+  content:bytes.toString('base64'),sha:'c'.repeat(40)});
+const api=async(endpoint,options)=>{
+  if(endpoint==='user')return {login:owner};
+  const root='repos/'+repository+'/';
+  if(!endpoint.startsWith(root))throw Error('unexpected repository');
+  const route=endpoint.slice(root.length);
+  if(options?.method==='POST'){
+    fs.appendFileSync(filename('writes'),route+'\n');
+    if(route==='git/refs'){
+      const claim={ref:options.body.ref,object:{type:'commit',sha:options.body.sha}};
+      save(claim.ref.endsWith('/manual-publication')?'claim':'proof',claim);
+      if(phase==='withdrawn')fs.renameSync(filename(dateKey+'.json'),filename('retained'));
+      if(phase==='claim')process.exit(71);
+      return claim;
+    }
+    if(route==='actions/workflows/owner-manual-publish.yml/dispatches'){
+      if(phase==='dispatch')process.exit(72);
+      if(large||staging)return null;
+    }
+    throw Error('unexpected write');
+  }
+  if(route==='git/ref/'+base.slice(5)+'manual-publication-'+digest(image))
+    return JSON.parse(fs.readFileSync(filename('proof')));
+  if(route==='git/ref/heads/main')return {ref:'refs/heads/main',object:{type:'commit',sha:stagedRevision}};
+  if(route==='git/ref/'+reservation.ref.slice(5)){
+    const changed=phase==='before' || (phase==='after' && fs.existsSync(filename('claim')));
+    return {ref:reservation.ref,object:{type:'commit',sha:changed?stagedRevision:ownerRevision}};
+  }
+  if(route==='git/ref/'+base.slice(5)+'manual-publication'){
+    if(phase==='replaced'){
+      const descriptor=filename(dateKey+'.json');
+      const item=JSON.parse(fs.readFileSync(descriptor));
+      fs.writeFileSync(descriptor,JSON.stringify({...item,observationSha256:'0'.repeat(64)}));
+    }
+    if(!fs.existsSync(filename('claim')))throw Object.assign(Error('absent'),{status:404});
+    return JSON.parse(fs.readFileSync(filename('claim')));
+  }
+  if(large && route==='git/blobs/'+'c'.repeat(40) && options?.raw){
+    const blob=file(image,folder+'proof.png');
+    blob.content=blob.content.match(/.{1,60}/g).join('\n');
+    return Buffer.from(JSON.stringify(blob));
+  }
+  if(route.startsWith('actions/runs?'))return {total_count:0,workflow_runs:[]};
+  if(route==='contents/public/api/current-record.json?ref=main')return file(Buffer.from(JSON.stringify(record)));
+  for(const [name,bytes] of [['observation.json',observation],['proof.png',image]])
+    if(route==='contents/'+folder+name+'?ref='+stagedRevision){
+      const entry=file(bytes,folder+name);
+      if(phase==='changedSource' && name==='proof.png') entry.content=Buffer.alloc(bytes.length).toString('base64');
+      if(name==='proof.png' && large)return {...entry,encoding:'none',content:''};
+      if(name==='proof.png' && phase==='badImageEncoding')entry.content+='!';
+      if(name==='observation.json' && phase==='badJsonEncoding')entry.content='!'+entry.content;
+      if(name==='observation.json' && phase==='wrongPath')entry.path='operations/manual-checkout/other/'+name;
+      if(name==='observation.json' && phase==='wrongSize')entry.size++;
+      return entry;
+    }
+  throw Error('unexpected read');
+};
+const handoff=manualHandoff({retentionDirectory,readManualSubmission:stagedSubmissionReader(directory),
+  clock,tokenFor:()=>site,apiFor:()=>api,
+  fetchPublic:async url=>({url,status:200,json:async()=>record})});
+save(phase+'-result',await handoff(site,reservation));
