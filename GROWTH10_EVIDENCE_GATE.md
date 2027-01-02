@@ -2,7 +2,11 @@
 
 The GROWTH10 owner publication lane now requires a site-specific retained evidence package before `owner-manual-publish.mjs` can write any record. This is a validation gate, not an acceptance receipt and not a publication receipt.
 
-## Required path
+## Checkout evidence
+
+For checkout-payment-screen publication use [the retained screenshot and observation](operations/manual-checkout/README.md). The validator checks the UTC timestamp, public-safe provenance, original hash, checkout facts and Toronto day. Automated V2 packages retain their own acceptance and artifact gates. A cart-only package cannot advance checkout verification.
+
+## Cart evidence path
 
 1. A GROWTH10 candidate package is supplied through the owner workflow's `evidence_package` input.
 2. `scripts/validate-growth10-evidence.mjs` verifies the exact GROWTH10 identity, canonical event key and Toronto evidence day, non-future timestamp, cart-only scope, exact 10% discount arithmetic, separate Bitcoin discount, successful merchant response, independent original evidence roles, original bytes, MIME signatures, SHA-256 digests, bounded capture timing, and the complete prohibited-action boundary.

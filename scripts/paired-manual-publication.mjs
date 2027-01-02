@@ -1,3 +1,5 @@
+import {retainedCaptureVerifier} from './paired-evidence-reader.mjs';
+import {inspectOriginalPng} from '../tools/independent-runner/lib/screenshot-image.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 // Only consume a trusted, already-staged owner submission. No evidence creation,
@@ -7,7 +9,8 @@ import {SITES,OWNER} from '../tools/independent-runner/lib/github-watchdog.mjs';
 import {ownerLaneBlocker} from '../tools/independent-runner/lib/github-site-recovery.mjs';
 import {businessDate} from '../tools/independent-runner/lib/supervisor-window.mjs';
 
-export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
+export function manualHandoff({ownerWorkspaces,readManualSubmission, tokenFor, apiFor, fetchPublic=fetch, clock}) {
+  const verifyRetainedCapture=ownerWorkspaces ? retainedCaptureVerifier(ownerWorkspaces) : null;
   return async (site, reservation) => {
     let claimed=false;
     try {
@@ -18,6 +21,13 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !item.owner_reason.trim() || item.owner_reason.length>700 ||
           !/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(item.evidence_package) ||
           !/^[a-f0-9]{64}$/.test(item.observationSha256)) return 'submission_unconfirmed';
+      // GROWTH10 publishes this fact verbatim. Never let the workflow
+      // default an unknown observation to "no payment method changed".
+      const payment = {};
+      if (site==='growth10') {
+        if (typeof item.paymentMethodChanged!=='boolean') return 'payment_change_fact_required';
+        payment.payment_method_changed=item.paymentMethodChanged;
+      }
       const api=apiFor(await tokenFor(site));
       if ((await api('user')).login!==OWNER) return 'owner_identity_unconfirmed';
       const root='repos/'+repository;
@@ -37,7 +47,24 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
           !['automated','manual','checkout'].includes(item.runType) ||
           (data.run_type??'manual')!==item.runType || !/^[A-Za-z0-9_-]+\.(png|jpe?g|webp)$/i.test(data.image))
         return 'evidence_unconfirmed';
-      const stamp=data.run_type==='automated'?data.observed_at:data.notification_minute;
+      // Match the owner's exact manual reader. Rounding to the notification
+      // minute can hide a newer observation or credit the wrong Toronto day.
+      const exactManual=data.run_type==='manual' && Object.hasOwn(data,'observed_at');
+      const stamp=data.run_type==='automated'||exactManual?data.observed_at:data.notification_minute;
+      const automated=data.run_type==='automated';
+      if (automated||exactManual) {
+        const minute=Date.parse(data.notification_minute);
+        const observed=Date.parse(stamp);
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(data.notification_minute) ||
+            !Number.isFinite(observed) || new Date(observed).toISOString()!==stamp ||
+            !(observed>=minute && observed-minute<60000) ||
+            data.date_convention!=='America/Toronto' || data.verification_date!==reservation.dateKey ||
+            data.source_image_sha256!==item.imageSha256) return 'wrong_observation_window';
+      }
+      if (automated && data.public_safe_provenance===true &&
+          (data.notification_minute!==stamp.slice(0,16)+'Z' ||
+           data.public_date_convention!=='America/Toronto' ||
+           data.public_verification_date!==reservation.dateKey)) return 'wrong_observation_window';
       if(typeof stamp!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(stamp) ||
           !Number.isFinite(Date.parse(stamp)) || businessDate(stamp)!==reservation.dateKey ||
           !(Date.parse(stamp)<=new Date(clock()).getTime())) return 'wrong_observation_window';
@@ -53,11 +80,36 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       const digest=createHash('sha256').update(screenshot).digest('hex');
       if (screenshot.length!==image.size || digest!==item.imageSha256 ||
           (data.source_image_sha256!==undefined && data.source_image_sha256!==digest)) return 'image_changed';
-      const url=new URL('/api/current-record.json',origin);
-      url.searchParams.set('manual',String(Date.now()));
-      const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
-      if(response.status!==200||response.url!==url.href) return 'public_unconfirmed';
-      const current=await response.json();
+      // A matching descriptor digest alone cannot establish that the bytes
+      // contain an image. Check the original without rewriting its contents.
+      const extension=path.extname(data.image).toLowerCase();
+      if(extension==='.png'){
+        try { inspectOriginalPng(screenshot); }
+        catch (error) {
+          // The browser decoder covers RGB/RGBA. Preserve other manual PNG
+          // variants for the owner reader only when the file has an end chunk.
+          if(automated || error.message!=='screenshot_format_unsupported' ||
+              screenshot.subarray(-12).toString('hex')!=='0000000049454e44ae426082') return 'image_unconfirmed';
+        }
+      } else if(extension==='.webp'){
+        if(screenshot.length<20 || screenshot.toString('latin1',0,4)!=='RIFF' ||
+            screenshot.readUInt32LE(4)!==screenshot.length-8 ||
+            screenshot.toString('latin1',8,15)!=='WEBPVP8') return 'image_unconfirmed';
+      } else if(screenshot.length<5 || screenshot.subarray(0,3).toString('hex')!=='ffd8ff' ||
+          screenshot.subarray(-2).toString('hex')!=='ffd9') return 'image_unconfirmed';
+      if(automated){
+        try { verifyRetainedCapture(site,reservation,item,stamp,screenshot); }
+        catch { return 'original_capture_unconfirmed'; }
+      }
+      async function readCurrent(phase) {
+        const url=new URL('/api/current-record.json',origin);
+        url.searchParams.set('manual',Date.now()+'-'+phase);
+        const response=await fetchPublic(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(response.status!==200||response.url!==url.href) return null;
+        return response.json();
+      }
+      const current=await readCurrent('initial');
+      if(!current) return 'public_unconfirmed';
       if(current.code!==code || !(Date.parse(current.observed_at)<Date.parse(stamp)) ||
           current.evidence_sha256===digest)
         return 'existing_or_newer_record';
@@ -69,8 +121,19 @@ export function manualHandoff({readManualSubmission, tokenFor, apiFor, fetchPubl
       claimed=true;
       const receipt=await api(root+'/git/refs',{method:'POST',body:{ref,sha}});
       if(receipt?.ref!==ref||receipt.object?.sha!==sha||await main()!==sha) return 'claim_unconfirmed';
+      // The supervisor can race the date reservation. Both paths must win
+      // the same atomic screenshot claim before sending the workflow request.
+      const shared=ref+'-'+digest;
+      const proof=await api(root+'/git/refs',{method:'POST',body:{ref:shared,sha}});
+      if(proof?.ref!==shared||proof.object?.sha!==sha) return 'claim_unconfirmed';
+      const latest=await readCurrent('reserved');
+      const fields=['code','record_reference','observed_at','published_at','evidence_url','evidence_sha256','status'];
+      if(!latest||fields.some(key=>latest[key]!==current[key])) return 'reserved_record_changed_no_dispatch';
+      const conflict=await ownerLaneBlocker(api,site,latest,null);
+      if(conflict) return 'reserved_'+conflict+'_no_dispatch';
+      if(await main()!==sha) return 'owner_revision_changed';
       await api(root+'/actions/workflows/owner-manual-publish.yml/dispatches',{method:'POST',body:{
-        ref:'main',inputs:{mode:'new',observation_scope:'checkout-payment-screen',
+        ref:'main',inputs:{...payment,mode:'new',observation_scope:'checkout-payment-screen',
           evidence_package:item.evidence_package,owner_reason:item.owner_reason,owner_confirmed:item.owner_confirmed}
       }});
       return 'dispatch_requested_publication_unconfirmed';

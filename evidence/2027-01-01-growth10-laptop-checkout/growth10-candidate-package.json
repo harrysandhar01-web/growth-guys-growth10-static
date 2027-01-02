@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "profile": "growth10",
+  "site": "GROWTH10",
+  "code": "GROWTH10",
+  "event_key": "growth10-2027-01-01-bpc157-114816",
+  "status": "candidate_evidence_retained",
+  "run_type": "automated",
+  "browser_route": "Harry's connected laptop / My Browser",
+  "merchant_url": "https://growthguys.com/checkout/",
+  "product": "BPC-157 5 mg",
+  "quantity": 1,
+  "observed_at": "2027-01-01T11:48:16.194Z",
+  "evidence_date": "2027-01-01",
+  "currency": "CAD",
+  "subtotal": "30.00",
+  "discount": "3.00",
+  "shipping": "20.00",
+  "bitcoin": "0.00",
+  "total": "27.00",
+  "displayed_checkout_total": "44.30",
+  "payment_adjustment": "2.70",
+  "payment_method": "Interac e-Transfer",
+  "payment_method_changed": false,
+  "merchant_response": "Coupon: growth10 applied successfully; CAD 3.00 discount displayed on the checkout/payment screen.",
+  "coupon": "GROWTH10",
+  "scope": {
+    "reached_checkout_payment_screen": true,
+    "account_or_identity_entered": false,
+    "address_entered": false,
+    "payment_entered": false,
+    "checkout_submitted": false,
+    "order_placed": false
+  },
+  "prohibited_actions": ["login", "identity", "address", "payment", "checkout_submission", "order", "captcha_bypass"],
+  "originals": [
+    {
+      "role": "checkout_boundary",
+      "path": "checkout-original.webp",
+      "mime_type": "image/webp",
+      "sha256": "3044aa84129710138bc15582b574be6ec272595b737c2da021756705fee259c0",
+      "captured_at": "2027-01-01T11:48:16.194Z"
+    }
+  ],
+  "source": "Connected laptop/My Browser merchant observation; sandbox used only to retain and package evidence."
+}

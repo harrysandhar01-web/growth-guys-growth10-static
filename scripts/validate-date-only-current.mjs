@@ -90,7 +90,7 @@ export function validateDateOnlyTree(root) {
   assert.deepEqual(JSON.parse(read(expected.record_url.slice(1)+'record.json')),expected,'accepted_date_only_archive_mismatch');
   const commercialFile = fs.existsSync(path.join(root,'api/commercial-record.json'))?'api/commercial-record.json':'api/current-record.json';
   const commercial = JSON.parse(read(commercialFile));
-  if(commercial.observed_at?.slice(0,10)>expected.verification_date) return {status:'newer_commercial_checkout',pages_checked:0};
+  if((commercial.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(commercial.observed_at)))>expected.verification_date) return {status:'newer_commercial_checkout',pages_checked:0};
   let count=0;
   const walk = directory => {for(const entry of fs.readdirSync(directory,{withFileTypes:true})) {
     const target=path.join(directory,entry.name),relative=path.relative(root,target);

@@ -18,8 +18,10 @@ export function selectExistingPublication(root = 'public') {
   }
   const retained = read(`owner-records/${id}/record.json`);
   // Copy corrections must never change observation identity or checkout amounts.
-  for (const key of ['observed_at', 'published_at', 'evidence_sha256', 'total_cad', 'discount_cad', 'subtotal_cad']) {
-    if (record[key] !== retained[key]) throw Error('current_source_differs_from_retained_record:' + key);
+  for (const key of ['observed_at', 'published_at', 'evidence_sha256', 'evidence_event_key',
+      'evidence_url', 'total_cad', 'discount_cad', 'subtotal_cad', 'shipping_cad', 'tax_cad',
+      'currency_fee_discount_cad', 'bitcoin_adjustment_cad', 'payment_method', 'payment_method_changed']) {
+    if (record[key] !== retained[key]) throw Error('accepted_archive_current_mismatch:' + key);
   }
   assertCurrentCopyMatchesAccepted(record, retained);
   if (!/^\/evidence\/[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(record.evidence_url)
