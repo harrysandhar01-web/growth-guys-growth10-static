@@ -88,6 +88,16 @@ export function readLaptopCheckout(filename, inputs, previous, now = new Date())
   return {...candidate, payment_method_changed:p.payment_method_changed};
 }
 
+// Workflow inputs are strings at the process boundary. Keep an absent
+// historical fact unknown and never overwrite a conflicting package fact.
+export function paymentChangeFact(retained, supplied) {
+  if (supplied === undefined) return retained;
+  if (supplied !== 'true' && supplied !== 'false') throw Error('invalid_payment_change_fact');
+  const changed = supplied === 'true';
+  if (retained != null && retained !== changed) throw Error('conflicting_payment_change_fact');
+  return changed;
+}
+
 export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (!requestPath.test(filename)) throw new Error('invalid_manual_checkout_request_path');
   const request = JSON.parse(readRegularFile(filename));

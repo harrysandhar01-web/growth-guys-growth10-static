@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
-import { readManualCheckout, readLaptopCheckout, isLaptopPublication } from './read-manual-checkout.mjs';
+import { readManualCheckout, readLaptopCheckout, isLaptopPublication, paymentChangeFact } from './read-manual-checkout.mjs';
 import { verifyAutomatedSource } from './verify-automated-source.mjs';
 
 const configs = { vip10: { code: 'VIP10', domain: 'growthguysvip10.ca', route: 'vip10' }, growth10: { code: 'GROWTH10', domain: 'growthguysgrowth10.ca', route: 'growth10' } };
@@ -77,7 +77,9 @@ const record = {
   bitcoin_adjustment_cad: manual ? candidate.bitcoin_adjustment : '0.00', observed_total: candidate.total, total_cad: candidate.total,
   ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_adjustment_label ?? (candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null) } : {}),
   charge_usd: candidate.charge_usd, ...(manual ? { displayed_usd: candidate.displayed_usd, displayed_usd_is_completed_charge: false } : {}), tax_cad: null, tax_scope: candidate.tax_scope,
-  payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: candidate.payment_method_changed,
+  payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: manual && profile === 'growth10'
+    ? paymentChangeFact(candidate.payment_method_changed, process.env.PAYMENT_METHOD_CHANGED)
+    : candidate.payment_method_changed,
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,

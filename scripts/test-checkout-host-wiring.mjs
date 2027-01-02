@@ -653,3 +653,14 @@ test('January owner projection keeps original UTC, archive and publication ident
       assert.deepEqual(read(name),current);
   }
 });
+
+import {paymentChangeFact} from './read-manual-checkout.mjs';
+test('payment change input reaches the record without guessing or overriding evidence',()=>{
+  assert.equal(paymentChangeFact(null, undefined),null);
+  for (const flag of [true,false]) {
+    assert.equal(paymentChangeFact(null,String(flag)),flag);
+    assert.equal(paymentChangeFact(flag,String(flag)),flag);
+    assert.throws(()=>paymentChangeFact(flag,String(!flag)),/conflicting_payment_change_fact/);
+  }
+  for(const bad of ['', 'yes', 'False', 1, null]) assert.throws(()=>paymentChangeFact(null,bad),/invalid_payment_change_fact/);
+});

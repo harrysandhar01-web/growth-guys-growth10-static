@@ -66,10 +66,15 @@ try {
   execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', output], {
     env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file,
       GITHUB_ACTOR: "harrysandhar01-web", OWNER_CONFIRMED: "true", OWNER_REASON: "Isolated owner fallback test",
-      PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
+      PAYMENT_METHOD_CHANGED: "true", PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
     stdio: 'inherit',
   });
   const result = JSON.parse(fs.readFileSync(path.join(output, current)));
+  if (code === 'GROWTH10') {
+    assert.equal(result.payment_method_changed, true);
+    const dated = JSON.parse(fs.readFileSync(path.join(output, 'public', result.record_url, 'record.json')));
+    assert.equal(dated.payment_method_changed, true);
+  }
   assert.equal(result.status, 'Verified at checkout');
   assert.equal(result.timestamp_precision, 'minute');
   // The public projection uses neutral checkout wording; it must not claim automation.
