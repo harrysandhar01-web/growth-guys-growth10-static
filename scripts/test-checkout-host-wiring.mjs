@@ -159,7 +159,7 @@ import {pairedAcceptanceVerifier} from './paired-owner-inventory.mjs';
 import {AUTOMATED_ACCEPTANCE as policy} from './verify-automated-source.mjs';
 
 for (const site of ['vip10','growth10']) {
-  test(site+' exact automated acceptance requires independent evidence and artifact binding',async()=>{
+  test(site+' exact automated acceptance requires independent evidence and artifact binding',async t=>{
     const owner='harrysandhar01-web', repository=owner+'/growth-guys-'+site+'-static';
     const dateKey='2026-12-27', code=site.toUpperCase(), eventKey=site+'-fixture';
     const observedAt='2026-12-27T05:02:00.000Z', verifiedAt='2026-12-27T05:04:00.000Z';
@@ -180,6 +180,36 @@ for (const site of ['vip10','growth10']) {
     const artifact={id:7,digest:'sha256:'+source.artifactSha256,expired:false,name:policy.artifactName,size_in_bytes:1234,
       workflow_run:{id:42,head_sha:ownerRevision,head_branch:'main'}};
     const original={reservation,result,receipt,source,run,artifact};
+    for (const stalled of ['evidence','token','run','artifacts']) {
+      await t.test(site+' verification timeout at '+stalled,async child=>{
+        child.mock.timers.enable({apis:['setTimeout']});
+        let release, settled;
+        const slow=new Promise(resolve=>{release=resolve;});
+        const calls=[];
+        const step=async (stage,value)=>{
+          calls.push(stage);
+          if(stage===stalled) await slow;
+          return value;
+        };
+        const pending=pairedAcceptanceVerifier({
+          clock:()=>verifiedAt,
+          readVerifiedEvidence:()=>step('evidence',{receipt,source}),
+          tokenFor:()=>step('token',site),
+          apiFor:()=>endpoint=>endpoint.endsWith('/42')?step('run',run):
+            step('artifacts',{total_count:1,artifacts:[artifact]})
+        })(site,reservation,result).then(value=>{settled=value;});
+        await new Promise(resolve=>setImmediate(resolve));
+        child.mock.timers.tick(12000);
+        await new Promise(resolve=>setImmediate(resolve));
+        const beforeRelease=settled;
+        release();
+        await pending;
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(beforeRelease,false);
+        assert.equal(settled,false);
+        assert.equal(calls.at(-1),stalled);
+      });
+    }
     const verify=async data=>pairedAcceptanceVerifier({
       clock:()=>verifiedAt,tokenFor:key=>key,
       readVerifiedEvidence:async(key,claim)=>{
@@ -203,7 +233,7 @@ for (const site of ['vip10','growth10']) {
       ['result',{eventKey:'other'}],['result',{sourceRunId:43}],['result',{observedAt:verifiedAt}],
       ['receipt',{official_validation_package_sha256:null}],['receipt',{accepted_at:run.created_at}],
       ['receipt',{publication_authorized:true}],['source',{profile:'wrong'}],['source',{artifactId:6}],
-      ['run',{event:'workflow_dispatch'}],['run',{head_sha:'f'.repeat(40)}],['run',{conclusion:'failure'}],
+      ['run',{created_at:'2026-12-27T04:00:59Z'}],['run',{event:'workflow_dispatch'}],['run',{head_sha:'f'.repeat(40)}],['run',{conclusion:'failure'}],
       ['artifact',{digest:'sha256:'+'a'.repeat(64)}],['artifact',{expired:true}]
     ]) assert.equal(await verify({...original,[part]:{...original[part],...patch}}),false,part+JSON.stringify(patch));
   });
@@ -753,4 +783,88 @@ test('protected inbox rejects ordinary permission denial and replacement during 
   assert.equal(read(site,reservation),null);
   assert.equal(checks,2);
   assert.deepEqual(read(site,reservation),JSON.parse(bytes));
+});
+
+import { retainScreenshot } from '../tools/independent-runner/lib/checkout-runner-integrity.mjs';
+import { captureAttemptAllowed } from '../tools/independent-runner/lib/supervisor-policy.mjs';
+
+
+for (const [scenario, success, expected] of [
+  ['first valid capture', 1, 1],
+  ['six transient failures', 7, 7],
+  ['exhausted budget', 8, 7],
+  ['security challenge', null, 1]
+]) test('GROWTH10 same-page screenshots stop after ' + scenario, async t => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/automated-checkout-accept.yml', import.meta.url), 'utf8');
+  const capture = workflow.split('\n  capture-and-accept:\n')[1];
+  const maxAttempts = Number(capture.match(/^      SCREENSHOT_RETRIES: '(\d+)'$/m)?.[1]);
+  assert.equal(maxAttempts, 7);
+  assert.match(capture, /^      SITE_ATTEMPT_LIMIT: '6'$/m);
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'growth10-capture-'));
+  t.after(() => fs.rmSync(outputRoot, { recursive: true, force: true }));
+  let calls = 0;
+  const attempts = [];
+  const page = {
+    async screenshot({ path: file }) {
+      calls++;
+      assert.equal(attempts.at(-1), calls);
+      if (success === null) throw Error('security_challenge');
+      if (calls < success) throw Error('temporary screenshot timeout');
+      fs.writeFileSync(file, testPng());
+    }
+  };
+  const result = retainScreenshot({ page, outputRoot, maxAttempts, allowed: captureAttemptAllowed,
+    onAttempt: n => attempts.push(n), log() {}, delay: async () => {} });
+  if (success === null) await assert.rejects(result, /security_challenge/);
+  else if (success > maxAttempts) assert.equal(await result, null);
+  else assert.equal((await result).path, path.join(outputRoot, 'checkout-' + success + '.png'));
+  assert.equal(calls, expected);
+  assert.equal(attempts.length, expected);
+});
+
+test('a competing original retained during validation is never overwritten', async t => {
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-'));
+  t.after(() => fs.rmSync(outputRoot, {recursive:true, force:true}));
+  const file = path.join(outputRoot, 'checkout-7.png');
+  const original = testPng();
+  let calls = 0;
+  await assert.rejects(retainScreenshot({
+    outputRoot, maxAttempts:7, startAttempt:7, allowed:()=>true, log:()=>{},
+    validateFacts:async()=>fs.writeFileSync(file, original),
+    page:{screenshot:async()=>{ calls++; fs.writeFileSync(file, 'replacement'); }}
+  }), /original_screenshot_collision/);
+  assert.equal(calls, 0);
+  assert.deepEqual(fs.readFileSync(file), original);
+});
+
+test('capture waits for durable attempt and refuses bytes changed during final inspection', async t => {
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-'));
+  t.after(() => fs.rmSync(outputRoot, {recursive:true, force:true}));
+  let saved = false, checks = 0, calls = 0;
+  const file = path.join(outputRoot, 'checkout-1.png');
+  await assert.rejects(retainScreenshot({
+    outputRoot, maxAttempts:7, allowed:()=>true, log:()=>{}, delay:async()=>{},
+    onAttempt:async()=>{ await new Promise(resolve=>setImmediate(resolve)); saved=true; },
+    validateFacts:async()=>{ if (++checks===2) fs.writeFileSync(file, 'changed'); },
+    page:{screenshot:async()=>{
+      calls++;
+      assert.ok(saved);
+      assert.equal(fs.statSync(file).mode & 0o077, 0);
+      fs.writeFileSync(file, testPng());
+    }}
+  }), /original_screenshot_collision/);
+  assert.equal(calls, 1);
+  assert.equal(checks, 2);
+});
+
+test('owner runner files match the reviewed source manifest including site overrides',()=>{
+  const root=new URL('../tools/independent-runner/',import.meta.url);
+  const manifest=JSON.parse(fs.readFileSync(new URL('source-manifest.json',root),'utf8'));
+  const expected={...manifest.files,...manifest.siteOverrides};
+  const mismatches=[];
+  for(const [name,hash] of Object.entries(expected)){
+    const bytes=fs.readFileSync(new URL(name,root));
+    if(createHash('sha256').update(bytes).digest('hex')!==hash) mismatches.push(name);
+  }
+  assert.deepEqual(mismatches,[]);
 });
