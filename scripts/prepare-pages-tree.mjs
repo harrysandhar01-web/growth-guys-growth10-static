@@ -65,6 +65,17 @@ const instrumentationHelper = fileURLToPath(new URL('./remove-current-manus-inst
 execFileSync('python3', ['-B', instrumentationHelper, '--public-dir', source, '--dry-run'], { encoding: 'utf8' });
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+// A newly accepted checkout may arrive before the previous index is rebuilt.
+// Rebuild only the disposable projections, before stripping evidence digests.
+const historyPath = path.join(destination, 'api/verification-history.json');
+const currentPath = path.join(destination, 'api/current-record.json');
+if (fs.existsSync(currentPath) && fs.existsSync(historyPath)) {
+  const current = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
+  const history = JSON.parse(fs.readFileSync(historyPath, 'utf8'));
+  if (current.observed_at && history.current_record_reference !== current.record_reference) {
+    execFileSync(process.execPath, [fileURLToPath(new URL('./build-public-record-indexes.mjs', import.meta.url)), destination], {stdio:'inherit'});
+  }
+}
 console.log(JSON.stringify(selfHostCurrentMedia(destination)));
 console.log(JSON.stringify(repairGuidesHubTree(destination)));
 console.log(JSON.stringify(repairCurrentReadability(destination)));
